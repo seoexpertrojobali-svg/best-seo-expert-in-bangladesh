@@ -332,7 +332,14 @@
       <p class="sub">Key এখন backend-এ লুকানো আছে, বারবার বসাতে হবে না। শুধু তোমার দুইটা Google account দিয়েই চলবে: rojobali994@gmail.com আর seoexpertrojob@gmail.com।</p>
       <button type="button" class="btn btn-teal btn-big" id="googleSignInBtn" style="margin:14px 0">Google দিয়ে Login করো</button>
       <div class="key-status" id="keyStatus" role="status">আগে উপরের Google button দিয়ে login করো। অন্য account দিয়ে login করলে tags আসবে না।</div>
+      <label for="compOrder">Competitor কোন 순서ে খুঁজবে</label>
+      <select id="compOrder">
+        <option value="relevance" selected>Search-এ উপরে থাকা (Relevance)</option>
+        <option value="viewCount">সবচেয়ে বেশি Views</option>
+        <option value="date">সবচেয়ে নতুন</option>
+      </select>
       <button type="button" class="btn btn-primary btn-big" id="fetchCompBtn" disabled>Competitor-এর আসল Tags আনো</button>
+      <button type="button" class="btn btn-ghost btn-big" id="signOutBtn" hidden>Logout করো</button>
       <p class="hint">Login শুধু এই tab-এ থাকে। API key tool-এর code-এ নেই, GitHub-এও নেই — backend secret-এ আছে।</p>
     </section>
     </div>
@@ -409,8 +416,8 @@
           <h2>Competitor-এর আসল Tags</h2>
           <button type="button" class="btn btn-ghost" id="copyCompBtn" hidden>Copy</button>
         </div>
-        <p class="sub">Keyword-এ উপরে থাকা ভিডিওগুলো আসলে যেসব tag ব্যবহার করেছে — API key দিলে এখানে আসবে।</p>
-        <div class="source-banner" id="compStatus" role="status">এখনো আনা হয়নি। বাম পাশে (phone-এ উপরে) API key paste করে “Competitor-এর আসল Tags আনো” চাপো।</div>
+        <p class="sub">Keyword-এ উপরে থাকা ভিডিওগুলো আসলে যেসব tag ব্যবহার করেছে — Google login করে আনলেই এখানে আসবে।</p>
+        <div class="source-banner" id="compStatus" role="status">এখনো আনা হয়নি। Google login করে “Competitor-এর আসল Tags আনো” চাপো।</div>
         <div id="compList"></div>
         <div id="compMergedWrap" hidden>
           <p class="real-label">সবচেয়ে বেশি ব্যবহৃত competitor tags:</p>
@@ -1048,6 +1055,7 @@
       p.tags.join(", "), "",
       "HASHTAGS:", p.hashtags.join(" "), "",
       (p.type==="shorts"?"HOOK স্ক্রিপ্ট:":"CHAPTERS:"), p.chapters, "",
+      ...(state.compTags.length?["COMPETITOR TAGS (আসল):",state.compTags.join(", "),""]:[]),
       "PINNED COMMENT:", p.pinned
     ].join("\n");
   }
@@ -1064,10 +1072,12 @@
       st.className="key-status ok";
       st.innerHTML="<b>✓ Login হয়ে গেছে।</b> এখন নিচের button চাপলেই competitor-এর আসল tags আসবে — API key বসাতে হবে না।";
       $("fetchCompBtn").disabled=state.compBusy;
+      $("signOutBtn").hidden=false;
     } else {
       st.className="key-status";
       st.textContent="আগে উপরের Google button দিয়ে login করো। শুধু rojobali994@gmail.com আর seoexpertrojob@gmail.com চলবে।";
       $("fetchCompBtn").disabled=true;
+      $("signOutBtn").hidden=true;
     }
   }
   var tokenClient=null, gisTries=0;
@@ -1133,7 +1143,7 @@
     fetch(PROXY_URL,{
       method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
-      body:JSON.stringify({keyword:kw,lang:$("lang").value})
+      body:JSON.stringify({keyword:kw,lang:$("lang").value,order:$("compOrder").value})
     }).then(function(r){
       return r.json().then(function(d){ return {ok:r.ok,status:r.status,data:d}; });
     }).then(function(res){
@@ -1265,6 +1275,23 @@
 
   generate();
 })();
+  /* remember inputs on this device (never the login token) */
+  try{
+    var saved=JSON.parse(localStorage.getItem("ytSeoInputs")||"{}");
+    ["keyword","topic","channel","audience","lang","cta","compOrder"].forEach(function(id){
+      if(saved[id] && $(id)) $(id).value=saved[id];
+      if($(id)) $(id).addEventListener("change",function(){
+        var data={};
+        ["keyword","topic","channel","audience","lang","cta","compOrder"].forEach(function(k){ data[k]=$(k).value; });
+        try{ localStorage.setItem("ytSeoInputs",JSON.stringify(data)); }catch(e){}
+      });
+    });
+  }catch(e){}
+  $("signOutBtn").addEventListener("click",function(){
+    if(idToken && window.google && google.accounts && google.accounts.oauth2)
+      google.accounts.oauth2.revoke(idToken,function(){});
+    idToken=""; refreshKeyUI(); toast("Logout হয়ে গেছে");
+  });
   refreshKeyUI();
   initGoogleSignIn();
 </script>
