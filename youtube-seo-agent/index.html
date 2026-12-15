@@ -304,6 +304,14 @@
         </div>
       </div>
 
+      <label for="goal">ভিডিওর লক্ষ্য</label>
+      <select id="goal">
+        <option value="both" selected>দুটোই — Buyer/Client + Views/Monetization</option>
+        <option value="client">Buyer / Client পাওয়া</option>
+        <option value="views">শুধু Views / Ad Monetization আয়</option>
+      </select>
+      <p class="hint">Client লক্ষ্যে যোগাযোগের CTA আর বিশ্বাসের কথা জোর পাবে; Views লক্ষ্যে watch time, comment আর পরের ভিডিও দেখার CTA জোর পাবে।</p>
+
       <label for="channel">চ্যানেলের নাম</label>
       <input type="text" id="channel" value="SEOMasteryRojob" autocomplete="off">
 
@@ -677,7 +685,7 @@
     ];
   }
 
-  function buildDescription(kw, topic, aud, lang, type, channel, cta, chapters){
+  function buildDescription(kw, topic, aud, lang, type, channel, cta, chapters, goal){
     var K=cap(kw), lines=[];
     if(lang==="en"){
       lines.push(K+" — "+(topic||"the complete step-by-step guide")+".");
@@ -699,6 +707,14 @@
     if(type==="long" && chapters){ lines.push(""); lines.push(chapters); }
     lines.push("");
     lines.push(CTA[cta][lang==="en"?"en":"bn"]);
+    if(goal==="client"||goal==="both")
+      lines.push(lang==="en"
+        ? "Need this done for your business? Connect with me on LinkedIn: Rojob Ali."
+        : "আপনার ব্যবসার জন্য এই কাজটা করাতে চাইলে LinkedIn-এ যোগাযোগ করুন: Rojob Ali।");
+    if(goal==="views"||goal==="both")
+      lines.push(lang==="en"
+        ? "Watch till the end and tell me in the comments which step helped you most — the next video covers the follow-up."
+        : "শেষ পর্যন্ত দেখুন আর comment-এ জানান কোন ধাপটা সবচেয়ে কাজে লাগল — পরের ভিডিওতে এর পরের অংশ আসছে।");
     lines.push("");
     lines.push("— "+channel+" | Certified Digital Marketing Expert & SEO Specialist, Bangladesh");
     lines.push("");
@@ -846,7 +862,11 @@
     ].join("\n");
   }
 
-  function buildPinned(kw, lang){
+  function buildPinned(kw, lang, goal){
+    if(goal==="client")
+      return lang==="en"
+        ? "Working on "+kw+" for your business? Tell me your biggest challenge in the comments — or connect with me on LinkedIn: Rojob Ali."
+        : "আপনার ব্যবসার জন্য "+cap(kw)+" নিয়ে কাজ করছেন? সবচেয়ে বড় সমস্যাটা comment-এ জানান — অথবা LinkedIn-এ যোগাযোগ করুন: Rojob Ali।";
     if(lang==="en") return "Quick question 👇 Which part of "+kw+" do you struggle with most — getting started, or ranking higher? Tell me in the comments, I will make the next video on the most common answer.";
     return "একটা প্রশ্ন 👇 "+cap(kw)+"-এর কোন অংশটা আপনার কাছে সবচেয়ে কঠিন লাগে — শুরু করা, নাকি উপরে ওঠা? Comment-এ জানান, সবচেয়ে বেশি আসা উত্তরটা নিয়েই পরের ভিডিও বানাব।";
   }
@@ -1001,6 +1021,7 @@
     var lang=$("lang").value;
     var channel=$("channel").value.trim()||"SEOMasteryRojob";
     var cta=$("cta").value;
+    var goal=$("goal").value;
     var type=state.type;
     var chapters=buildChapters(kw,topic,lang,type);
     var tagResult=buildTags(kw,aud,lang,type,[]);
@@ -1008,11 +1029,11 @@
       kw:kw, type:type, selected:0,
       titles:buildTitles(kw,topic,aud,lang,type),
       thumbs:buildThumbs(kw,lang),
-      desc:buildDescription(kw,topic,aud,lang,type,channel,cta,chapters),
+      desc:buildDescription(kw,topic,aud,lang,type,channel,cta,chapters,goal),
       tags:tagResult.tags, realUsed:[],
       hashtags:buildHashtags(kw,lang),
       chapters:chapters,
-      pinned:buildPinned(kw,lang),
+      pinned:buildPinned(kw,lang,goal),
       ideas:buildIdeas(kw,aud), ideasReal:false
     };
     var seq=++state.seq;
@@ -1278,11 +1299,11 @@
   /* remember inputs on this device (never the login token) */
   try{
     var saved=JSON.parse(localStorage.getItem("ytSeoInputs")||"{}");
-    ["keyword","topic","channel","audience","lang","cta","compOrder"].forEach(function(id){
+    ["keyword","topic","channel","audience","lang","cta","compOrder","goal"].forEach(function(id){
       if(saved[id] && $(id)) $(id).value=saved[id];
       if($(id)) $(id).addEventListener("change",function(){
         var data={};
-        ["keyword","topic","channel","audience","lang","cta","compOrder"].forEach(function(k){ data[k]=$(k).value; });
+        ["keyword","topic","channel","audience","lang","cta","compOrder","goal"].forEach(function(k){ data[k]=$(k).value; });
         try{ localStorage.setItem("ytSeoInputs",JSON.stringify(data)); }catch(e){}
       });
     });
