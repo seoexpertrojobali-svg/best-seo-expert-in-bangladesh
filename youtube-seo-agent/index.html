@@ -273,11 +273,25 @@
         <div>
           <label for="audience">দর্শক কারা</label>
           <select id="audience">
-            <option value="beginner">নতুনদের জন্য (Beginner)</option>
-            <option value="business" selected>ব্যবসায়ী / দোকান মালিক</option>
-            <option value="freelancer">Freelancer</option>
-            <option value="marketer">Digital Marketer</option>
-            <option value="student">ছাত্র / চাকরিপ্রার্থী</option>
+            <optgroup label="সাধারণ">
+              <option value="beginner">নতুনদের জন্য (Beginner)</option>
+              <option value="freelancer">Freelancer</option>
+              <option value="marketer">Digital Marketer</option>
+              <option value="student">ছাত্র / চাকরিপ্রার্থী</option>
+              <option value="creator">Content Creator / YouTuber</option>
+            </optgroup>
+            <optgroup label="ব্যবসা ও সার্ভিস">
+              <option value="business" selected>সব ধরনের ব্যবসা</option>
+              <option value="local">Local Business / দোকান</option>
+              <option value="ecommerce">E-commerce / Online Shop</option>
+              <option value="product">Product Seller / Brand</option>
+              <option value="health">স্বাস্থ্য সার্ভিস / Clinic / Doctor</option>
+              <option value="restaurant">Restaurant / Food Business</option>
+              <option value="realestate">Real Estate</option>
+              <option value="education">Education / Coaching / Course</option>
+              <option value="service">Service Business (Repair, Salon, Agency)</option>
+              <option value="agency">Agency / Client-এর কাজ</option>
+            </optgroup>
           </select>
         </div>
         <div>
@@ -552,6 +566,16 @@
   var AUD = {
     beginner:{bn:"নতুনদের জন্য", en:"for Beginners", tag:"beginner tutorial"},
     business:{bn:"ব্যবসায়ীদের জন্য", en:"for Business Owners", tag:"for business owners"},
+    local:{bn:"Local Business-এর জন্য", en:"for Local Businesses", tag:"local business seo"},
+    ecommerce:{bn:"E-commerce ব্যবসার জন্য", en:"for E-commerce Stores", tag:"ecommerce seo"},
+    product:{bn:"Product Seller-দের জন্য", en:"for Product Sellers", tag:"product seo"},
+    health:{bn:"Clinic ও স্বাস্থ্য সার্ভিসের জন্য", en:"for Clinics and Healthcare", tag:"clinic marketing"},
+    restaurant:{bn:"Restaurant ব্যবসার জন্য", en:"for Restaurants", tag:"restaurant marketing"},
+    realestate:{bn:"Real Estate ব্যবসার জন্য", en:"for Real Estate", tag:"real estate marketing"},
+    education:{bn:"Education ও Coaching-এর জন্য", en:"for Education Businesses", tag:"education marketing"},
+    service:{bn:"Service Business-এর জন্য", en:"for Service Businesses", tag:"service business marketing"},
+    agency:{bn:"Agency-দের জন্য", en:"for Agencies", tag:"agency seo"},
+    creator:{bn:"Creator-দের জন্য", en:"for Creators", tag:"youtube creator tips"},
     freelancer:{bn:"Freelancer-দের জন্য", en:"for Freelancers", tag:"for freelancers"},
     marketer:{bn:"Marketer-দের জন্য", en:"for Marketers", tag:"digital marketing"},
     student:{bn:"ছাত্রদের জন্য", en:"for Students", tag:"for students"}
