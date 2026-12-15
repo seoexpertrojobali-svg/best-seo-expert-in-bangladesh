@@ -337,12 +337,11 @@
     <!-- ============ COMPETITOR TAGS (backend proxy) ============ -->
     <section class="card api-key-card" aria-label="Competitor tags">
       <h2>Competitor-এর আসল Tags — API key লাগবে না</h2>
-      <p class="sub">Secret code থাকলে code দিয়ে unlock করো — Google login লাগবে না। Code না থাকলে Google login দিয়েও ব্যবহার করা যাবে।</p>
+      <p class="sub">Secret code দিয়ে unlock করলেই competitor-এর আসল tags আসবে — Google login লাগবে না।</p>
       <label for="accessCode">Secret Code</label>
       <input type="password" id="accessCode" placeholder="Secret code লেখো" autocomplete="off" style="margin-bottom:10px">
       <button type="button" class="btn btn-teal btn-big" id="unlockBtn">Code দিয়ে Unlock করো</button>
-      <button type="button" class="btn btn-ghost btn-big" id="googleSignInBtn" style="margin:10px 0">অথবা Google দিয়ে Login করো</button>
-      <div class="key-status" id="keyStatus" role="status">Secret code লিখে Unlock করো, অথবা Google দিয়ে login করো।</div>
+      <div class="key-status" id="keyStatus" role="status">Secret code লিখে Unlock করো।</div>
       <label for="compOrder">Competitor কোন 순서ে খুঁজবে</label>
       <select id="compOrder">
         <option value="relevance" selected>Search-এ উপরে থাকা (Relevance)</option>
@@ -351,7 +350,7 @@
       </select>
       <button type="button" class="btn btn-primary btn-big" id="fetchCompBtn" disabled>Competitor-এর আসল Tags আনো</button>
       <button type="button" class="btn btn-ghost btn-big" id="signOutBtn" hidden>Logout করো</button>
-      <p class="hint">Login শুধু এই tab-এ থাকে, কোথাও save হয় না।</p>
+      <p class="hint">Code শুধু এই tab-এ থাকে। API key backend-এ লুকানো আছে।</p>
     </section>
     </div>
 
@@ -1106,7 +1105,7 @@
       $("signOutBtn").hidden=false;
     } else {
       st.className="key-status";
-      st.textContent="Secret code লিখে Unlock করো, অথবা Google দিয়ে login করো।";
+      st.textContent="Secret code লিখে Unlock করো।";
       $("fetchCompBtn").disabled=true;
       $("signOutBtn").hidden=true;
     }
