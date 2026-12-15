@@ -1109,7 +1109,7 @@
     fetch(PROXY_URL,{
       method:"POST",
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
-      body:JSON.stringify({keyword:kw})
+      body:JSON.stringify({keyword:kw,lang:$("lang").value})
     }).then(function(r){
       return r.json().then(function(d){ return {ok:r.ok,status:r.status,data:d}; });
     }).then(function(res){
