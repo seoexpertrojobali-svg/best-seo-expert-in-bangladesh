@@ -1288,7 +1288,6 @@
   });
 
   generate();
-})();
   /* remember inputs on this device (never the login token) */
   try{
     var saved=JSON.parse(localStorage.getItem("ytSeoInputs")||"{}");
@@ -1307,6 +1306,7 @@
   });
   refreshKeyUI();
   initGoogleSignIn();
+})();
 </script>
 </body>
 </html>
