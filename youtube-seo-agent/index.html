@@ -224,7 +224,8 @@ function buildPackage(best,base,realTags,compTags){
     :(lang==="en"
       ?"In the first 30 seconds: show the result, name the problem with "+best+", and promise the exact steps. Then start step 1 on screen."
       :"প্রথম ৩০ সেকেন্ডে: result দেখান, "+best+"-এর সমস্যাটা বলুন, তারপর exact ধাপগুলোর প্রতিশ্রুতি দিয়ে screen-এ step 1 শুরু করুন।");
-  state.ideas=[best+" tutorial",best+" bangla","how to "+best,best+" tips 2026",best+" for beginners",best+" mistakes"];
+  var core=best.replace(/\s+tutorial$/,"");
+  state.ideas=[core+" tutorial",core+" bangla","how to "+core,core+" tips 2026",core+" for beginners",core+" mistakes"];
   state.pinned=goal==="client"
     ?(lang==="en"?"What is your biggest challenge with "+best+"? Comment below — or message me on LinkedIn for help with your business.":"আপনার ব্যবসায় "+best+" নিয়ে সবচেয়ে বড় সমস্যা কোনটা? Comment-এ লিখুন — সাহায্য লাগলে LinkedIn-এ message করুন।")
     :(lang==="en"?"Which part of "+best+" was most useful for you? Comment below — next video will cover your questions.":best+"-এর কোন অংশটা সবচেয়ে কাজে লাগল? Comment-এ লিখুন — পরের ভিডিওতে আপনার প্রশ্নের উত্তর দেব।");
