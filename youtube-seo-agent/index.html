@@ -37,6 +37,12 @@ pre{white-space:pre-wrap;word-break:break-word;background:#0d2a22;border:1px sol
 .comp:first-of-type{border-top:0}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#facc15;color:#111;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:.25s}
 .toast.show{opacity:1}.hidden{display:none}
+.kw-row{border:1px solid #1f4a3a;border-radius:12px;padding:11px 12px;margin:8px 0;cursor:pointer;background:#0d2a22}
+.kw-row:hover{border-color:#facc15}
+.kw-row b{font-size:15px}
+.kw-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:7px;font-size:12.5px;color:#9fd8c3}
+.kw-grid b{display:block;font-size:14px;color:#facc15}
+@media (max-width:560px){.kw-grid{grid-template-columns:1fr 1fr}}
 .bar{height:10px;background:#0d2a22;border-radius:99px;overflow:hidden;margin:6px 0 12px}
 .bar i{display:block;height:100%;background:#facc15;border-radius:99px}
 .score-big{font-size:34px;font-weight:800;color:#facc15}
@@ -110,6 +116,15 @@ img,pre,input,select,button{max-width:100%}
     <p class="status" id="status" style="margin:12px 0 0">Code ছাড়াও package হবে, কিন্তু আসল competitor tags পেতে code লাগবে।</p>
   </section>
 
+  <section class="card" id="nicheCard">
+    <div class="head"><h2>🧭 Niche দিলে Keyword Research</h2></div>
+    <label for="niche">Niche / বিষয় (যেমন: local seo, facebook ads, ecommerce)</label>
+    <input id="niche" type="text" placeholder="Niche লেখো" autocomplete="off">
+    <button class="btn btn-main" id="nicheBtn" type="button">Keyword, Volume, Competition দেখাও</button>
+    <p class="status" id="nicheStatus" style="margin:10px 0 0">প্রতিটা keyword-এর আনুমানিক মাসিক search আগ্রহ, competition আর note আসবে। যেকোনোটায় click করলে title, description, power tagsসহ পুরো package হবে।</p>
+    <div id="nicheOut"></div>
+  </section>
+
   <section class="card hidden" id="bestCard">
     <div class="head"><h2>🏆 Best Keyword</h2><button class="btn btn-copy" data-copy="best" type="button">Copy</button></div>
     <div class="best" id="bestKw"></div>
@@ -121,6 +136,7 @@ img,pre,input,select,button{max-width:100%}
     <div class="head"><h2>📊 Keyword Opportunity Score</h2><span class="score-big" id="oppScore">–</span></div>
     <div class="meta">Search চাহিদা (মানুষ খোঁজে কিনা)</div><div class="bar"><i id="demandBar" style="width:0%"></i></div>
     <div class="meta">Competition (বড় channel-এর দখল কতটা)</div><div class="bar"><i id="compBar" style="width:0%"></i></div>
+    <p class="status" id="monthlyMsg" style="margin:0 0 8px"></p>
     <p class="status" id="oppMsg" style="margin:0"></p>
   </section>
 
@@ -139,6 +155,8 @@ img,pre,input,select,button{max-width:100%}
     <div class="head"><h2>🏷️ Tags</h2><button class="btn btn-copy" data-copy="tags" type="button">Copy</button></div>
     <pre id="tagsOut"></pre>
     <p class="meta" id="tagMeta" style="margin:8px 0 0"></p>
+    <div class="head" style="margin-top:14px"><h2 style="font-size:15px">⚡ Power Tags (competitor-রা সবচেয়ে বেশি ব্যবহার করেছে)</h2><button class="btn btn-copy" data-copy="power" type="button">Copy</button></div>
+    <div class="chips" id="powerChips"></div>
     <div class="head" style="margin-top:14px"><h2 style="font-size:15px">Hashtags</h2><button class="btn btn-copy" data-copy="hashtags" type="button">Copy</button></div>
     <div class="chips" id="hashtagChips"></div>
   </section>
@@ -195,7 +213,7 @@ img,pre,input,select,button{max-width:100%}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var PROXY="https://youtube-seo-proxy.rojobali.workers.dev/";
-var state={best:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],busy:false};
+var state={best:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],power:[],busy:false};
 var AUD={
  beginner:{bn:"Beginner-দের জন্য",en:"for Beginners",tag:"beginner tutorial"},
  business:{bn:"ব্যবসার জন্য",en:"for Business Owners",tag:"business growth"},
@@ -272,6 +290,7 @@ function buildPackage(best,base,realTags,compTags){
   add(best);add(base);(compTags||[]).forEach(add);(realTags||[]).forEach(add);
   add(aud.tag);add(best+" tutorial");add(best+" bangla");
   var total=0;state.tags=[];
+  state.power=(compTags||[]).slice(0,10);
   tags.forEach(function(t){if(total+t.length+2<=490){state.tags.push(t);total+=t.length+2}});
   state.hook=type==="shorts"
     ?(lang==="en"
@@ -308,6 +327,15 @@ function render(pool,comp){
       :"🔴 <b>কঠিন keyword।</b> বড় channel-এর দখল বেশি — নিচের বিকল্প keyword থেকে ছোটটা বেছে নাও।")
       +" Competitor গড় views: <b>"+bnNum(Math.round(avgViews).toLocaleString("en-IN"))+"</b>।"
     :"Competitor data ছাড়া score আনুমানিক। Secret code দিয়ে চালালে আসল views থেকে হিসাব হবে।";
+  var monthlyViews=0;
+  vids.forEach(function(v){
+    var ageMonths=v.publishedAt?Math.max(1,(Date.now()-new Date(v.publishedAt).getTime())/2592000000):24;
+    monthlyViews+=Number(v.views||0)/ageMonths;
+  });
+  $("monthlyMsg").innerHTML=vids.length
+    ?"📅 আনুমানিক মাসিক search আগ্রহ: <b style=\"color:#facc15\">"+volumeBucket(demand,monthlyViews)+"</b>"
+      +" <span class=\"meta\">(competitor ভিডিওর আসল views ও বয়স থেকে হিসাব করা estimate — YouTube আসল search volume প্রকাশ করে না)</span>"
+    :"📅 আনুমানিক মাসিক search আগ্রহ: <b style=\"color:#facc15\">"+volumeBucket(demand,0)+"</b> <span class=\"meta\">(estimate)</span>";
   $("titleCard").classList.remove("hidden");
   function titleScore(t){
     var sc=50,low=t.toLowerCase();
@@ -329,6 +357,9 @@ function render(pool,comp){
   $("tagCard").classList.remove("hidden");
   $("tagsOut").textContent=state.tags.join(", ");
   $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর";
+  $("powerChips").innerHTML=state.power.length
+    ?state.power.map(function(t){return '<span class="chip" style="border-color:#facc15;color:#facc15">⚡ '+esc(t)+"</span>"}).join("")
+    :'<span class="meta">Secret code দিয়ে চালালে competitor-এর power tags এখানে আসবে।</span>';
   $("hashtagChips").innerHTML=state.hashtags.map(function(h){return '<span class="chip">'+esc(h)+"</span>"}).join("");
   if(comp&&comp.videos&&comp.videos.length){
     $("compCard").classList.remove("hidden");
@@ -397,8 +428,50 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"),function(b
   btn.addEventListener("click",function(){
     var k=btn.getAttribute("data-copy");
     copyText(k==="best"?state.best:k==="title"?state.titles[state.selTitle]:k==="desc"?state.desc
-      :k==="hook"?state.hook:k==="tags"?state.tags.join(", "):k==="hashtags"?state.hashtags.join(" "):state.pinned);
+      :k==="power"?state.power.join(", "):k==="hook"?state.hook:k==="tags"?state.tags.join(", "):k==="hashtags"?state.hashtags.join(" "):state.pinned);
   });
+});
+function volumeBucket(demand,monthlyViews){
+  var v=monthlyViews>0?monthlyViews:demand*demand*2;
+  if(v>=100000)return "১,০০,০০০+ / মাস";
+  if(v>=10000)return "১০,০০০ – ১,০০,০০০ / মাস";
+  if(v>=1000)return "১,০০০ – ১০,০০০ / মাস";
+  if(v>=100)return "১০০ – ১,০০০ / মাস";
+  return "১০০-এর কম / মাস";
+}
+$("nicheBtn").addEventListener("click",function(){
+  var niche=$("niche").value.trim().toLowerCase(),out=$("nicheOut"),st=$("nicheStatus");
+  if(!niche){toast("আগে niche লেখো");$("niche").focus();return}
+  st.textContent="🔍 মানুষ আসলে যা search করে তা খুঁজছি…";out.innerHTML="";
+  var seeds=[niche,niche+" tutorial",niche+" bangla","how to "+niche,niche+" tips",niche+" for beginners"];
+  Promise.all(seeds.map(suggest)).then(function(lists){
+    var pool=[];lists.forEach(function(l){l.forEach(function(x){if(pool.indexOf(x)<0)pool.push(x)})});
+    var cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1})
+      .sort(function(a,b){return scoreKeyword(b,niche)-scoreKeyword(a,niche)}).slice(0,8);
+    if(!cands.length)cands=seeds.slice(0,6);
+    st.innerHTML="✓ <b>"+esc(niche)+"</b> niche-এর সেরা keyword গুলো। Volume আনুমানিক estimate — YouTube আসল search volume দেয় না, competitor views থেকে হিসাব করা।";
+    out.innerHTML=cands.map(function(k){
+      var words=k.split(" ").length;
+      var demand=Math.min(98,40+scoreKeyword(k,niche)/2);
+      var comp=Math.max(15,Math.min(95,85-words*9+(k.indexOf("bangla")>-1?-12:0)));
+      var opp=Math.max(5,Math.min(98,Math.round(demand*0.6+(100-comp)*0.4)));
+      var note=opp>=65?"🟢 ভালো সুযোগ — এখনই ভিডিও বানাও"
+        :opp>=45?"🟡 মাঝারি — title/thumbnail শক্ত করো"
+        :"🔴 কঠিন — আরো নির্দিষ্ট keyword নাও";
+      if(k.indexOf("bangla")>-1)note+=" · বাংলা audience-এর জন্য ভালো";
+      if(words>=5)note+=" · long-tail, rank সহজ";
+      return '<div class="kw-row" data-kw="'+esc(k)+'"><b>'+esc(k)+'</b>'
+        +'<div class="kw-grid"><span>মাসিক Volume (আনুমানিক)<b>'+volumeBucket(demand,0)+'</b></span>'
+        +'<span>Competition<b>'+bnNum(comp)+'/১০০</b></span>'
+        +'<span>Opportunity Score<b>'+bnNum(opp)+'/১০০</b></span></div>'
+        +'<p class="meta" style="margin:7px 0 0">📝 '+esc(note)+"</p></div>";
+    }).join("");
+    Array.prototype.forEach.call(out.querySelectorAll(".kw-row"),function(row){
+      row.addEventListener("click",function(){
+        $("keyword").value=row.getAttribute("data-kw");
+        window.scrollTo({top:0,behavior:"smooth"});run();
+      })});
+  }).catch(function(){st.textContent="⚠️ Keyword আনা যায়নি, আবার try করো।"});
 });
 function auditFetch(mode,input){
   var code=$("code").value.trim();
