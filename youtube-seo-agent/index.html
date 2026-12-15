@@ -1101,48 +1101,41 @@
       $("signOutBtn").hidden=true;
     }
   }
-  var tokenClient=null, gisTries=0;
+  /* Redirect login (no popup): Google returns to this page with
+     #access_token in the URL hash. Works on mobile and desktop. */
   function initGoogleSignIn(){
     var btn=$("googleSignInBtn");
     if(btn && !btn.dataset.bound){
       btn.dataset.bound="1";
       btn.addEventListener("click",function(){
-        if(tokenClient){
-          $("keyStatus").textContent="Google login window খুলছে… account বেছে Allow করো।";
-          tokenClient.requestAccessToken({prompt:"select_account"});
-        } else {
-          $("keyStatus").className="key-status fail";
-          $("keyStatus").innerHTML="<b>Google login এখনো তৈরি হয়নি।</b> Internet ঠিক আছে কিনা দেখে page reload করে আবার চাপো।";
-          initGoogleSignIn();
-        }
+        $("keyStatus").textContent="Google login page-এ যাচ্ছো… account বেছে Allow করো, তারপর নিজে নিজে এখানে ফিরে আসবে।";
+        var redirectUri=location.origin+location.pathname;
+        var authUrl="https://accounts.google.com/o/oauth2/v2/auth"
+          +"?client_id="+encodeURIComponent(GOOGLE_CLIENT_ID)
+          +"&redirect_uri="+encodeURIComponent(redirectUri)
+          +"&response_type=token"
+          +"&scope="+encodeURIComponent("openid email https://www.googleapis.com/auth/youtube.readonly")
+          +"&prompt=select_account";
+        location.href=authUrl;
       });
     }
-    if(!(window.google&&google.accounts&&google.accounts.oauth2)){
-      if(++gisTries<25) setTimeout(initGoogleSignIn,400);
-      else {
-        $("keyStatus").className="key-status fail";
-        $("keyStatus").innerHTML="<b>Google login script আসেনি।</b> Page reload করো, popup/ad-block বন্ধ রাখো।";
-      }
-      return;
-    }
-    if(tokenClient) return;
-    tokenClient=google.accounts.oauth2.initTokenClient({
-      client_id:GOOGLE_CLIENT_ID,
-      scope:"openid email https://www.googleapis.com/auth/youtube.readonly",
-      callback:function(resp){
-        idToken=(resp&&resp.access_token)||"";
+    if(location.hash && location.hash.indexOf("access_token=")>-1){
+      var params=new URLSearchParams(location.hash.slice(1));
+      var tok=params.get("access_token")||"";
+      if(tok){
+        idToken=tok;
+        history.replaceState(null,"",location.pathname+location.search);
         refreshKeyUI();
-        if(idToken) toast("Login হয়ে গেছে");
-        else {
-          $("keyStatus").className="key-status fail";
-          $("keyStatus").innerHTML="<b>Login হয়নি।</b> আবার Google button চেপে account বেছে Allow করো।";
-        }
-      },
-      error_callback:function(err){
-        $("keyStatus").className="key-status fail";
-        $("keyStatus").innerHTML="<b>Login window খোলেনি</b> ("+esc((err&&err.type)||"popup blocked")+")। Browser-এ popup allow করে আবার চাপো।";
+        toast("Login হয়ে গেছে");
+        var card=document.querySelector(".api-key-card");
+        if(card) card.scrollIntoView({behavior:"smooth",block:"start"});
       }
-    });
+    } else if(location.hash && location.hash.indexOf("error=")>-1){
+      var eparams=new URLSearchParams(location.hash.slice(1));
+      history.replaceState(null,"",location.pathname+location.search);
+      $("keyStatus").className="key-status fail";
+      $("keyStatus").innerHTML="<b>Login হয়নি</b> ("+esc(eparams.get("error")||"")+")। আবার Google button চেপে account বেছে Allow করো।";
+    }
   }
   function setCompStatus(cls,html){
     var el=$("compStatus"); el.className="source-banner"+(cls?" "+cls:""); el.innerHTML=html;
@@ -1309,8 +1302,7 @@
     });
   }catch(e){}
   $("signOutBtn").addEventListener("click",function(){
-    if(idToken && window.google && google.accounts && google.accounts.oauth2)
-      google.accounts.oauth2.revoke(idToken,function(){});
+    if(idToken) fetch("https://oauth2.googleapis.com/revoke?token="+encodeURIComponent(idToken),{method:"POST"}).catch(function(){});
     idToken=""; refreshKeyUI(); toast("Logout হয়ে গেছে");
   });
   refreshKeyUI();
