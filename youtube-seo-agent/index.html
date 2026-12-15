@@ -337,9 +337,12 @@
     <!-- ============ COMPETITOR TAGS (backend proxy) ============ -->
     <section class="card api-key-card" aria-label="Competitor tags">
       <h2>Competitor-এর আসল Tags — API key লাগবে না</h2>
-      <p class="sub">এটা সবার জন্য উন্মুক্ত — যে কেউ নিজের Google account দিয়ে login করে ব্যবহার করতে পারবে। API key বসাতে হবে না।</p>
-      <button type="button" class="btn btn-teal btn-big" id="googleSignInBtn" style="margin:14px 0">Google দিয়ে Login করো</button>
-      <div class="key-status" id="keyStatus" role="status">আগে উপরের Google button দিয়ে নিজের account-এ login করো। Warning এলে Advanced → Continue চাপো।</div>
+      <p class="sub">Secret code থাকলে code দিয়ে unlock করো — Google login লাগবে না। Code না থাকলে Google login দিয়েও ব্যবহার করা যাবে।</p>
+      <label for="accessCode">Secret Code</label>
+      <input type="password" id="accessCode" placeholder="Secret code লেখো" autocomplete="off" style="margin-bottom:10px">
+      <button type="button" class="btn btn-teal btn-big" id="unlockBtn">Code দিয়ে Unlock করো</button>
+      <button type="button" class="btn btn-ghost btn-big" id="googleSignInBtn" style="margin:10px 0">অথবা Google দিয়ে Login করো</button>
+      <div class="key-status" id="keyStatus" role="status">Secret code লিখে Unlock করো, অথবা Google দিয়ে login করো।</div>
       <label for="compOrder">Competitor কোন 순서ে খুঁজবে</label>
       <select id="compOrder">
         <option value="relevance" selected>Search-এ উপরে থাকা (Relevance)</option>
@@ -1087,16 +1090,23 @@
   var PROXY_URL="https://youtube-seo-proxy.rojobali.workers.dev/";
   var GOOGLE_CLIENT_ID="458665773587-g9dra0s1fd6q4ckmnspn2ihq6rhql7g5.apps.googleusercontent.com";
   var idToken="";
+  var accessCode="";
+  try{ accessCode=sessionStorage.getItem("ytSeoCode")||""; }catch(e){}
   function refreshKeyUI(){
     var st=$("keyStatus");
-    if(idToken){
+    if(accessCode){
+      st.className="key-status ok";
+      st.innerHTML="<b>✓ Unlock হয়ে গেছে।</b> এখন নিচের button চাপলেই competitor-এর আসল tags আসবে।";
+      $("fetchCompBtn").disabled=state.compBusy;
+      $("signOutBtn").hidden=false;
+    } else if(idToken){
       st.className="key-status ok";
       st.innerHTML="<b>✓ Login হয়ে গেছে।</b> এখন নিচের button চাপলেই competitor-এর আসল tags আসবে — API key বসাতে হবে না।";
       $("fetchCompBtn").disabled=state.compBusy;
       $("signOutBtn").hidden=false;
     } else {
       st.className="key-status";
-      st.textContent="আগে উপরের Google button দিয়ে নিজের account-এ login করো — যে কেউ পারবে।";
+      st.textContent="Secret code লিখে Unlock করো, অথবা Google দিয়ে login করো।";
       $("fetchCompBtn").disabled=true;
       $("signOutBtn").hidden=true;
     }
@@ -1146,7 +1156,7 @@
     return bnNum(num.toLocaleString("en-IN"))+" views";
   }
   function fetchCompetitors(){
-    if(!idToken){ toast("আগে Google দিয়ে login করো"); return; }
+    if(!idToken && !accessCode){ toast("আগে secret code দিয়ে unlock করো"); return; }
     var kw=$("keyword").value.trim();
     if(!kw){ toast("আগে মূল Keyword লেখো"); $("keyword").focus(); return; }
     if(state.compBusy) return;
@@ -1156,14 +1166,14 @@
     $("compCard").scrollIntoView({behavior:"smooth",block:"start"});
     fetch(PROXY_URL,{
       method:"POST",
-      headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken,"X-Access-Code":accessCode},
       body:JSON.stringify({keyword:kw,lang:$("lang").value,order:$("compOrder").value})
     }).then(function(r){
       return r.json().then(function(d){ return {ok:r.ok,status:r.status,data:d}; });
     }).then(function(res){
       if(!res.ok){
         if(res.status===401)
-          throw {msg:"<b>Login-এর মেয়াদ শেষ।</b> আবার Google button চেপে login করে চেষ্টা করো।"};
+          throw {msg:"<b>Secret code ঠিক নেই অথবা login-এর মেয়াদ শেষ।</b> Code ঠিক করে আবার Unlock করে চেষ্টা করো।"};
         throw {msg:"<b>Tags আনা যায়নি</b> (code "+esc(String(res.status))+")। একটু পরে আবার button-টা চাপো।"};
       }
       var items=res.data.videos||[];
@@ -1300,7 +1310,15 @@
       });
     });
   }catch(e){}
+  $("unlockBtn").addEventListener("click",function(){
+    var code=$("accessCode").value.trim();
+    if(!code){ toast("আগে secret code লেখো"); $("accessCode").focus(); return; }
+    accessCode=code;
+    try{ sessionStorage.setItem("ytSeoCode",code); }catch(e){}
+    refreshKeyUI(); toast("Unlock হয়ে গেছে");
+  });
   $("signOutBtn").addEventListener("click",function(){
+    accessCode=""; try{ sessionStorage.removeItem("ytSeoCode"); }catch(e){}
     if(idToken) fetch("https://oauth2.googleapis.com/revoke?token="+encodeURIComponent(idToken),{method:"POST"}).catch(function(){});
     idToken=""; refreshKeyUI(); toast("Logout হয়ে গেছে");
   });
