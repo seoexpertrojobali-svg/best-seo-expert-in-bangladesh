@@ -316,7 +316,7 @@
     <section class="card api-key-card" aria-label="Competitor tags">
       <h2>Competitor-এর আসল Tags — API key লাগবে না</h2>
       <p class="sub">Key এখন backend-এ লুকানো আছে, বারবার বসাতে হবে না। শুধু তোমার দুইটা Google account দিয়েই চলবে: rojobali994@gmail.com আর seoexpertrojob@gmail.com।</p>
-      <div id="googleSignInBtn" style="margin:14px 0"></div>
+      <button type="button" class="btn btn-teal btn-big" id="googleSignInBtn" style="margin:14px 0">Google দিয়ে Login করো</button>
       <div class="key-status" id="keyStatus" role="status">আগে উপরের Google button দিয়ে login করো। অন্য account দিয়ে login করলে tags আসবে না।</div>
       <button type="button" class="btn btn-primary btn-big" id="fetchCompBtn" disabled>Competitor-এর আসল Tags আনো</button>
       <p class="hint">Login শুধু এই tab-এ থাকে। API key tool-এর code-এ নেই, GitHub-এও নেই — backend secret-এ আছে।</p>
@@ -1046,20 +1046,24 @@
       $("fetchCompBtn").disabled=true;
     }
   }
+  var tokenClient=null;
   function initGoogleSignIn(){
-    if(!(window.google&&google.accounts&&google.accounts.id)){
+    if(!(window.google&&google.accounts&&google.accounts.oauth2)){
       setTimeout(initGoogleSignIn,400); return;
     }
-    google.accounts.id.initialize({
+    tokenClient=google.accounts.oauth2.initTokenClient({
       client_id:GOOGLE_CLIENT_ID,
+      scope:"openid email https://www.googleapis.com/auth/youtube.readonly",
       callback:function(resp){
-        idToken=(resp&&resp.credential)||"";
+        idToken=(resp&&resp.access_token)||"";
         refreshKeyUI();
         if(idToken) toast("Login হয়ে গেছে");
+        else toast("Login হয়নি, আবার চেষ্টা করো");
       }
     });
-    google.accounts.id.renderButton($("googleSignInBtn"),
-      {theme:"outline",size:"large",text:"signin_with",shape:"pill",width:320});
+    $("googleSignInBtn").addEventListener("click",function(){
+      if(tokenClient) tokenClient.requestAccessToken({prompt:"select_account"});
+    });
   }
   function setCompStatus(cls,html){
     var el=$("compStatus"); el.className="source-banner"+(cls?" "+cls:""); el.innerHTML=html;
