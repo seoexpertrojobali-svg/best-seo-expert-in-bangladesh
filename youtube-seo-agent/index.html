@@ -232,6 +232,7 @@
   .modal textarea{min-height:130px;font-size:16px}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
 </style>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -311,37 +312,14 @@
       <p class="hint" style="text-align:center;margin-top:10px">যতবার খুশি — কোনো credit বা limit কাটবে না।</p>
     </section>
 
-    <!-- ============ API KEY ============ -->
-    <section class="card api-key-card" aria-label="API key বসাও">
-      <h2>API Key বসাও — Competitor-এর আসল Tags পাও</h2>
-      <p class="sub">ভয় পেয়ো না, ভুল হবে না। Key copy করা থাকলে শুধু নিচের বড় button-টা চাপো — paste নিজে নিজে হয়ে যাবে।</p>
-
-      <button type="button" class="btn btn-teal btn-big" id="pasteKeyBtn" style="margin-top:0">Clipboard থেকে Paste করো</button>
-
-      <label for="apiKey">অথবা এই ঘরে paste করো</label>
-      <div class="key-row">
-        <input type="password" id="apiKey" placeholder="AIza দিয়ে শুরু হওয়া key-টা এখানে বসাও"
-          autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-        <button type="button" class="btn btn-ghost" id="toggleKeyBtn" aria-pressed="false">দেখাও</button>
-      </div>
-      <p class="hint" id="pasteHint">Phone-এ: ঘরটায় চেপে ধরে রাখো (long-press) → <b>Paste</b> লেখাটা আসবে → সেটায় tap করো। Computer-এ: ঘরে click করে <b>Ctrl+V</b> চাপো।</p>
-
-      <div class="key-status" id="keyStatus" role="status">এখনো key বসানো হয়নি। Key ছাড়াও উপরের real search tags চলবে — key দিলে বাড়তি competitor video-র আসল tags আসবে।</div>
-
+    <!-- ============ COMPETITOR TAGS (backend proxy) ============ -->
+    <section class="card api-key-card" aria-label="Competitor tags">
+      <h2>Competitor-এর আসল Tags — API key লাগবে না</h2>
+      <p class="sub">Key এখন backend-এ লুকানো আছে, বারবার বসাতে হবে না। শুধু তোমার দুইটা Google account দিয়েই চলবে: rojobali994@gmail.com আর seoexpertrojob@gmail.com।</p>
+      <div id="googleSignInBtn" style="margin:14px 0"></div>
+      <div class="key-status" id="keyStatus" role="status">আগে উপরের Google button দিয়ে login করো। অন্য account দিয়ে login করলে tags আসবে না।</div>
       <button type="button" class="btn btn-primary btn-big" id="fetchCompBtn" disabled>Competitor-এর আসল Tags আনো</button>
-      <button type="button" class="btn btn-ghost btn-big" id="clearKeyBtn" hidden>Key মুছে ফেলো</button>
-      <p class="hint">Key শুধু এই tab খোলা থাকা পর্যন্ত browser-এ থাকে — কোথাও save হয় না, chat-এও পাঠাতে হবে না। Tab বন্ধ করলে আবার paste করতে হবে।</p>
-
-      <h3 style="font-size:18px;margin-top:20px">Key copy করতে না পারলে — ধাপে ধাপে</h3>
-      <ol class="steps">
-        <li><span>নিজের phone/computer-এ <b>Google Cloud Console</b> খোলো, একই Gmail দিয়ে login করো যেটা দিয়ে key বানানো হয়েছে।</span></li>
-        <li><span>উপরে project-এর নামে tap করে <b>youtube-seo-agent</b> project-টা বেছে নাও।</span></li>
-        <li><span>Menu (☰) থেকে <b>APIs &amp; Services → Credentials</b>-এ যাও।</span></li>
-        <li><span><b>API Keys</b> অংশে তোমার key-টা দেখবে। Key-এর পাশে <b>copy icon</b> (দুটো কাগজের ছবি) আছে — সেটায় একবার tap করলেই copy হয়ে যাবে। লেখা select করার দরকার নেই।</span></li>
-        <li><span>এই page-এ ফিরে এসে উপরের সবুজ <b>“Clipboard থেকে Paste করো”</b> button-টা চাপো।</span></li>
-        <li><span>সবুজ লেখায় <b>“Key ঠিক আছে”</b> দেখালে বুঝবে হয়ে গেছে। তারপর <b>“Competitor-এর আসল Tags আনো”</b> চাপো।</span></li>
-      </ol>
-      <p class="hint">Copy icon খুঁজে না পেলে key-এর নামে tap করো — ভেতরে <b>Show key</b> / copy করার option পাবে। তবু না হলে page-এ কী দেখাচ্ছে শুধু সেটা বলো, screenshot বা key পাঠিয়ো না।</p>
+      <p class="hint">Login শুধু এই tab-এ থাকে। API key tool-এর code-এ নেই, GitHub-এও নেই — backend secret-এ আছে।</p>
     </section>
     </div>
 
@@ -1050,33 +1028,38 @@
     ].join("\n");
   }
 
-  /* ---------- API key: paste, validate, competitor tags ----------
-     The key lives only in this tab's memory. It is never saved, never
-     sent anywhere except directly to Google's YouTube Data API. */
-  function cleanKey(raw){
-    return String(raw||"").trim().replace(/^["']|["']$/g,"").replace(/\s+/g,"");
-  }
-  function keyLooksValid(k){
-    return /^AIza[0-9A-Za-z_-]{20,}$/.test(k);
-  }
+  /* ---------- Competitor tags via backend proxy ----------
+     API key lives only in the Cloudflare Worker secret. The tool sends
+     the Google ID token; the proxy allows only the owner's two accounts. */
+  var PROXY_URL="https://youtube-seo-proxy.rojobali.workers.dev/";
+  var GOOGLE_CLIENT_ID="458665773587-g9dra0s1fd6q4ckmnspn2ihq6rhql7g5.apps.googleusercontent.com";
+  var idToken="";
   function refreshKeyUI(){
-    var input=$("apiKey"), k=cleanKey(input.value), st=$("keyStatus");
-    if(input.value!==k && k) input.value=k;
-    $("clearKeyBtn").hidden = !k;
-    if(!k){
-      st.className="key-status";
-      st.textContent="এখনো key বসানো হয়নি। Key ছাড়াও উপরের real search tags চলবে — key দিলে বাড়তি competitor video-র আসল tags আসবে।";
-      $("fetchCompBtn").disabled=true;
-    } else if(keyLooksValid(k)){
+    var st=$("keyStatus");
+    if(idToken){
       st.className="key-status ok";
-      st.innerHTML="<b>✓ Key ঠিক আছে</b> ("+bnNum(k.length)+" অক্ষর, AIza দিয়ে শুরু)। এখন নিচের লাল button-টা চাপলেই competitor-এর আসল tags আসবে।";
+      st.innerHTML="<b>✓ Login হয়ে গেছে।</b> এখন নিচের button চাপলেই competitor-এর আসল tags আসবে — API key বসাতে হবে না।";
       $("fetchCompBtn").disabled=state.compBusy;
     } else {
-      st.className="key-status fail";
-      st.innerHTML="<b>এটা ঠিক key মনে হচ্ছে না।</b> আসল key <b>AIza</b> দিয়ে শুরু হয় আর প্রায় ৩৯ অক্ষরের হয়। হয়তো অর্ধেক copy হয়েছে — Google Cloud থেকে আবার copy করে paste করো। ভুল হলেও ক্ষতি নেই, টাকা কাটবে না।";
+      st.className="key-status";
+      st.textContent="আগে উপরের Google button দিয়ে login করো। শুধু rojobali994@gmail.com আর seoexpertrojob@gmail.com চলবে।";
       $("fetchCompBtn").disabled=true;
     }
-    return k;
+  }
+  function initGoogleSignIn(){
+    if(!(window.google&&google.accounts&&google.accounts.id)){
+      setTimeout(initGoogleSignIn,400); return;
+    }
+    google.accounts.id.initialize({
+      client_id:GOOGLE_CLIENT_ID,
+      callback:function(resp){
+        idToken=(resp&&resp.credential)||"";
+        refreshKeyUI();
+        if(idToken) toast("Login হয়ে গেছে");
+      }
+    });
+    google.accounts.id.renderButton($("googleSignInBtn"),
+      {theme:"outline",size:"large",text:"signin_with",shape:"pill",width:320});
   }
   function setCompStatus(cls,html){
     var el=$("compStatus"); el.className="source-banner"+(cls?" "+cls:""); el.innerHTML=html;
@@ -1086,25 +1069,8 @@
     if(isNaN(num)) return "";
     return bnNum(num.toLocaleString("en-IN"))+" views";
   }
-  function apiErrorMsg(data,status){
-    var reason="", message="";
-    try{
-      message=data.error.message||"";
-      reason=(data.error.errors&&data.error.errors[0]&&data.error.errors[0].reason)||"";
-    }catch(e){}
-    if(reason==="keyInvalid"||/API key not valid/i.test(message))
-      return "<b>Key-টা Google চিনতে পারেনি।</b> হয়তো অর্ধেক paste হয়েছে। Google Cloud-এর Credentials page থেকে পুরোটা আবার copy করে paste করো।";
-    if(reason==="quotaExceeded"||reason==="dailyLimitExceeded"||/quota/i.test(message))
-      return "<b>আজকের free quota শেষ।</b> টাকা লাগবে না — কাল আবার চলবে। ততক্ষণ উপরের real search tags দিয়েই কাজ চালাও।";
-    if(/referer|referrer|blocked/i.test(message)||reason==="forbidden")
-      return "<b>এই site থেকে key-টা চলতে বাধা পাচ্ছে।</b> Key-টা শুধু তোমার GitHub Pages site-এর জন্য restricted করা থাকলে সেখানকার link থেকে tool খুলে paste করো। অথবা Google Cloud-এ key-এর Website restriction-এ এই site-এর ঠিকানা যোগ করো।";
-    if(/has not been used|is disabled|not enabled/i.test(message))
-      return "<b>YouTube Data API v3 চালু করা নেই</b> এই project-এ। Google Cloud → APIs &amp; Services → Library থেকে “YouTube Data API v3” Enable করে আবার চেষ্টা করো।";
-    return "<b>Tags আনা যায়নি</b> (internet বা Google-এর বাধা, code "+esc(String(status||""))+")। একটু পরে আবার button-টা চাপো — key হারাবে না।";
-  }
   function fetchCompetitors(){
-    var k=refreshKeyUI();
-    if(!keyLooksValid(k)){ toast("আগে ঠিক key paste করো"); $("apiKey").focus(); return; }
+    if(!idToken){ toast("আগে Google দিয়ে login করো"); return; }
     var kw=$("keyword").value.trim();
     if(!kw){ toast("আগে মূল Keyword লেখো"); $("keyword").focus(); return; }
     if(state.compBusy) return;
@@ -1112,36 +1078,27 @@
     $("fetchCompBtn").textContent="আনা হচ্ছে… একটু অপেক্ষা করো";
     setCompStatus("","“"+esc(kw)+"” keyword-এ উপরে থাকা ভিডিও খোঁজা হচ্ছে…");
     $("compCard").scrollIntoView({behavior:"smooth",block:"start"});
-    var base="https://www.googleapis.com/youtube/v3/";
-    var searchUrl=base+"search?part=snippet&type=video&maxResults=5&order=relevance"+
-      "&regionCode=BD&relevanceLanguage=bn&q="+encodeURIComponent(kw);
-    var opts={headers:{"X-goog-api-key":k}};
-    fetch(searchUrl,opts).then(function(r){
+    fetch(PROXY_URL,{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},
+      body:JSON.stringify({keyword:kw})
+    }).then(function(r){
       return r.json().then(function(d){ return {ok:r.ok,status:r.status,data:d}; });
     }).then(function(res){
-      if(!res.ok) throw {api:res};
-      var ids=(res.data.items||[]).map(function(it){ return it.id&&it.id.videoId; })
-        .filter(Boolean);
-      if(!ids.length) throw {empty:true};
-      var vUrl=base+"videos?part=snippet,statistics&id="+ids.join(",");
-      return fetch(vUrl,opts).then(function(r){
-        return r.json().then(function(d){ return {ok:r.ok,status:r.status,data:d}; });
-      });
-    }).then(function(res){
-      if(!res.ok) throw {api:res};
-      var items=res.data.items||[];
-      var freq={}, order=[];
+      if(!res.ok){
+        if(res.status===401)
+          throw {msg:"<b>এই account allow করা নেই।</b> rojobali994@gmail.com বা seoexpertrojob@gmail.com দিয়ে login করে আবার চেষ্টা করো।"};
+        throw {msg:"<b>Tags আনা যায়নি</b> (code "+esc(String(res.status))+")। একটু পরে আবার button-টা চাপো।"};
+      }
+      var items=res.data.videos||[];
+      if(!items.length) throw {msg:"<b>এই keyword-এ কোনো ভিডিও পাওয়া যায়নি।</b> Keyword-টা একটু বদলে আবার চেষ্টা করো।"};
+      var freq={};
+      (res.data.topTags||[]).forEach(function(t){ freq[t.tag]=t.count; });
       var html=items.map(function(v){
-        var sn=v.snippet||{}, tags=sn.tags||[];
-        tags.forEach(function(t){
-          var key=String(t).toLowerCase().trim();
-          if(!key||key.length>60) return;
-          if(!freq[key]){ freq[key]=0; order.push(key); }
-          freq[key]++;
-        });
-        return '<div class="comp-item"><h3>'+esc(sn.title||"")+'</h3>'+
-          '<p class="meta">'+esc(sn.channelTitle||"")+
-          (v.statistics&&v.statistics.viewCount ? " · "+fmtViews(v.statistics.viewCount) : "")+
+        var tags=v.tags||[];
+        return '<div class="comp-item"><h3>'+esc(v.title||"")+'</h3>'+
+          '<p class="meta">'+esc(v.channel||"")+
+          (v.views ? " · "+fmtViews(v.views) : "")+
           " · "+bnNum(tags.length)+"টি tag</p>"+
           (tags.length
             ? '<div class="chips">'+tags.slice(0,15).map(function(t){
@@ -1149,8 +1106,7 @@
             : '<p class="meta">এই ভিডিওতে tag দেওয়া নেই।</p>')+
           "</div>";
       }).join("");
-      order.sort(function(a,b){ return freq[b]-freq[a]; });
-      state.compTags=order.slice(0,20);
+      state.compTags=(res.data.topTags||[]).map(function(t){ return t.tag; });
       $("compList").innerHTML=html;
       $("compMerged").innerHTML=state.compTags.map(function(t){
         return '<span class="chip comp">'+esc(t)+
@@ -1162,13 +1118,7 @@
         "টি ভিডিওর আসল tags আনা হয়েছে। নিচের হলুদ tags গুলো সবচেয়ে বেশি ব্যবহৃত — “আমার প্যাকেজে যোগ করো” চাপলেই তোমার tags-এর সামনে বসে যাবে।");
       toast("Competitor tags এসেছে");
     }).catch(function(err){
-      if(err&&err.empty){
-        setCompStatus("fail","<b>এই keyword-এ কোনো ভিডিও পাওয়া যায়নি।</b> Keyword-টা একটু বদলে আবার চেষ্টা করো।");
-      } else if(err&&err.api){
-        setCompStatus("fail",apiErrorMsg(err.api.data,err.api.status));
-      } else {
-        setCompStatus("fail","<b>Internet-এ পৌঁছানো যায়নি।</b> Connection ঠিক আছে কিনা দেখে আবার button-টা চাপো — key এই tab-এই আছে, হারাবে না।");
-      }
+      setCompStatus("fail",(err&&err.msg)||"<b>Internet-এ পৌঁছানো যায়নি।</b> Connection ঠিক আছে কিনা দেখে আবার button-টা চাপো।");
     }).then(function(){
       state.compBusy=false;
       $("fetchCompBtn").textContent="Competitor-এর আসল Tags আনো";
@@ -1236,36 +1186,6 @@
     toast("Download শুরু হয়েছে");
   });
 
-  /* API key events */
-  $("apiKey").addEventListener("input",refreshKeyUI);
-  $("apiKey").addEventListener("paste",function(){ setTimeout(refreshKeyUI,0); });
-  $("pasteKeyBtn").addEventListener("click",function(){
-    function manual(){
-      var input=$("apiKey");
-      input.focus();
-      $("pasteHint").innerHTML="<b>Browser নিজে paste করতে দেয়নি — সমস্যা নেই।</b> এখন এই ঘরটায় চেপে ধরে রাখো (long-press), <b>Paste</b> লেখাটা এলে সেটায় tap করো। Computer হলে <b>Ctrl+V</b> চাপো।";
-      toast("ঘরে long-press করে Paste চাপো");
-    }
-    if(navigator.clipboard && navigator.clipboard.readText){
-      navigator.clipboard.readText().then(function(text){
-        if(text && cleanKey(text)){
-          $("apiKey").value=cleanKey(text);
-          refreshKeyUI();
-          if(keyLooksValid(cleanKey(text))) toast("Key paste হয়ে গেছে");
-          else toast("Paste হয়েছে, কিন্তু key মনে হচ্ছে না");
-        } else manual();
-      },manual);
-    } else manual();
-  });
-  $("toggleKeyBtn").addEventListener("click",function(){
-    var input=$("apiKey"), show=input.type==="password";
-    input.type=show?"text":"password";
-    this.textContent=show?"লুকাও":"দেখাও";
-    this.setAttribute("aria-pressed",String(show));
-  });
-  $("clearKeyBtn").addEventListener("click",function(){
-    $("apiKey").value=""; refreshKeyUI(); toast("Key মুছে ফেলা হয়েছে");
-  });
   $("fetchCompBtn").addEventListener("click",fetchCompetitors);
   $("copyCompBtn").addEventListener("click",function(){
     copyText(state.compTags.join(", "),"Competitor tags copy হয়েছে");
@@ -1293,6 +1213,8 @@
 
   generate();
 })();
+  refreshKeyUI();
+  initGoogleSignIn();
 </script>
 </body>
 </html>
