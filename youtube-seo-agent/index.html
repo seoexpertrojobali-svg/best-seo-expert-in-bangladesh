@@ -138,6 +138,26 @@
   .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
   .actions .btn{flex:1;min-width:160px}
 
+  /* ---------- tag source ---------- */
+  .source-banner{border-radius:12px;padding:12px 15px;margin-top:12px;font-size:14px;
+    background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+  .source-banner.ok{background:var(--teal-soft);color:var(--ink)}
+  .source-banner.ok b{color:var(--teal)}
+  .source-banner.fail{background:var(--amber-soft);color:var(--ink)}
+  .source-banner.fail b{color:var(--amber)}
+  .chip.real{border-color:var(--teal);background:var(--teal-soft)}
+  .chip .src{font-size:10px;font-weight:800;letter-spacing:.05em;color:var(--teal);margin-left:6px;vertical-align:1px}
+  .real-label{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 0}
+
+  /* ---------- api explainer ---------- */
+  .api-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  @media (max-width:900px){.api-grid{grid-template-columns:1fr}}
+  .api-grid .card{margin:0}
+  .api-grid h3{font-size:18px;margin-bottom:8px}
+  .api-grid ul{margin:0;padding-left:20px;color:var(--muted);font-size:15px}
+  .api-grid li{margin:5px 0}
+  .api-grid li b{color:var(--ink)}
+
   /* ---------- comparison ---------- */
   .compare{margin-top:28px}
   .compare h2{font-size:24px}
@@ -189,6 +209,7 @@
       <span class="badge">Limit: <b>নেই</b></span>
       <span class="badge">ভাষা: <b>Bangla-first</b></span>
       <span class="badge">Score: <b>নিজের checklist-এ 100/100</b></span>
+      <span class="badge">Tags: <b>Real search শব্দ, API ছাড়াই</b></span>
     </div>
   </header>
 
@@ -242,6 +263,13 @@
         <option value="client">কাজের জন্য যোগাযোগ করতে বলা</option>
         <option value="next">পরের ভিডিও দেখতে বলা</option>
       </select>
+
+      <label>Tags-এর শব্দ কোথা থেকে আসবে</label>
+      <div class="seg" role="group" aria-label="Tags-এর উৎস">
+        <button type="button" id="tagReal" aria-pressed="true">Real YouTube Search</button>
+        <button type="button" id="tagOffline" aria-pressed="false">Offline (সাজানো)</button>
+      </div>
+      <p class="hint">Real মোডে মানুষ YouTube search-এ আসলে যা লেখে (autocomplete suggestion), সেই শব্দগুলোই tag হবে — <b>API key লাগবে না</b>, শুধু internet লাগবে। আনতে না পারলে সাজানো শব্দ বসবে এবং সেটা স্পষ্ট লেখা থাকবে।</p>
 
       <button type="button" class="btn btn-primary" id="generateBtn">SEO প্যাকেজ তৈরি করো</button>
       <p class="hint" style="text-align:center;margin-top:10px">যতবার খুশি — কোনো credit বা limit কাটবে না।</p>
@@ -301,6 +329,11 @@
           <span class="meta" id="tagMeta"></span>
           <button type="button" class="btn btn-ghost" data-copy="tags">Copy</button>
         </div>
+        <div class="source-banner" id="tagSource" role="status">Tags তৈরি হচ্ছে…</div>
+        <div id="realChipsWrap" hidden>
+          <p class="real-label">Real search শব্দগুলো (মানুষ আসলে এগুলোই খোঁজে):</p>
+          <div class="chips" id="realChips"></div>
+        </div>
         <pre class="out" id="tagsOut"></pre>
         <div class="block-head" style="margin-top:18px">
           <h2 style="font-size:18px">Hashtags</h2>
@@ -331,7 +364,7 @@
           <h2>পরের ভিডিওর Keyword আইডিয়া</h2>
           <button type="button" class="btn btn-ghost" data-copy="ideas">Copy</button>
         </div>
-        <p class="sub">একই বিষয়ে সিরিজ বানালে চ্যানেলের topical authority বাড়ে।</p>
+        <p class="sub" id="ideaSub">একই বিষয়ে সিরিজ বানালে চ্যানেলের topical authority বাড়ে।</p>
         <div class="chips" id="ideaChips"></div>
       </section>
 
@@ -341,6 +374,41 @@
       </div>
     </div>
   </div>
+
+  <!-- ============ API EXPLAINER ============ -->
+  <section class="compare" aria-label="API ছাড়া কি real হবে">
+    <h2>API না দিলে কি real হবে?</h2>
+    <p class="sub">সংক্ষেপে: <b>tag-এর শব্দ real হবে, কিন্তু সংখ্যাগুলো হবে না।</b> vidIQ যে শব্দগুলো দেয়, তার বড় অংশ আসে মানুষের আসল search থেকে — সেই একই শব্দ YouTube-এর autocomplete থেকেই পাওয়া যায়, API key ছাড়া। এই টুল এখন ঠিক সেটাই করে।</p>
+    <div class="api-grid">
+      <div class="card">
+        <h3>✓ API ছাড়াই real পাওয়া যায়</h3>
+        <ul>
+          <li><b>Real search শব্দ</b> — মানুষ YouTube-এ যা লিখে খোঁজে (autocomplete suggestion)</li>
+          <li><b>Long-tail keyword</b> — "seo bangla tutorial 2026"-এর মতো আসল phrase</li>
+          <li><b>পরের ভিডিওর আইডিয়া</b> — একই search থেকে আসা সম্পর্কিত শব্দ</li>
+          <li>খরচ ০, key লাগে না, limit প্রায় নেই</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>✕ API / data ছাড়া পাওয়া যায় না</h3>
+        <ul>
+          <li><b>Search volume</b> — মাসে কতজন খোঁজে, এই সংখ্যা YouTube প্রকাশই করে না</li>
+          <li><b>Competition score</b> — vidIQ নিজের database থেকে estimate করে</li>
+          <li><b>Competitor-এর লুকানো tags</b> — অন্যের ভিডিওর tag বাইরে থেকে দেখা যায় না</li>
+          <li><b>vidIQ-এর SEO score</b> — ওদের নিজের হিসাব, বাইরের tool বদলাতে পারে না</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>API key দিলে বাড়তি যা মিলত</h3>
+        <ul>
+          <li><b>YouTube Data API</b> দিলে নিজের ও competitor ভিডিওর tags, views, likes পড়া যেত</li>
+          <li>কিন্তু <b>search volume তাতেও মিলত না</b> — ওটা vidIQ-দের estimate-ই থেকে যেত</li>
+          <li>Free API-তেও <b>দৈনিক quota limit</b> থাকে, আর key browser-এ রাখলে অন্যরা দেখে ফেলতে পারে</li>
+          <li>তাই এই টুলে key ছাড়া real শব্দই সবচেয়ে নিরাপদ ও সাশ্রয়ী পথ</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <!-- ============ COMPARISON ============ -->
   <section class="compare" aria-label="vidIQ-এর সঙ্গে তুলনা">
@@ -360,9 +428,12 @@
           <tr><td>SEO Score</td>
             <td data-h="এই Agent">নিজের checklist score — সব কাজ শেষ হলে <span class="win">100/100</span></td>
             <td data-h="vidIQ">vidIQ-এর নিজের score — ওদের হিসাব, ওদের limit</td></tr>
+          <tr><td>Tag-এর শব্দ</td>
+            <td data-h="এই Agent"><span class="win">Real search শব্দ</span> — YouTube autocomplete থেকে, API key ছাড়াই; কোনটা real তা চিহ্নিত থাকে</td>
+            <td data-h="vidIQ">ওদের database ও competitor বিশ্লেষণ থেকে সাজানো শব্দ</td></tr>
           <tr><td>Search data</td>
-            <td data-h="এই Agent"><span class="lose">আসল search volume / competition data নেই</span> — এটা বানানো যায় না</td>
-            <td data-h="vidIQ"><span class="win">আসল YouTube data</span> থেকে volume ও competition দেখায়</td></tr>
+            <td data-h="এই Agent">Real শব্দ পায়, কিন্তু <span class="lose">volume / competition-এর সংখ্যা নেই</span> — এটা বানানো যায় না</td>
+            <td data-h="vidIQ"><span class="win">Volume ও competition-এর estimate</span> দেখায় নিজের data থেকে</td></tr>
           <tr><td>Ranking guarantee</td>
             <td data-h="এই Agent"><span class="lose">নেই</span> — কেউ দিতে পারে না</td>
             <td data-h="vidIQ"><span class="lose">নেই</span> — 100 score পেলেও ১ নম্বর নিশ্চিত নয়</td></tr>
@@ -392,7 +463,7 @@
     </div>
 
     <div class="honest">
-      <b>সৎ কথা:</b> এই টুলের 100/100 হলো আমাদের নিজের checklist-এর score — মানে SEO-র সব কাজ ঠিকমতো করা হয়েছে। এটা vidIQ-এর score নয়, আর কোনো tool-ই search-এ ১ নম্বর হওয়ার guarantee দিতে পারে না। তবে paid limit-এর ঝামেলা ছাড়া প্রতিটা ভিডিওর SEO সম্পূর্ণ করা যাবে — এটাই আসল লাভ। Keyword-এর আসল search volume দেখতে মাঝে মাঝে vidIQ free বা YouTube search-এর suggestion ব্যবহার করলেই চলবে।
+      <b>সৎ কথা:</b> এই টুলের 100/100 হলো আমাদের নিজের checklist-এর score — মানে SEO-র সব কাজ ঠিকমতো করা হয়েছে। এটা vidIQ-এর score নয়, আর কোনো tool-ই search-এ ১ নম্বর হওয়ার guarantee দিতে পারে না। তবে paid limit-এর ঝামেলা ছাড়া প্রতিটা ভিডিওর SEO সম্পূর্ণ করা যাবে — এটাই আসল লাভ। Tags-এর শব্দ এখন YouTube-এর আসল search suggestion থেকে আসে, তাই সেগুলো real — কিন্তু কোন শব্দ কতজন খোঁজে (volume) সেই সংখ্যা শুধু vidIQ-র মতো data-ওয়ালা tool-ই estimate করতে পারে, মাঝে মাঝে vidIQ free-তে সেটা যাচাই করলেই চলবে।
     </div>
   </section>
 
@@ -404,7 +475,7 @@
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-  var state = { type:"shorts", pkg:null, manual:{} };
+  var state = { type:"shorts", pkg:null, manual:{}, tagMode:"real", realStatus:"idle", seq:0, cache:{} };
 
   var AUD = {
     beginner:{bn:"নতুনদের জন্য", en:"for Beginners", tag:"beginner tutorial"},
@@ -425,6 +496,7 @@
   };
 
   function cap(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+  function bnNum(n){ return String(n).replace(/\d/g,function(d){ return "০১২৩৪৫৬৭৮৯"[+d]; }); }
   function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function toast(msg){
@@ -522,20 +594,91 @@
     return lines.join("\n");
   }
 
-  function buildTags(kw, aud, lang, type){
+  function buildTags(kw, aud, lang, type, realList){
     var base=[kw, kw+" tutorial", kw+" bangla", kw+" 2026", "how to "+kw,
       kw+" "+aud.tag, kw+" tips", kw+" guide", "seo bangla", "digital marketing bangla",
       "youtube seo bangla", kw+" step by step", "bangla tutorial", kw+" mistakes"];
     if(type==="shorts") base.push(kw+" shorts","youtube shorts bangla");
     else base.push(kw+" full course","seo tutorial bangla");
-    var seen={}, out=[], len=0;
-    base.forEach(function(t){
-      t=t.toLowerCase().trim();
-      if(!t||seen[t])return;
+    var seen={}, out=[], realUsed=[], len=0;
+    function add(t,isReal){
+      t=String(t).toLowerCase().trim();
+      if(!t||seen[t]||t.length>60)return;
       if(len + t.length + 2 > 480) return;
       seen[t]=1; out.push(t); len+=t.length+2;
+      if(isReal) realUsed.push(t);
+    }
+    (realList||[]).slice(0,15).forEach(function(t){ add(t,true); });
+    base.forEach(function(t){ add(t,false); });
+    return {tags:out, realUsed:realUsed};
+  }
+
+  /* ---- Real search words: YouTube autocomplete, no API key needed ----
+     Same source as the suggestions you see while typing in YouTube search.
+     Loaded via JSONP because the endpoint sends no CORS headers. */
+  function fetchSuggestions(query, lang){
+    return new Promise(function(resolve){
+      var cbName="__ytSug"+Math.random().toString(36).slice(2,10);
+      var script=document.createElement("script");
+      var done=false;
+      function finish(list){
+        if(done) return; done=true;
+        try{ delete window[cbName]; }catch(e){ window[cbName]=undefined; }
+        if(script.parentNode) script.parentNode.removeChild(script);
+        resolve(list||[]);
+      }
+      window[cbName]=function(data){
+        var list=[];
+        try{
+          (data[1]||[]).forEach(function(item){
+            var t = Array.isArray(item) ? item[0] : item;
+            if(typeof t==="string" && t.trim()) list.push(t.trim().toLowerCase());
+          });
+        }catch(e){}
+        finish(list);
+      };
+      script.onerror=function(){ finish([]); };
+      setTimeout(function(){ finish([]); }, 6000);
+      script.src="https://suggestqueries.google.com/complete/search?client=youtube&ds=yt"+
+        "&hl="+(lang==="en"?"en":"bn")+"&gl=BD&q="+encodeURIComponent(query)+
+        "&callback="+cbName;
+      document.head.appendChild(script);
     });
-    return out;
+  }
+
+  function fetchRealWords(kw, lang){
+    var cacheKey=kw.toLowerCase()+"|"+lang;
+    if(state.cache[cacheKey]) return Promise.resolve(state.cache[cacheKey]);
+    var seeds=[kw, kw+" ", kw+" tutorial"];
+    if(lang!=="en") seeds.push(kw+" bangla");
+    else seeds.push("how to "+kw);
+    return Promise.all(seeds.map(function(q){ return fetchSuggestions(q,lang); }))
+      .then(function(results){
+        var seen={}, out=[];
+        results.forEach(function(list){
+          list.forEach(function(t){
+            if(seen[t]||t.length>60) return;
+            seen[t]=1; out.push(t);
+          });
+        });
+        /* exact keyword first, then phrases containing it, then the rest;
+           Google's own order (popularity) is kept inside each group */
+        var k=kw.toLowerCase();
+        /* drop stray suggestions that share no word with the keyword
+           (e.g. "soe bangla math" when searching "seo bangla") */
+        var tokens=k.split(/[^a-z0-9\u0980-\u09FF]+/).filter(function(w){ return w.length>=3; });
+        if(tokens.length){
+          out=out.filter(function(t){
+            return tokens.some(function(w){ return t.indexOf(w)>=0; });
+          });
+        }
+        out.sort(function(a,b){
+          function rank(t){ return t===k?0:(t.indexOf(k)>=0?1:2); }
+          return rank(a)-rank(b);
+        });
+        if(out.length) state.cache[cacheKey]=out;
+        return out;
+      });
   }
 
   function buildHashtags(kw, lang){
@@ -615,7 +758,7 @@
       {id:"a3", pts:12, done: p.desc.length>=300 && p.desc.toLowerCase().indexOf(p.kw.toLowerCase())>=0,
        label:"Description-এ Keyword + বিস্তারিত", sub:p.desc.length+" অক্ষর, keyword প্রথম লাইনেই"},
       {id:"a4", pts:10, done: p.tags.length>=10 && p.tags.join(", ").length<=500,
-       label:"Tags সম্পূর্ণ", sub:p.tags.length+"টি tag, "+p.tags.join(", ").length+"/500 অক্ষর"},
+       label:"Tags সম্পূর্ণ", sub:p.tags.length+"টি tag ("+bnNum(p.realUsed.length)+"টি real search শব্দ), "+p.tags.join(", ").length+"/500 অক্ষর"},
       {id:"a5", pts:6, done: p.hashtags.length>=3 && p.hashtags.length<=5,
        label:"Hashtags ৩–৫টি", sub:p.hashtags.join(" ")},
       {id:"a6", pts:6, done: !!p.chapters,
@@ -705,6 +848,26 @@
     /* desc / tags / etc */
     $("descOut").textContent=p.desc;
     $("descMeta").textContent=p.desc.length+" অক্ষর";
+    var banner=$("tagSource");
+    if(state.tagMode==="offline"){
+      banner.className="source-banner";
+      banner.innerHTML="<b>Offline মোড</b> — সব tags নিয়ম দিয়ে সাজানো। এগুলো real search data নয়; real শব্দ পেতে উপরে “Real YouTube Search” বেছে নাও।";
+    } else if(state.realStatus==="loading"){
+      banner.className="source-banner";
+      banner.textContent="YouTube search থেকে real শব্দ আনা হচ্ছে… (API key লাগছে না)";
+    } else if(state.realStatus==="ok" && p.realUsed.length){
+      banner.className="source-banner ok";
+      banner.innerHTML="<b>✓ "+bnNum(p.realUsed.length)+"টি real search শব্দ</b> পাওয়া গেছে — মানুষ YouTube-এ আসলে এগুলোই লিখে খোঁজে। API key ছাড়া, YouTube-এর নিজের autocomplete থেকে আনা। বাকি "+bnNum(p.tags.length-p.realUsed.length)+"টি সাজানো শব্দ দিয়ে পূরণ করা।";
+    } else {
+      banner.className="source-banner fail";
+      banner.innerHTML="<b>Real শব্দ আনা যায়নি</b> (internet নেই বা browser বাধা দিয়েছে) — নিচে offline সাজানো tags দেখাচ্ছে। এগুলোকে real search data ভেবো না; internet থাকলে আবার তৈরি করো।";
+    }
+    $("realChipsWrap").hidden = !p.realUsed.length;
+    $("realChips").innerHTML=p.realUsed.map(function(t){
+      return '<span class="chip real">'+esc(t)+'<span class="src">REAL</span></span>'; }).join("");
+    $("ideaSub").textContent = p.ideasReal
+      ? "এগুলোও real search শব্দ — একই বিষয়ে সিরিজ বানালে চ্যানেলের topical authority বাড়ে।"
+      : "একই বিষয়ে সিরিজ বানালে চ্যানেলের topical authority বাড়ে।";
     $("tagsOut").textContent=p.tags.join(", ");
     $("tagMeta").textContent=p.tags.length+"টি tag · "+p.tags.join(", ").length+"/500 অক্ষর";
     $("hashtagChips").innerHTML=p.hashtags.map(function(h){
@@ -728,18 +891,43 @@
     var cta=$("cta").value;
     var type=state.type;
     var chapters=buildChapters(kw,topic,lang,type);
+    var tagResult=buildTags(kw,aud,lang,type,[]);
     state.pkg={
       kw:kw, type:type, selected:0,
       titles:buildTitles(kw,topic,aud,lang,type),
       thumbs:buildThumbs(kw,lang),
       desc:buildDescription(kw,topic,aud,lang,type,channel,cta,chapters),
-      tags:buildTags(kw,aud,lang,type),
+      tags:tagResult.tags, realUsed:[],
       hashtags:buildHashtags(kw,lang),
       chapters:chapters,
       pinned:buildPinned(kw,lang),
-      ideas:buildIdeas(kw,aud)
+      ideas:buildIdeas(kw,aud), ideasReal:false
     };
+    var seq=++state.seq;
+    if(state.tagMode!=="real"){
+      state.realStatus="idle";
+      render();
+      return;
+    }
+    state.realStatus="loading";
     render();
+    fetchRealWords(kw,lang).then(function(words){
+      if(seq!==state.seq || !state.pkg) return; /* newer package already made */
+      if(words.length){
+        var merged=buildTags(kw,aud,lang,type,words);
+        state.pkg.tags=merged.tags;
+        state.pkg.realUsed=merged.realUsed;
+        var extra=words.filter(function(w){ return merged.tags.indexOf(w)<0; });
+        if(extra.length>=3){
+          state.pkg.ideas=extra.slice(0,8);
+          state.pkg.ideasReal=true;
+        }
+        state.realStatus="ok";
+      } else {
+        state.realStatus="fail";
+      }
+      render();
+    });
   }
 
   function fullPackage(){
@@ -751,7 +939,8 @@
       "TITLE:", p.titles[p.selected], "",
       "THUMBNAIL লেখা:", p.thumbs.map(function(t){return t.big+" — "+t.sub;}).join("\n"), "",
       "DESCRIPTION:", p.desc, "",
-      "TAGS:", p.tags.join(", "), "",
+      "TAGS: ("+p.realUsed.length+"টি real search শব্দ, "+(p.tags.length-p.realUsed.length)+"টি সাজানো)",
+      p.tags.join(", "), "",
       "HASHTAGS:", p.hashtags.join(" "), "",
       (p.type==="shorts"?"HOOK স্ক্রিপ্ট:":"CHAPTERS:"), p.chapters, "",
       "PINNED COMMENT:", p.pinned
@@ -769,6 +958,18 @@
     state.type="long";
     $("typeLong").setAttribute("aria-pressed","true");
     $("typeShorts").setAttribute("aria-pressed","false");
+    generate();
+  });
+  $("tagReal").addEventListener("click",function(){
+    state.tagMode="real";
+    $("tagReal").setAttribute("aria-pressed","true");
+    $("tagOffline").setAttribute("aria-pressed","false");
+    generate();
+  });
+  $("tagOffline").addEventListener("click",function(){
+    state.tagMode="offline";
+    $("tagOffline").setAttribute("aria-pressed","true");
+    $("tagReal").setAttribute("aria-pressed","false");
     generate();
   });
   $("generateBtn").addEventListener("click",function(){
