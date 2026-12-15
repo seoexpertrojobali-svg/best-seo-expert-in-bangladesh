@@ -1046,11 +1046,31 @@
       $("fetchCompBtn").disabled=true;
     }
   }
-  var tokenClient=null;
+  var tokenClient=null, gisTries=0;
   function initGoogleSignIn(){
-    if(!(window.google&&google.accounts&&google.accounts.oauth2)){
-      setTimeout(initGoogleSignIn,400); return;
+    var btn=$("googleSignInBtn");
+    if(btn && !btn.dataset.bound){
+      btn.dataset.bound="1";
+      btn.addEventListener("click",function(){
+        if(tokenClient){
+          $("keyStatus").textContent="Google login window খুলছে… account বেছে Allow করো।";
+          tokenClient.requestAccessToken({prompt:"select_account"});
+        } else {
+          $("keyStatus").className="key-status fail";
+          $("keyStatus").innerHTML="<b>Google login এখনো তৈরি হয়নি।</b> Internet ঠিক আছে কিনা দেখে page reload করে আবার চাপো।";
+          initGoogleSignIn();
+        }
+      });
     }
+    if(!(window.google&&google.accounts&&google.accounts.oauth2)){
+      if(++gisTries<25) setTimeout(initGoogleSignIn,400);
+      else {
+        $("keyStatus").className="key-status fail";
+        $("keyStatus").innerHTML="<b>Google login script আসেনি।</b> Page reload করো, popup/ad-block বন্ধ রাখো।";
+      }
+      return;
+    }
+    if(tokenClient) return;
     tokenClient=google.accounts.oauth2.initTokenClient({
       client_id:GOOGLE_CLIENT_ID,
       scope:"openid email https://www.googleapis.com/auth/youtube.readonly",
@@ -1058,11 +1078,15 @@
         idToken=(resp&&resp.access_token)||"";
         refreshKeyUI();
         if(idToken) toast("Login হয়ে গেছে");
-        else toast("Login হয়নি, আবার চেষ্টা করো");
+        else {
+          $("keyStatus").className="key-status fail";
+          $("keyStatus").innerHTML="<b>Login হয়নি।</b> আবার Google button চেপে account বেছে Allow করো।";
+        }
+      },
+      error_callback:function(err){
+        $("keyStatus").className="key-status fail";
+        $("keyStatus").innerHTML="<b>Login window খোলেনি</b> ("+esc((err&&err.type)||"popup blocked")+")। Browser-এ popup allow করে আবার চাপো।";
       }
-    });
-    $("googleSignInBtn").addEventListener("click",function(){
-      if(tokenClient) tokenClient.requestAccessToken({prompt:"select_account"});
     });
   }
   function setCompStatus(cls,html){
