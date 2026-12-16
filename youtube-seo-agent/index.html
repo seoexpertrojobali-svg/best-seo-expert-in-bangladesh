@@ -262,7 +262,21 @@ footer{color:#71857b}footer a{color:#0f6b4f}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var PROXY="https://youtube-seo-proxy.rojobali.workers.dev/";
-var state={best:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],power:[],busy:false};
+var state={best:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],power:[],highVolume:[],dataVersion:"",busy:false};
+function highVolumeTags(best,base){
+  var t=(best+" "+base).toLowerCase(),out=[];
+  function push(a){a.forEach(function(x){if(out.indexOf(x)<0)out.push(x)})}
+  if(/local seo|google maps|business profile|near me/.test(t))push(["local seo","google business profile","google maps","small business","local business","seo","digital marketing","marketing"]);
+  if(/youtube|channel|subscriber|video seo/.test(t))push(["youtube","youtube seo","youtube tutorial","video marketing","content creator","youtube tips","digital marketing","seo"]);
+  if(/facebook|instagram|social media|meta ads/.test(t))push(["social media marketing","facebook marketing","facebook ads","instagram marketing","digital marketing","marketing","online marketing"]);
+  if(/freelanc|fiverr|upwork|client hunting/.test(t))push(["freelancing","fiverr","upwork","digital marketing","seo","marketing","online income"]);
+  if(/ecommerce|online shop|product sell|dropshipping/.test(t))push(["ecommerce","online business","digital marketing","marketing","small business","online shopping"]);
+  if(/email marketing/.test(t))push(["email marketing","digital marketing","marketing","lead generation","online marketing"]);
+  if(/lead generation/.test(t))push(["lead generation","digital marketing","marketing","sales","small business","online marketing"]);
+  if(/seo|search engine|keyword|backlink|on page|technical seo|website traffic|google ranking/.test(t))push(["seo","seo tutorial","digital marketing","marketing","seo tips","google seo","website traffic","blogging","wordpress"]);
+  if(!out.length)push(["tutorial","how to","tips","guide","online learning","digital marketing"]);
+  return out;
+}
 var AUD={
  beginner:{bn:"Beginner-দের জন্য",en:"for Beginners",tag:"beginner tutorial"},
  business:{bn:"ব্যবসার জন্য",en:"for Business Owners",tag:"business growth"},
@@ -325,7 +339,7 @@ var CTYPE={
  news:{seed:["news","today news","bangla news","breaking news"],tag:"bangla news",title:"আজকের খবর | Bangla News",desc:"আজকের সর্বশেষ খবর জানুন"}
 };
 function ctype(){return CTYPE[($("ctype")||{}).value]||CTYPE.tutorial}
-function buildPackage(best,base,realTags,compTags){
+function buildPackage(best,base,realTags,compTags,backendTags){
   var lang=$("lang").value,type=$("vtype").value,goal=$("goal").value;
   var aud=AUD[$("audience").value]||AUD.beginner;
   var B=titleCase(best);
@@ -336,10 +350,16 @@ function buildPackage(best,base,realTags,compTags){
   state.thumb=best.split(/\s+/).slice(0,3).join(" ").toUpperCase();
   var L=[];
   if(lang==="en"){
-    L.push("Want to master "+best+"? In this video I show the exact steps, live on screen — no theory only.","","✅ What you will learn:","• The right way to start "+best,"• Common mistakes that kill results","• Practical checklist you can copy today");
+    L.push(best+" — the exact steps, shown live on screen, no theory only.","","✅ What you will learn:","• The right way to start "+best,"• Common mistakes that kill results","• Practical checklist you can copy today");
   }else{
     L.push(best+" — "+ctype().desc+"। সহজ বাংলায় practical ভাবে সাজানো, শুধু theory নয়।","","✅ এই ভিডিওতে যা শিখবেন:","• "+best+" শুরু করার সঠিক উপায়","• যে ভুলগুলোতে result আসে না","• আজই কাজে লাগানোর মতো checklist");
   }
+  var coreForDesc=best.replace(/\s+tutorial$/,"");
+  var exactPhrases=[best,coreForDesc+" tutorial","how to "+coreForDesc];
+  if(/bangla/.test(best+" "+base))exactPhrases.push(coreForDesc+" bangla");
+  L.push("",lang==="en"
+    ?"In this video: "+exactPhrases.join(", ")+" — with a practical example you can copy."
+    :"এই ভিডিওতে আছে: "+exactPhrases.join(", ")+" — practical উদাহরণসহ, যাতে নিজে apply করতে পারেন।");
   if(type==="long")L.push("",lang==="en"?"⏱ Chapters:":"⏱ Chapters:","00:00 Introduction","00:45 Main steps","03:00 Practical example","05:30 Checklist & summary");
   L.push("");
   L.push("",lang==="en"
@@ -350,24 +370,34 @@ function buildPackage(best,base,realTags,compTags){
   state.hashtags=["#"+best.replace(/[^a-z0-9\u0980-\u09FF]+/gi,""),"#SEO","#DigitalMarketing","#BanglaTutorial"];
   L.push("",state.hashtags.join(" "));
   state.desc=L.join("\n");
-  var seen={},tags=[];
-  function add(t){t=String(t||"").trim().toLowerCase();if(t&&t.length<=60&&!seen[t]){seen[t]=1;tags.push(t)}}
+  var seen={},tiers=[[],[],[],[],[]];
+  var brandTags={"rojob ali":1,"seomasteryrojob":1,"seo mastery rojob":1,"rojob":1};
+  function add(tier,t){
+    t=String(t||"").trim().toLowerCase().replace(/\s+/g," ");
+    if(!t||t.length>60||seen[t]||brandTags[t]||/[\u0980-\u09FF]/.test(t))return;
+    seen[t]=1;tiers[tier].push(t);
+  }
   var coreKw=best.replace(/\s+tutorial$/,"");
-  add(best);add(base);add(coreKw);
-  (compTags||[]).forEach(add);(realTags||[]).forEach(add);
-  [coreKw+" tutorial",coreKw+" bangla",coreKw+" tips",coreKw+" guide",coreKw+" 2026",
-   coreKw+" for beginners","how to "+coreKw,coreKw+" step by step",coreKw+" course",
-   coreKw+" bangla tutorial",best+" bangla","seo bangla","digital marketing bangla",
-   "seo tutorial bangla","digital marketing","seo tips","rojob ali","seomasteryrojob"
-  ].forEach(add);
-  add(aud.tag);add(ctype().tag);add(best+" "+ctype().tag);
-  best.split(/\s+/).forEach(function(w){if(w.length>2)add(w)});
-  var total=0;state.tags=[];
-  state.power=(compTags||[]).slice(0,10);
-  /* vidIQ tag-count fix: keep best/base first, then shorter relevant tags
-     first so 25-30 tags fit inside 500 characters. */
-  var head=tags.slice(0,3),rest=tags.slice(3).sort(function(a,b){return a.length-b.length});
-  head.concat(rest).forEach(function(t){if(total+t.length+2<=490){state.tags.push(t);total+=t.length+2}});
+  var banglaIntent=/bangla/.test(best+" "+base);
+  state.highVolume=(backendTags&&backendTags.length)?backendTags:highVolumeTags(best,base);
+  add(0,best);add(0,base);add(0,coreKw);
+  state.highVolume.forEach(function(t){add(1,t)});
+  exactPhrases.forEach(function(t){add(2,t)});
+  [coreKw+" tips",coreKw+" guide",coreKw+" 2026",coreKw+" for beginners",
+   coreKw+" step by step",coreKw+" course"].forEach(function(t){add(2,t)});
+  if(banglaIntent)[coreKw+" bangla",coreKw+" bangla tutorial",best+" bangla"].forEach(function(t){add(2,t)});
+  (compTags||[]).forEach(function(t){add(3,t)});
+  (realTags||[]).forEach(function(t){add(3,t)});
+  add(4,aud.tag);add(4,ctype().tag);add(4,best+" "+ctype().tag);
+  best.split(/\s+/).forEach(function(w){if(w.length>2)add(4,w)});
+  state.tags=[];
+  state.power=(compTags||[]).filter(function(t){return !/[\u0980-\u09FF]/.test(t)&&!/rojob ali|seomasteryrojob/i.test(t)}).slice(0,10);
+  tiers[3].sort(function(a,b){return a.length-b.length});
+  tiers[4].sort(function(a,b){return a.length-b.length});
+  tiers.reduce(function(a,b){return a.concat(b)},[]).forEach(function(t){
+    var next=state.tags.join(", ").length+(state.tags.length?2:0)+t.length;
+    if(state.tags.length<30&&next<=498)state.tags.push(t);
+  });
   state.hook=type==="shorts"
     ?(lang==="en"
       ?"STOP scrolling! If you are doing "+best+" wrong, this 30-second fix will change everything. Watch till the end — the last step is the most important."
@@ -423,18 +453,19 @@ function render(pool,comp){
   $("vidiqMsg").innerHTML="";
   function srow(label,val){return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f4d3f"><span>'+label+'</span><b style="color:'+(val>=5?"#4ade80":"#facc15")+'">'+bnNum(val)+'/৫</b></div>'}
   var tc=tagCount>=25?5:tagCount>=20?4:tagCount>=15?3:2;
-  var tv=tagChars>=450?5:tagChars>=350?4:3;
+  var hvCount=state.tags.filter(function(t){return state.highVolume.indexOf(t)>-1}).length;
+  var tv=(hvCount>=8&&tagChars>=450)?5:(hvCount>=6&&tagChars>=400)?4:(hvCount>=4&&tagChars>=350)?3:2;
   var tk=tripled>=3?5:tripled*2;
   var actTotal=tc+tv+5+5+tk+25;
   var rankable=state.tags.filter(function(t){return t.split(" ").length>=4}).slice(0,6);
   $("scorePanel").innerHTML=
     '<h3 style="margin:14px 0 4px">✅ Actionable <span style="color:#facc15">'+bnNum(actTotal)+'/৫০</span></h3>'
     +srow("Tag count ("+bnNum(tagCount)+"টি)",tc)
-    +srow("Tag volume ("+bnNum(tagChars)+"/৫০০ অক্ষর)",tv)
+    +srow("Tag volume ("+bnNum(hvCount)+"টি high-volume short tag · "+bnNum(tagChars)+"/৫০০ অক্ষর)",tv)
     +srow("Keywords in title",5)
     +srow("Keywords in description",5)
     +srow("Tripled keywords (title+description+tags)",tk)
-    +'<p class="meta" style="margin:8px 0 0">বাকি পয়েন্ট Studio checklist-এ: custom thumbnail, captions, chapters, card, end screen, playlist, pinned comment — সব করলে Actionable ৫০/৫০-এর দিকে যাবে।</p>'
+    +'<p class="meta" style="margin:8px 0 0">বাকি পয়েন্ট Studio checklist-এ: custom thumbnail, published captions, chapters, card, end screen, playlist, pinned comment — সব করলে Actionable ৫০/৫০-এর দিকে যাবে। Backend data: "+esc(state.dataVersion||"local fallback")+"।</p>'
     +'<h3 style="margin:14px 0 4px">📈 Performance <span style="color:#facc15">লক্ষ্য ৫০/৫০</span></h3>'
     +srow("Ranked tags (views/watch time লাগে)",0)
     +srow("High volume ranked tags (views/watch time লাগে)",0)
@@ -459,7 +490,7 @@ function render(pool,comp){
   $("descCard").classList.remove("hidden");$("descOut").textContent=state.desc;
   $("tagCard").classList.remove("hidden");
   $("tagsOut").textContent=state.tags.join(", ");
-  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর";
+  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · high-volume short tag "+bnNum(state.tags.filter(function(t){return state.highVolume.indexOf(t)>-1}).length)+"টি · Bangla-script/brand tag বাদ";
   $("powerChips").innerHTML=state.power.length
     ?state.power.map(function(t){return '<span class="chip" style="border-color:#facc15;color:#facc15">⚡ '+esc(t)+"</span>"}).join("")
     :'<span class="meta">Secret code দিয়ে চালালে competitor-এর power tags এখানে আসবে।</span>';
@@ -478,11 +509,14 @@ function render(pool,comp){
   Array.prototype.forEach.call($("ideaChips").querySelectorAll(".chip"),function(ch){
     ch.addEventListener("click",function(){$("keyword").value=ch.getAttribute("data-kw");run()})});
   $("checkCard").classList.remove("hidden");
-  var checks=["Best keyword title-এর শুরুতে আছে","Description-এর প্রথম লাইনে keyword আছে",
-    "Tags-এ competitor-এর আসল tags যোগ হয়েছে","Thumbnail লেখা বড় ও পড়া যায়",
-    "Pinned comment post করে pin করা","End screen / পরের ভিডিওর link দেওয়া"];
+  var checks=["Best keyword title-এর শুরুতে আছে","Description-এর প্রথম লাইনে exact keyword আছে",
+    "25–30টি tag, প্রায় 480–500 অক্ষর, high-volume short tag আছে","Bangla-script ও brand tag বাদ দেওয়া হয়েছে",
+    "Custom thumbnail বড় ও পড়া যায়","Captions draft থাকলে publish করা হয়েছে",
+    "Chapters / timestamps দেওয়া হয়েছে","Playlist-এ যোগ করা হয়েছে",
+    "Card ও end screen দেওয়া হয়েছে","Pinned comment post করে pin করা হয়েছে",
+    "Audience: made for kids নয় (প্রযোজ্য হলে)"];
   $("checkList").innerHTML=checks.map(function(c,i){
-    return '<label style="display:block;margin:0;color:#eef7f3;font-size:14px"><input type="checkbox" style="width:auto;margin-right:8px"'+(i<3?" checked":"")+">"+esc(c)+"</label>"}).join("");
+    return '<label style="display:block;margin:0;color:#eef7f3;font-size:14px"><input type="checkbox" style="width:auto;margin-right:8px"'+(i<4?" checked":"")+">"+esc(c)+"</label>"}).join("");
   $("pinCard").classList.remove("hidden");$("pinnedOut").textContent=state.pinned;
   $("bestCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -509,7 +543,7 @@ function run(){
         buildPackage(state.best,base,pool.slice(0,12),[]);render(pool,null);
         setStatus("fail","⚠️ Secret code ঠিক নেই — competitor tags আসেনি, তবে package তৈরি হয়েছে। Code ঠিক করে আবার চালাও।");
       }else{
-        buildPackage(state.best,base,pool.slice(0,12),(res.data.topTags||[]).map(function(t){return t.tag}));
+        state.dataVersion=res.data.dataVersion||"";buildPackage(state.best,base,pool.slice(0,12),(res.data.topTags||[]).map(function(t){return t.tag}),res.data.highVolumeTags||[]);
         render(pool,res.data);
         setStatus("ok","✓ হয়ে গেছে! Best keyword, title, description আর আসল competitor tagsসহ পুরো package তৈরি।");
       }
@@ -620,7 +654,13 @@ $("videoAuditBtn").addEventListener("click",function(){
     var v=res.data,score=0,fixes=[];
     if(v.title.length>=30&&v.title.length<=80)score+=25;else fixes.push("Title ৩০–৮০ অক্ষরের মধ্যে রাখো");
     if(v.description.length>=200)score+=25;else fixes.push("Description আরো বড় করো, প্রথম লাইনে keyword রাখো");
-    if((v.tags||[]).length>=8)score+=25;else fixes.push("কমপক্ষে ৮–১৫টা tag দাও, competitor tags থেকে নাও");
+    var tagCharsAudit=(v.tags||[]).join(", ").length;
+    if((v.tags||[]).length>=25&&tagCharsAudit>=450)score+=25;
+    else if((v.tags||[]).length>=15){score+=15;fixes.push("Tag 25–30টি করে প্রায় 480–500 অক্ষর ভরো; high-volume short English tag আগে রাখো");}
+    else fixes.push("Tag 25–30টি দাও, best keyword tag #1 রাখো, competitor tags থেকে long-tail নাও");
+    if((v.tags||[]).some(function(t){return /[\u0980-\u09FF]/.test(t)}))fixes.push("Bangla-script tag বাদ দিয়ে English-letter Bangla variant দাও (যেমন: local seo bangla)");
+    if((v.tags||[]).some(function(t){return /rojob ali|seomasteryrojob/i.test(t)}))fixes.push("Brand tag বাদ দাও, ওই জায়গায় high-volume relevant tag দাও");
+    if(v.caption===false)fixes.push("Captions নেই/draft আছে কিনা Studio-তে দেখে publish করো");
     if(/#/.test(v.description))score+=15;else fixes.push("Description-এ ৩–৫টা hashtag যোগ করো");
     if(v.likes>0||v.comments>0)score+=10;else fixes.push("Pinned comment দিয়ে engagement বাড়াও");
     out.innerHTML='<p class="status">SEO Score: <span class="score-big">'+bnNum(score)+'/১০০</span></p>'
@@ -657,6 +697,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{var sc=sessionStorage.getItem("ytSeoCode")||"";if(sc)$("code").value=sc}catch(e){}
 })();
 </script>
-<!-- version: niche-research-1 -->
+<!-- version: weekly-backend-data-2026-12-16 -->
 </body>
 </html>
