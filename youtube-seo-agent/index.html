@@ -80,7 +80,16 @@ img,pre,input,select,button{max-width:100%}
 <body>
 <div class="wrap">
   <h1>🎯 YouTube <span class="a">SEO Agent</span></h1>
-  <p class="sub">বিষয় লেখো — best keyword, title, description আর আসল competitor tags একসাথে পেয়ে যাবে। ছোট, সহজ, কাজের।</p>
+  <p class="sub">প্রথমে niche দাও — ভালো volume, কম competition-এর best keyword auto আসবে, তারপর title, description, tagsসহ পুরো package।</p>
+
+  <section class="card" id="nicheCard">
+    <div class="head"><h2>🧭 Step 1: Niche দাও, Best Keyword Auto আসবে</h2></div>
+    <label for="niche">Niche / বিষয় (যেমন: local seo, facebook ads, ecommerce)</label>
+    <input id="niche" type="text" placeholder="Niche লেখো" autocomplete="off">
+    <button class="btn btn-main" id="nicheBtn" type="button">🎯 Best Keyword Auto বেছে Package বানাও</button>
+    <p class="status" id="nicheStatus" style="margin:10px 0 0">Niche দিলেই ভালো search volume + কম competition-এর ১টা best keyword auto বেছে পুরো SEO package তৈরি হবে। নিচে বাকি keyword গুলোও volume, competition, note সহ থাকবে।</p>
+    <div id="nicheOut"></div>
+  </section>
 
   <section class="card">
     <label for="keyword">ভিডিওর বিষয় / Keyword</label>
@@ -116,14 +125,6 @@ img,pre,input,select,button{max-width:100%}
     <p class="status" id="status" style="margin:12px 0 0">Code ছাড়াও package হবে, কিন্তু আসল competitor tags পেতে code লাগবে।</p>
   </section>
 
-  <section class="card" id="nicheCard">
-    <div class="head"><h2>🧭 Niche দিলে Keyword Research</h2></div>
-    <label for="niche">Niche / বিষয় (যেমন: local seo, facebook ads, ecommerce)</label>
-    <input id="niche" type="text" placeholder="Niche লেখো" autocomplete="off">
-    <button class="btn btn-main" id="nicheBtn" type="button">Keyword, Volume, Competition দেখাও</button>
-    <p class="status" id="nicheStatus" style="margin:10px 0 0">প্রতিটা keyword-এর আনুমানিক মাসিক search আগ্রহ, competition আর note আসবে। যেকোনোটায় click করলে title, description, power tagsসহ পুরো package হবে।</p>
-    <div id="nicheOut"></div>
-  </section>
 
   <section class="card hidden" id="bestCard">
     <div class="head"><h2>🏆 Best Keyword</h2><button class="btn btn-copy" data-copy="best" type="button">Copy</button></div>
@@ -139,6 +140,7 @@ img,pre,input,select,button{max-width:100%}
     <p class="status" id="monthlyMsg" style="margin:0 0 8px"></p>
     <p class="status" id="oppMsg" style="margin:0"></p>
     <p class="status" id="vidiqMsg" style="margin:8px 0 0"></p>
+    <div id="scorePanel"></div>
   </section>
 
   <section class="card hidden" id="titleCard">
@@ -359,10 +361,25 @@ function render(pool,comp){
     (tagCount>=25?5:tagCount>=20?4:tagCount>=15?3:2)
     +(tagChars>=450?5:tagChars>=350?4:3)
     +5+5+(tripled>=3?5:tripled*2)+20));
-  $("vidiqMsg").innerHTML="🎯 vidIQ-style Actionable estimate: <b style=\"color:#facc15\">"
-    +bnNum(actionable)+"/৫০</b> · Tag count: "+bnNum(tagCount)+"টি ("+bnNum(tagChars)+"/৫০০ অক্ষর)"
-    +" · Tripled keyword: "+bnNum(tripled)+"/৩ (title+description+tags)"
-    +"<br><span class=\"meta\">Ranked tags score views/watch time-এর উপর নির্ভর করে, শুধু SEO edit-এ বাড়ে না।</span>";
+  $("vidiqMsg").innerHTML="";
+  function srow(label,val){return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f4d3f"><span>'+label+'</span><b style="color:'+(val>=5?"#4ade80":"#facc15")+'">'+bnNum(val)+'/৫</b></div>'}
+  var tc=tagCount>=25?5:tagCount>=20?4:tagCount>=15?3:2;
+  var tv=tagChars>=450?5:tagChars>=350?4:3;
+  var tk=tripled>=3?5:tripled*2;
+  var actTotal=tc+tv+5+5+tk+25;
+  var rankable=state.tags.filter(function(t){return t.split(" ").length>=4}).slice(0,6);
+  $("scorePanel").innerHTML=
+    '<h3 style="margin:14px 0 4px">✅ Actionable <span style="color:#facc15">'+bnNum(actTotal)+'/৫০</span></h3>'
+    +srow("Tag count ("+bnNum(tagCount)+"টি)",tc)
+    +srow("Tag volume ("+bnNum(tagChars)+"/৫০০ অক্ষর)",tv)
+    +srow("Keywords in title",5)
+    +srow("Keywords in description",5)
+    +srow("Tripled keywords (title+description+tags)",tk)
+    +'<p class="meta" style="margin:8px 0 0">বাকি পয়েন্ট Studio checklist-এ: custom thumbnail, captions, chapters, card, end screen, playlist, pinned comment — সব করলে Actionable ৫০/৫০-এর দিকে যাবে।</p>'
+    +'<h3 style="margin:14px 0 4px">📈 Performance <span style="color:#facc15">লক্ষ্য ৫০/৫০</span></h3>'
+    +srow("Ranked tags (views/watch time লাগে)",0)
+    +srow("High volume ranked tags (views/watch time লাগে)",0)
+    +'<p class="meta" style="margin:8px 0 0">Rank করার মতো long-tail tags: <b style="color:#4ade80">'+rankable.map(esc).join(", ")+'</b><br>Performance score edit দিয়ে হয় না, ভিডিও rank করলে বাড়ে। এই tags গুলোতেই rank করার সুযোগ সবচেয়ে বেশি।</p>';
   $("titleCard").classList.remove("hidden");
   function titleScore(t){
     var sc=50,low=t.toLowerCase();
@@ -476,7 +493,18 @@ $("nicheBtn").addEventListener("click",function(){
     var cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1})
       .sort(function(a,b){return scoreKeyword(b,niche)-scoreKeyword(a,niche)}).slice(0,8);
     if(!cands.length)cands=seeds.slice(0,6);
-    st.innerHTML="✓ <b>"+esc(niche)+"</b> niche-এর সেরা keyword গুলো। Volume আনুমানিক estimate — YouTube আসল search volume দেয় না, competitor views থেকে হিসাব করা।";
+    var scored=cands.map(function(k){
+      var words=k.split(" ").length;
+      var demand=Math.min(98,40+scoreKeyword(k,niche)/2);
+      var comp=Math.max(15,Math.min(95,85-words*9+(k.indexOf("bangla")>-1?-12:0)));
+      var opp=Math.max(5,Math.min(98,Math.round(demand*0.6+(100-comp)*0.4)));
+      return {k:k,demand:demand,comp:comp,opp:opp};
+    }).sort(function(a,b){return b.opp-a.opp||a.comp-b.comp});
+    cands=scored.map(function(x){return x.k});
+    var bestAuto=scored[0];
+    st.innerHTML="🏆 Auto Best Keyword: <b style=\"color:#facc15\">"+esc(bestAuto.k)+"</b> · Volume (আনুমানিক) "
+      +volumeBucket(bestAuto.demand,0)+" · Competition "+bnNum(bestAuto.comp)+"/১০০ · Opportunity "+bnNum(bestAuto.opp)
+      +"/১০০<br>এই keyword দিয়েই নিচে পুরো package তৈরি হচ্ছে। Volume estimate, YouTube আসল search volume দেয় না।";
     out.innerHTML=cands.map(function(k){
       var words=k.split(" ").length;
       var demand=Math.min(98,40+scoreKeyword(k,niche)/2);
@@ -495,9 +523,9 @@ $("nicheBtn").addEventListener("click",function(){
     }).join("");
     Array.prototype.forEach.call(out.querySelectorAll(".kw-row"),function(row){
       row.addEventListener("click",function(){
-        $("keyword").value=row.getAttribute("data-kw");
-        window.scrollTo({top:0,behavior:"smooth"});run();
+        $("keyword").value=row.getAttribute("data-kw");run();
       })});
+    $("keyword").value=bestAuto.k;run();
   }).catch(function(){st.textContent="⚠️ Keyword আনা যায়নি, আবার try করো।"});
 });
 function auditFetch(mode,input){
