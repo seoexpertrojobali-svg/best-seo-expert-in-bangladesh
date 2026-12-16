@@ -138,6 +138,7 @@ img,pre,input,select,button{max-width:100%}
     <div class="meta">Competition (বড় channel-এর দখল কতটা)</div><div class="bar"><i id="compBar" style="width:0%"></i></div>
     <p class="status" id="monthlyMsg" style="margin:0 0 8px"></p>
     <p class="status" id="oppMsg" style="margin:0"></p>
+    <p class="status" id="vidiqMsg" style="margin:8px 0 0"></p>
   </section>
 
   <section class="card hidden" id="titleCard">
@@ -280,6 +281,9 @@ function buildPackage(best,base,realTags,compTags){
   }
   if(type==="long")L.push("",lang==="en"?"⏱ Chapters:":"⏱ Chapters:","00:00 Introduction","00:45 Main steps","03:00 Practical example","05:30 Checklist & summary");
   L.push("");
+  L.push("",lang==="en"
+    ?"This "+best+" guide is made for practical results. Save this "+best+" checklist and apply it step by step."
+    :"এই "+best+" গাইডটা practical result-এর জন্য। "+best+" checklist-টা save করে ধাপে ধাপে apply করুন।");
   if(goal!=="views")L.push(lang==="en"?"📩 Need help with your business? Message me on LinkedIn: https://www.linkedin.com/in/rojobali-seospecialist/":"📩 আপনার ব্যবসার জন্য সাহায্য লাগলে LinkedIn-এ message করুন: https://www.linkedin.com/in/rojobali-seospecialist/");
   if(goal!=="client")L.push(lang==="en"?"👍 Watch till the end, comment your question, and subscribe for the next video.":"👍 শেষ পর্যন্ত দেখুন, comment-এ আপনার প্রশ্ন লিখুন, পরের ভিডিওর জন্য Subscribe করুন।");
   state.hashtags=["#"+best.replace(/[^a-z0-9\u0980-\u09FF]+/gi,""),"#SEO","#DigitalMarketing","#BanglaTutorial"];
@@ -287,8 +291,16 @@ function buildPackage(best,base,realTags,compTags){
   state.desc=L.join("\n");
   var seen={},tags=[];
   function add(t){t=String(t||"").trim().toLowerCase();if(t&&t.length<=60&&!seen[t]){seen[t]=1;tags.push(t)}}
-  add(best);add(base);(compTags||[]).forEach(add);(realTags||[]).forEach(add);
-  add(aud.tag);add(best+" tutorial");add(best+" bangla");
+  var coreKw=best.replace(/\s+tutorial$/,"");
+  add(best);add(base);add(coreKw);
+  (compTags||[]).forEach(add);(realTags||[]).forEach(add);
+  [coreKw+" tutorial",coreKw+" bangla",coreKw+" tips",coreKw+" guide",coreKw+" 2026",
+   coreKw+" for beginners","how to "+coreKw,coreKw+" step by step",coreKw+" course",
+   coreKw+" bangla tutorial",best+" bangla","seo bangla","digital marketing bangla",
+   "seo tutorial bangla","digital marketing","seo tips","rojob ali","seomasteryrojob"
+  ].forEach(add);
+  add(aud.tag);
+  best.split(/\s+/).forEach(function(w){if(w.length>2)add(w)});
   var total=0;state.tags=[];
   state.power=(compTags||[]).slice(0,10);
   tags.forEach(function(t){if(total+t.length+2<=490){state.tags.push(t);total+=t.length+2}});
@@ -336,6 +348,18 @@ function render(pool,comp){
     ?"📅 আনুমানিক মাসিক search আগ্রহ: <b style=\"color:#facc15\">"+volumeBucket(demand,monthlyViews)+"</b>"
       +" <span class=\"meta\">(competitor ভিডিওর আসল views ও বয়স থেকে হিসাব করা estimate — YouTube আসল search volume প্রকাশ করে না)</span>"
     :"📅 আনুমানিক মাসিক search আগ্রহ: <b style=\"color:#facc15\">"+volumeBucket(demand,0)+"</b> <span class=\"meta\">(estimate)</span>";
+  var tagCount=state.tags.length, tagChars=state.tags.join(", ").length;
+  var tripled=(state.titles[0].toLowerCase().indexOf(state.best)>-1?1:0)
+    +(state.desc.toLowerCase().indexOf(state.best)>-1?1:0)
+    +(state.tags.indexOf(state.best)>-1?1:0);
+  var actionable=Math.min(50,Math.round(
+    (tagCount>=25?5:tagCount>=20?4:tagCount>=15?3:2)
+    +(tagChars>=450?5:tagChars>=350?4:3)
+    +5+5+(tripled>=3?5:tripled*2)+20));
+  $("vidiqMsg").innerHTML="🎯 vidIQ-style Actionable estimate: <b style=\"color:#facc15\">"
+    +bnNum(actionable)+"/৫০</b> · Tag count: "+bnNum(tagCount)+"টি ("+bnNum(tagChars)+"/৫০০ অক্ষর)"
+    +" · Tripled keyword: "+bnNum(tripled)+"/৩ (title+description+tags)"
+    +"<br><span class=\"meta\">Ranked tags score views/watch time-এর উপর নির্ভর করে, শুধু SEO edit-এ বাড়ে না।</span>";
   $("titleCard").classList.remove("hidden");
   function titleScore(t){
     var sc=50,low=t.toLowerCase();
