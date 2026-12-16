@@ -142,10 +142,12 @@ footer{color:#71857b}footer a{color:#0f6b4f}
     <input id="goal" type="hidden" value="both">
     <label for="code">Secret Code (competitor-এর আসল tags-এর জন্য)</label>
     <input id="code" type="password" placeholder="Secret code লেখো" autocomplete="off">
-    <button class="btn btn-main" id="goBtn" type="button">🚀 SEO Package বানাও</button>
+    <button class="btn btn-main" id="unlockBtn" type="button">Submit — Unlock করো</button>
+    <button class="btn btn-main hidden" id="goBtn" type="button">🚀 SEO Package বানাও</button>
     <p class="status" id="status" style="margin:12px 0 0">আগে code দিয়ে unlock করো, তারপর niche দিলেই best keyword auto আসবে। Code ছাড়া tool চলবে না।</p>
   </section>
 
+  <div id="lockedArea" class="hidden">
   <section class="card" id="nicheCard">
     <div class="head"><h2>🧭 Step 2: Niche দাও, Best Keyword Auto আসবে</h2></div>
     <label for="niche">Niche / বিষয় (যেমন: local seo, facebook ads, ecommerce)</label>
@@ -250,6 +252,7 @@ footer{color:#71857b}footer a{color:#0f6b4f}
     <div id="channelAuditOut" style="margin-top:12px"></div>
   </section>
 
+  </div>
   <footer>Rojob Ali — Certified Digital Marketing Expert<br>
   <a href="./privacy.html">Privacy Policy</a> · <a href="./terms.html">Terms</a></footer>
 </div>
@@ -539,6 +542,22 @@ function volumeBucket(demand,monthlyViews){
   if(v>=100)return "১০০ – ১,০০০ / মাস";
   return "১০০-এর কম / মাস";
 }
+$("unlockBtn").addEventListener("click",function(){
+  var code=$("code").value.trim(),st=$("status");
+  if(!code){toast("আগে secret code লেখো");$("code").focus();return}
+  st.textContent="Code যাচাই হচ্ছে…";
+  fetch(PROXY,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":code},body:JSON.stringify({mode:"verify"})})
+  .then(function(r){return r.json().then(function(d){return{ok:r.ok,data:d}})})
+  .then(function(res){
+    if(res.ok&&res.data.ok){
+      try{sessionStorage.setItem("ytSeoCode",code)}catch(e){}
+      $("lockedArea").classList.remove("hidden");
+      $("unlockBtn").textContent="✓ Unlocked";
+      st.innerHTML="<span style=\"color:#0f6b4f;font-weight:700\">✓ Unlock হয়ে গেছে। এখন niche আর Channel/Video Type বেছে package বানাও।</span>";
+      $("niche").focus();
+    }else{st.innerHTML="<span style=\"color:#b42318;font-weight:700\">Secret code ঠিক নেই। আবার try করো।</span>";toast("Secret code ঠিক নেই")}
+  }).catch(function(){st.textContent="⚠️ যাচাই করা যায়নি, আবার try করো।"});
+});
 $("nicheBtn").addEventListener("click",function(){
   var niche=$("niche").value.trim().toLowerCase(),out=$("nicheOut"),st=$("nicheStatus");
   if(!$("code").value.trim()){toast("আগে secret code দিয়ে unlock করো");$("code").focus();window.scrollTo({top:0,behavior:"smooth"});return}
