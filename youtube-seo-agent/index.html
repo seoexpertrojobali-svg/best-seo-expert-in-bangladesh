@@ -80,19 +80,10 @@ img,pre,input,select,button{max-width:100%}
 <body>
 <div class="wrap">
   <h1>🎯 YouTube <span class="a">SEO Agent</span></h1>
-  <p class="sub">প্রথমে niche দাও — ভালো volume, কম competition-এর best keyword auto আসবে, তারপর title, description, tagsসহ পুরো package।</p>
-
-  <section class="card" id="nicheCard">
-    <div class="head"><h2>🧭 Step 1: Niche দাও, Best Keyword Auto আসবে</h2></div>
-    <label for="niche">Niche / বিষয় (যেমন: local seo, facebook ads, ecommerce)</label>
-    <input id="niche" type="text" placeholder="Niche লেখো" autocomplete="off">
-    <button class="btn btn-main" id="nicheBtn" type="button">🎯 Best Keyword Auto বেছে Package বানাও</button>
-    <p class="status" id="nicheStatus" style="margin:10px 0 0">Niche দিলেই ভালো search volume + কম competition-এর ১টা best keyword auto বেছে পুরো SEO package তৈরি হবে। নিচে বাকি keyword গুলোও volume, competition, note সহ থাকবে।</p>
-    <div id="nicheOut"></div>
-  </section>
+  <p class="sub">আগে secret code দিয়ে unlock করো, তারপর niche দাও — ভালো volume, কম competition-এর best keyword auto আসবে, তারপর পুরো SEO package।</p>
 
   <section class="card">
-    <div class="head"><h2>🔐 Step 2: Code দিয়ে Package</h2></div>
+    <div class="head"><h2>🔐 Step 1: Secret Code দিয়ে Unlock করো</h2></div>
     <input id="keyword" type="hidden" value="youtube seo">
     <input id="vtype" type="hidden" value="shorts">
     <input id="lang" type="hidden" value="bn">
@@ -101,7 +92,16 @@ img,pre,input,select,button{max-width:100%}
     <label for="code">Secret Code (competitor-এর আসল tags-এর জন্য)</label>
     <input id="code" type="password" placeholder="Secret code লেখো" autocomplete="off">
     <button class="btn btn-main" id="goBtn" type="button">🚀 SEO Package বানাও</button>
-    <p class="status" id="status" style="margin:12px 0 0">উপরে niche দিলেই best keyword auto আসবে। Code ছাড়াও package হবে, কিন্তু আসল competitor tags পেতে code লাগবে।</p>
+    <p class="status" id="status" style="margin:12px 0 0">আগে code দিয়ে unlock করো, তারপর niche দিলেই best keyword auto আসবে। Code ছাড়া tool চলবে না।</p>
+  </section>
+
+  <section class="card" id="nicheCard">
+    <div class="head"><h2>🧭 Step 2: Niche দাও, Best Keyword Auto আসবে</h2></div>
+    <label for="niche">Niche / বিষয় (যেমন: local seo, facebook ads, ecommerce)</label>
+    <input id="niche" type="text" placeholder="Niche লেখো" autocomplete="off">
+    <button class="btn btn-main" id="nicheBtn" type="button">🎯 Best Keyword Auto বেছে Package বানাও</button>
+    <p class="status" id="nicheStatus" style="margin:10px 0 0">Niche দিলেই ভালো search volume + কম competition-এর ১টা best keyword auto বেছে পুরো SEO package তৈরি হবে। নিচে বাকি keyword গুলোও volume, competition, note সহ থাকবে।</p>
+    <div id="nicheOut"></div>
   </section>
 
 
@@ -464,6 +464,7 @@ function volumeBucket(demand,monthlyViews){
 }
 $("nicheBtn").addEventListener("click",function(){
   var niche=$("niche").value.trim().toLowerCase(),out=$("nicheOut"),st=$("nicheStatus");
+  if(!$("code").value.trim()){toast("আগে secret code দিয়ে unlock করো");$("code").focus();window.scrollTo({top:0,behavior:"smooth"});return}
   if(!niche){toast("আগে niche লেখো");$("niche").focus();return}
   st.textContent="🔍 মানুষ আসলে যা search করে তা খুঁজছি…";out.innerHTML="";
   var seeds=[niche,niche+" tutorial",niche+" bangla","how to "+niche,niche+" tips",niche+" for beginners"];
