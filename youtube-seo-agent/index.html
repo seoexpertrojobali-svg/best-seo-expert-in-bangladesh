@@ -150,6 +150,18 @@ footer{color:#71857b}footer a{color:#0f6b4f}
     <div class="head"><h2>🧭 Step 2: Niche দাও, Best Keyword Auto আসবে</h2></div>
     <label for="niche">Niche / বিষয় (যেমন: local seo, facebook ads, ecommerce)</label>
     <input id="niche" type="text" placeholder="Niche লেখো" autocomplete="off">
+    <label for="ctype">Channel / Video Type</label>
+    <select id="ctype">
+      <option value="tutorial" selected>Tutorial / Course</option>
+      <option value="sell">Products / Service Sell</option>
+      <option value="tips">Tips</option>
+      <option value="blog">Blog / Vlog</option>
+      <option value="music">Music</option>
+      <option value="funny">Funny Video</option>
+      <option value="natok">Natok</option>
+      <option value="movie">Movie</option>
+      <option value="series">Series</option>
+    </select>
     <button class="btn btn-main" id="nicheBtn" type="button">🎯 Best Keyword Auto বেছে Package বানাও</button>
     <p class="status" id="nicheStatus" style="margin:10px 0 0">Niche দিলেই ভালো search volume + কম competition-এর ১টা best keyword auto বেছে পুরো SEO package তৈরি হবে। নিচে বাকি keyword গুলোও volume, competition, note সহ থাকবে।</p>
     <div id="nicheOut"></div>
@@ -296,20 +308,32 @@ function fetchCompetitors(kw,lang,code){
     body:JSON.stringify({keyword:kw,lang:lang,order:"relevance"})})
     .then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,data:d}})});
 }
+var CTYPE={
+ tutorial:{seed:["tutorial","course","for beginners","step by step"],tag:"tutorial",title:"Step by Step 2026",desc:"ধাপে ধাপে শেখানো হয়েছে"},
+ sell:{seed:["price","buy","best","review"],tag:"buy online",title:"Price, Review & Best Choice 2026",desc:"দাম, সুবিধা আর কেনার আগে যা জানা দরকার"},
+ tips:{seed:["tips","tricks","hacks","mistakes"],tag:"tips",title:"সেরা Tips 2026",desc:"কাজের tips আর সাধারণ ভুলগুলো"},
+ blog:{seed:["vlog","daily life","bangla vlog","lifestyle"],tag:"bangla vlog",title:"Bangla Vlog",desc:"আজকের দিনের গল্প আর অভিজ্ঞতা"},
+ music:{seed:["song","music","new song","bangla song"],tag:"bangla song",title:"New Song 2026",desc:"নতুন গান শুনুন"},
+ funny:{seed:["funny video","comedy","funny moments","hasir video"],tag:"funny video bangla",title:"Funny Video Bangla",desc:"হাসির মুহূর্তগুলো দেখুন"},
+ natok:{seed:["natok","bangla natok","new natok","eid natok"],tag:"bangla natok",title:"Bangla Natok 2026",desc:"নতুন বাংলা নাটক দেখুন"},
+ movie:{seed:["movie","full movie","bangla movie","new movie"],tag:"bangla movie",title:"Full Movie Bangla",desc:"পুরো সিনেমাটি দেখুন"},
+ series:{seed:["series","episode 1","web series","season 1"],tag:"web series bangla",title:"Episode 1 | Web Series",desc:"সিরিজের নতুন পর্ব দেখুন"}
+};
+function ctype(){return CTYPE[($("ctype")||{}).value]||CTYPE.tutorial}
 function buildPackage(best,base,realTags,compTags){
   var lang=$("lang").value,type=$("vtype").value,goal=$("goal").value;
   var aud=AUD[$("audience").value]||AUD.beginner;
   var B=titleCase(best);
   if(lang==="en")state.titles=[B+": Step by Step Guide 2026 ("+aud.en+")","How to Do "+B+" the Right Way — Full Tutorial",B+" Explained Simply | "+aud.en+" 2026"];
   else if(lang==="mix")state.titles=[B+" | সহজে শিখুন Step by Step 2026","কিভাবে "+B+" করবেন? "+aud.bn+" Full Guide",B+" Tutorial Bangla | ভুলগুলো এড়িয়ে চলুন"];
-  else state.titles=[B+" | সহজ বাংলায় Step by Step 2026","কিভাবে "+B+" করবেন? "+aud.bn+" সম্পূর্ণ গাইড",B+" — যে ভুলগুলো সবাই করে, আপনি করবেন না"];
+  else state.titles=[B+" | "+ctype().title,"কিভাবে "+B+" করবেন? "+aud.bn+" সম্পূর্ণ গাইড",B+" — যে ভুলগুলো সবাই করে, আপনি করবেন না"];
   state.selTitle=0;
   state.thumb=best.split(/\s+/).slice(0,3).join(" ").toUpperCase();
   var L=[];
   if(lang==="en"){
     L.push("Want to master "+best+"? In this video I show the exact steps, live on screen — no theory only.","","✅ What you will learn:","• The right way to start "+best,"• Common mistakes that kill results","• Practical checklist you can copy today");
   }else{
-    L.push(best+" নিয়ে সহজ বাংলায় practical গাইড — screen-এ দেখিয়ে ধাপে ধাপে শেখানো হয়েছে, শুধু theory নয়।","","✅ এই ভিডিওতে যা শিখবেন:","• "+best+" শুরু করার সঠিক উপায়","• যে ভুলগুলোতে result আসে না","• আজই কাজে লাগানোর মতো checklist");
+    L.push(best+" — "+ctype().desc+"। সহজ বাংলায় practical ভাবে সাজানো, শুধু theory নয়।","","✅ এই ভিডিওতে যা শিখবেন:","• "+best+" শুরু করার সঠিক উপায়","• যে ভুলগুলোতে result আসে না","• আজই কাজে লাগানোর মতো checklist");
   }
   if(type==="long")L.push("",lang==="en"?"⏱ Chapters:":"⏱ Chapters:","00:00 Introduction","00:45 Main steps","03:00 Practical example","05:30 Checklist & summary");
   L.push("");
@@ -331,7 +355,7 @@ function buildPackage(best,base,realTags,compTags){
    coreKw+" bangla tutorial",best+" bangla","seo bangla","digital marketing bangla",
    "seo tutorial bangla","digital marketing","seo tips","rojob ali","seomasteryrojob"
   ].forEach(add);
-  add(aud.tag);
+  add(aud.tag);add(ctype().tag);add(best+" "+ctype().tag);
   best.split(/\s+/).forEach(function(w){if(w.length>2)add(w)});
   var total=0;state.tags=[];
   state.power=(compTags||[]).slice(0,10);
@@ -518,7 +542,7 @@ $("nicheBtn").addEventListener("click",function(){
   if(!$("code").value.trim()){toast("আগে secret code দিয়ে unlock করো");$("code").focus();window.scrollTo({top:0,behavior:"smooth"});return}
   if(!niche){toast("আগে niche লেখো");$("niche").focus();return}
   st.textContent="🔍 মানুষ আসলে যা search করে তা খুঁজছি…";out.innerHTML="";
-  var seeds=[niche,niche+" tutorial",niche+" bangla","how to "+niche,niche+" tips",niche+" for beginners"];
+  var seeds=[niche,niche+" bangla"].concat(ctype().seed.map(function(x){return niche+" "+x}));
   Promise.all(seeds.map(suggest)).then(function(lists){
     var pool=[];lists.forEach(function(l){l.forEach(function(x){if(pool.indexOf(x)<0)pool.push(x)})});
     var cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1})
