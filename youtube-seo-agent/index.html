@@ -303,7 +303,10 @@ function buildPackage(best,base,realTags,compTags){
   best.split(/\s+/).forEach(function(w){if(w.length>2)add(w)});
   var total=0;state.tags=[];
   state.power=(compTags||[]).slice(0,10);
-  tags.forEach(function(t){if(total+t.length+2<=490){state.tags.push(t);total+=t.length+2}});
+  /* vidIQ tag-count fix: keep best/base first, then shorter relevant tags
+     first so 25-30 tags fit inside 500 characters. */
+  var head=tags.slice(0,3),rest=tags.slice(3).sort(function(a,b){return a.length-b.length});
+  head.concat(rest).forEach(function(t){if(total+t.length+2<=490){state.tags.push(t);total+=t.length+2}});
   state.hook=type==="shorts"
     ?(lang==="en"
       ?"STOP scrolling! If you are doing "+best+" wrong, this 30-second fix will change everything. Watch till the end — the last step is the most important."
