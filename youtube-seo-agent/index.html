@@ -161,6 +161,7 @@ footer{color:#71857b}footer a{color:#0f6b4f}
       <option value="natok">Natok</option>
       <option value="movie">Movie</option>
       <option value="series">Series</option>
+      <option value="news">News</option>
     </select>
     <button class="btn btn-main" id="nicheBtn" type="button">🎯 Best Keyword Auto বেছে Package বানাও</button>
     <p class="status" id="nicheStatus" style="margin:10px 0 0">Niche দিলেই ভালো search volume + কম competition-এর ১টা best keyword auto বেছে পুরো SEO package তৈরি হবে। নিচে বাকি keyword গুলোও volume, competition, note সহ থাকবে।</p>
@@ -317,7 +318,8 @@ var CTYPE={
  funny:{seed:["funny video","comedy","funny moments","hasir video"],tag:"funny video bangla",title:"Funny Video Bangla",desc:"হাসির মুহূর্তগুলো দেখুন"},
  natok:{seed:["natok","bangla natok","new natok","eid natok"],tag:"bangla natok",title:"Bangla Natok 2026",desc:"নতুন বাংলা নাটক দেখুন"},
  movie:{seed:["movie","full movie","bangla movie","new movie"],tag:"bangla movie",title:"Full Movie Bangla",desc:"পুরো সিনেমাটি দেখুন"},
- series:{seed:["series","episode 1","web series","season 1"],tag:"web series bangla",title:"Episode 1 | Web Series",desc:"সিরিজের নতুন পর্ব দেখুন"}
+ series:{seed:["series","episode 1","web series","season 1"],tag:"web series bangla",title:"Episode 1 | Web Series",desc:"সিরিজের নতুন পর্ব দেখুন"},
+ news:{seed:["news","today news","bangla news","breaking news"],tag:"bangla news",title:"আজকের খবর | Bangla News",desc:"আজকের সর্বশেষ খবর জানুন"}
 };
 function ctype(){return CTYPE[($("ctype")||{}).value]||CTYPE.tutorial}
 function buildPackage(best,base,realTags,compTags){
