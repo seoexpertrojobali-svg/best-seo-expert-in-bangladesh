@@ -30,7 +30,7 @@ h2{font-size:17px;margin:0}
 .title-opt{background:#0d2a22;border:1px solid #2a6350;border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;line-height:1.5}
 .title-opt.sel{border-color:#facc15}
 pre{white-space:pre-wrap;word-break:break-word;background:#0d2a22;border:1px solid #2a6350;border-radius:12px;padding:12px;margin:0;font-family:inherit;font-size:14px;line-height:1.65}
-.meta{font-size:12px;color:#93b8ab}
+.meta{font-size:12px;color:#93b8ab}.src{display:inline-block;font-size:11px;font-weight:700;color:#0f6b4f;background:#eef7f2;border:1px solid #cfe3d8;border-radius:999px;padding:2px 9px;margin:2px 0 8px}
 .status{font-size:14px;line-height:1.6;color:#b9d6cc}
 .status.ok{color:#86efac}.status.fail{color:#fca5a5}
 .comp{border-top:1px solid #1f4d3f;padding:9px 0;font-size:14px;line-height:1.55}
@@ -130,7 +130,7 @@ footer{color:#71857b}footer a{color:#0f6b4f}
     <span class="badge">Code Protected</span>
     <h1>YouTube <span class="a">SEO Agent</span></h1>
     <div class="brand">by <span>Rojob Ali</span> — Certified Digital Marketing Expert</div>
-    <p class="sub">আগে secret code দিয়ে unlock করো, তারপর niche দাও — ভালো volume, কম competition-এর best keyword auto আসবে, তারপর পুরো SEO package।</p>
+    <p class="sub">আগে secret code দিয়ে unlock করো, তারপর niche দাও — YouTube autocomplete-এর আসল search phrase আর competitor-এর আসল data দিয়ে best keyword ও SEO package তৈরি হবে। যেটা estimate, সেটা estimate বলেই লেখা থাকবে।</p>
   </header>
 
   <section class="card">
@@ -166,20 +166,20 @@ footer{color:#71857b}footer a{color:#0f6b4f}
       <option value="news">News</option>
     </select>
     <button class="btn btn-main" id="nicheBtn" type="button">🎯 Best Keyword Auto বেছে Package বানাও</button>
-    <p class="status" id="nicheStatus" style="margin:10px 0 0">Niche দিলেই ভালো search volume + কম competition-এর ১টা best keyword auto বেছে পুরো SEO package তৈরি হবে। নিচে বাকি keyword গুলোও volume, competition, note সহ থাকবে।</p>
+    <p class="status" id="nicheStatus" style="margin:10px 0 0">Niche দিলেই YouTube autocomplete থেকে আসল search phrase আসবে, type intent মিলিয়ে best keyword বেছে competitor data দিয়ে package হবে। Score গুলো estimate — হিসাবের ভিত্তি পাশে লেখা থাকবে।</p>
     <div id="nicheOut"></div>
   </section>
 
 
   <section class="card hidden" id="bestCard">
-    <div class="head"><h2>🏆 Best Keyword</h2><button class="btn btn-copy" data-copy="best" type="button">Copy</button></div>
+    <span class="src">Source: YouTube autocomplete (আসল search phrase)</span><div class="head"><h2>🏆 Best Keyword</h2><button class="btn btn-copy" data-copy="best" type="button">Copy</button></div>
     <div class="best" id="bestKw"></div>
     <p class="meta" style="margin:6px 0 0">মানুষ YouTube-এ আসলে যা search করে, সেখান থেকে বেছে নেওয়া। নিচের যেকোনোটায় click করলে সেটা দিয়ে আবার package হবে।</p>
     <div class="chips" id="altChips"></div>
   </section>
 
   <section class="card hidden" id="oppCard">
-    <div class="head"><h2>📊 Keyword Opportunity Score</h2><span class="score-big" id="oppScore">–</span></div>
+    <span class="src">Source: YouTube API competitor data + estimate (ভিত্তি নিচে)</span><div class="head"><h2>📊 Keyword Opportunity Score</h2><span class="score-big" id="oppScore">–</span></div>
     <div class="meta">Search চাহিদা (মানুষ খোঁজে কিনা)</div><div class="bar"><i id="demandBar" style="width:0%"></i></div>
     <div class="meta">Competition (বড় channel-এর দখল কতটা)</div><div class="bar"><i id="compBar" style="width:0%"></i></div>
     <p class="status" id="monthlyMsg" style="margin:0 0 8px"></p>
@@ -189,18 +189,18 @@ footer{color:#71857b}footer a{color:#0f6b4f}
   </section>
 
   <section class="card hidden" id="titleCard">
-    <div class="head"><h2>📌 Title — একটা বেছে নাও</h2><button class="btn btn-copy" data-copy="title" type="button">Copy</button></div>
+    <span class="src">Source: template লেখা (keyword আসল, বাক্য সাজানো) · score = tool estimate</span><div class="head"><h2>📌 Title — একটা বেছে নাও</h2><button class="btn btn-copy" data-copy="title" type="button">Copy</button></div>
     <div id="titles"></div>
-    <p class="meta">Thumbnail লেখা: <b id="thumbText" style="color:#facc15"></b></p>
+    <p class="meta">Thumbnail লেখা (template): <b id="thumbText" style="color:#0f6b4f"></b></p>
   </section>
 
   <section class="card hidden" id="descCard">
-    <div class="head"><h2>📝 Description</h2><button class="btn btn-copy" data-copy="desc" type="button">Copy</button></div>
+    <span class="src">Source: template লেখা — নিজের ভিডিও অনুযায়ী বদলে নাও</span><div class="head"><h2>📝 Description</h2><button class="btn btn-copy" data-copy="desc" type="button">Copy</button></div>
     <pre id="descOut"></pre>
   </section>
 
   <section class="card hidden" id="tagCard">
-    <div class="head"><h2>🏷️ Tags</h2><button class="btn btn-copy" data-copy="tags" type="button">Copy</button></div>
+    <span class="src">Source: competitor tag frequency + autocomplete · supplement tag আলাদা করে বলা আছে</span><div class="head"><h2>🏷️ Tags</h2><button class="btn btn-copy" data-copy="tags" type="button">Copy</button></div>
     <pre id="tagsOut"></pre>
     <p class="meta" id="tagMeta" style="margin:8px 0 0"></p>
     <div class="head" style="margin-top:14px"><h2 style="font-size:15px">⚡ Power Tags (competitor-রা সবচেয়ে বেশি ব্যবহার করেছে)</h2><button class="btn btn-copy" data-copy="power" type="button">Copy</button></div>
@@ -210,7 +210,7 @@ footer{color:#71857b}footer a{color:#0f6b4f}
   </section>
 
   <section class="card hidden" id="compCard">
-    <div class="head"><h2>🔍 Competitor ভিডিও (আসল data)</h2></div>
+    <span class="src">Source: YouTube Data API (আসল views/tags)</span><div class="head"><h2>🔍 Competitor ভিডিও (আসল data)</h2></div>
     <div id="compList"></div>
   </section>
 
@@ -220,9 +220,15 @@ footer{color:#71857b}footer a{color:#0f6b4f}
   </section>
 
   <section class="card hidden" id="ideaCard">
-    <div class="head"><h2>💡 পরের ভিডিওর Keyword</h2></div>
+    <span class="src">Source: YouTube autocomplete phrase</span><div class="head"><h2>💡 পরের ভিডিওর Keyword</h2></div>
     <div class="chips" id="ideaChips"></div>
     <p class="meta" style="margin:8px 0 0">একই বিষয়ে সিরিজ বানালে channel-এর authority বাড়ে। যেকোনোটায় click করলে সেটা দিয়ে নতুন package হবে।</p>
+    <div class="head" style="margin-top:14px"><h2 style="font-size:15px">🔎 Google Search-এ মানুষ যা খোঁজে</h2></div>
+    <span class="src">Source: Google Search autocomplete (আসল search phrase, YouTube থেকে আলাদা)</span>
+    <div class="chips" id="googleChips"><span class="meta">আনছি…</span></div>
+    <div class="head" style="margin-top:14px"><h2 style="font-size:15px">📚 Wikipedia topic</h2></div>
+    <span class="src">Source: Wikipedia API (free, আসল topic/entity)</span>
+    <div class="chips" id="wikiChips"><span class="meta">আনছি…</span></div>
   </section>
 
   <section class="card hidden" id="checkCard">
@@ -457,7 +463,8 @@ function buildPackage(best,base,realTags,compTags,backendTags){
   (backendTags||[]).forEach(function(t){t=String(t).toLowerCase();
     if(state.highVolume.indexOf(t)<0&&!/rojob/.test(t)&&(marketingOk||!marketingTag.test(t)))state.highVolume.push(t)});
   add(0,best);add(0,base);add(0,coreKw);
-  state.highVolume.forEach(function(t){add(1,t)});
+  (compTags||[]).forEach(function(t){add(1,t)});
+  (realTags||[]).forEach(function(t){add(2,t)});
   exactPhrases.forEach(function(t){add(2,t)});
   if(teach)[coreKw+" tips",coreKw+" guide",coreKw+" 2026",coreKw+" for beginners",
    coreKw+" step by step",coreKw+" course"].forEach(function(t){add(2,t)});
@@ -465,11 +472,9 @@ function buildPackage(best,base,realTags,compTags,backendTags){
   else if(tk==="news")[coreKw+" today",coreKw+" update",coreKw+" live","latest "+coreKw].forEach(function(t){add(2,t)});
   else["new "+best,best+" 2026",best+" full",best+" new episode"].forEach(function(t){add(2,t)});
   if(banglaIntent&&teach)[coreKw+" bangla",coreKw+" bangla tutorial"].forEach(function(t){add(2,t)});
-  (compTags||[]).forEach(function(t){add(3,t)});
-  (realTags||[]).forEach(function(t){add(3,t)});
-  if(teach)add(4,aud.tag);
-  add(4,ctype().tag);
-  highVolumeTags(best,base).forEach(function(t){add(4,t)});
+  state.highVolume.forEach(function(t){add(3,t)});
+  if(teach)add(3,aud.tag);
+  add(3,ctype().tag);
   best.split(/\s+/).forEach(function(w){if(w.length>3&&w!=="2026"&&w!=="bangla")add(4,w)});
   state.tags=[];
   state.power=(compTags||[]).filter(function(t){return !/[\u0980-\u09FF]/.test(t)&&!/rojob ali|seomasteryrojob/i.test(t)}).slice(0,10);
@@ -485,7 +490,7 @@ function buildPackage(best,base,realTags,compTags,backendTags){
    sell:["price in bangladesh","buy online bangladesh","best price bd","product review bangla","online shopping bd","smartphone price","mobile price bd","phone price","android phone","new mobile phone","mobile offer bd","gadget review","tech review bangla","best smartphone","mobile phone bd","phone review bangla"],
    tips:[coreKw+" tips bangla",coreKw+" tricks","best "+coreKw+" tips"],
    tutorial:[coreKw+" bangla tutorial",coreKw+" full course","learn "+coreKw,coreKw+" class bangla"]};
-  (fillers[tk]||[]).forEach(function(t){add(4,t)});
+  (fillers[tk]||[]).forEach(function(t){add(3,t)});
   var allTags=tiers.reduce(function(a,b){return a.concat(b)},[]);
   function tryAddTag(t){
     var next=state.tags.join(", ").length+(state.tags.length?2:0)+t.length;
@@ -493,6 +498,9 @@ function buildPackage(best,base,realTags,compTags,backendTags){
   }
   allTags.forEach(function(t){if(t.length<=26||t===best)tryAddTag(t)});
   allTags.forEach(function(t){tryAddTag(t)});
+  state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
+    autocomplete:state.tags.filter(function(t){return tiers[2].indexOf(t)>-1}).length,
+    supplement:state.tags.filter(function(t){return tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1}).length};
   if(!teach){
     state.hook=tk==="natok"?"প্রথম দৃশ্যেই গল্পের সবচেয়ে জোরালো মুহূর্তটা দেখান, তারপর শুরু থেকে গল্প বলুন — দর্শক শেষ পর্যন্ত থাকবে।"
       :tk==="music"?"গানের সবচেয়ে সুন্দর লাইনটা প্রথমেই শোনান (hook), তারপর পুরো গান শুরু করুন।"
@@ -507,7 +515,8 @@ function buildPackage(best,base,realTags,compTags,backendTags){
       ?"In the first 30 seconds: show the result, name the problem with "+best+", and promise the exact steps. Then start step 1 on screen."
       :"প্রথম ৩০ সেকেন্ডে: result দেখান, "+best+"-এর সমস্যাটা বলুন, তারপর exact ধাপগুলোর প্রতিশ্রুতি দিয়ে screen-এ step 1 শুরু করুন।");
   var core=best.replace(/\s+tutorial$/,"");
-  state.ideas=teach?[core+" tutorial",core+" bangla","how to "+core,core+" tips 2026",core+" for beginners",core+" mistakes"]
+  var poolIdeas=(realTags||[]).filter(function(k){return k!==best&&k.split(" ").length>=2}).slice(0,6);
+  state.ideas=poolIdeas.length>=3?poolIdeas:teach?[core+" tutorial",core+" bangla","how to "+core,core+" tips 2026",core+" for beginners",core+" mistakes"]
     :tk==="sell"?[core+" price in bangladesh",core+" review","best "+core,core+" offer 2026"]
     :tk==="news"?[core+" today news",core+" update","latest "+core+" news"]
     :["new "+best,best+" 2026",best+" episode 2","best "+best];
@@ -527,76 +536,88 @@ function render(pool,comp){
   $("altChips").innerHTML=pool.slice(1,7).map(function(k){return '<span class="chip" data-kw="'+esc(k)+'">'+esc(k)+"</span>"}).join("");
   Array.prototype.forEach.call($("altChips").querySelectorAll(".chip"),function(ch){
     ch.addEventListener("click",function(){$("keyword").value=ch.getAttribute("data-kw");state.forceBest=$("keyword").value;run()})});
-  /* Opportunity score from real competitor views + suggestion count */
+  /* Opportunity from REAL competitor data: median views, views velocity,
+     title keyword match, channel size, total results. Demand from real
+     autocomplete pool + competitor velocity. Scores are labelled estimates. */
   var vids=(comp&&comp.videos)||[];
-  var sortedViews=vids.map(function(v){return Number(v.views||0)}).sort(function(a,b){return a-b});
-  var avgViews=sortedViews.length?(sortedViews.length%2?sortedViews[(sortedViews.length-1)/2]
-    :(sortedViews[sortedViews.length/2-1]+sortedViews[sortedViews.length/2])/2):0;
-  var demand=Math.min(100,35+pool.length*4+(avgViews>50000?25:avgViews>10000?18:avgViews>1000?10:4));
-  var competition=vids.length?Math.min(100,Math.round(Math.log10(avgViews+10)*22)):40;
-  var opp=Math.max(5,Math.min(98,Math.round(demand*0.65+(100-competition)*0.35)));
+  function median(a){if(!a.length)return 0;var x=a.slice().sort(function(m,n){return m-n});
+    return x.length%2?x[(x.length-1)/2]:(x[x.length/2-1]+x[x.length/2])/2}
+  var medViews=median(vids.map(function(v){return Number(v.views||0)}));
+  var velocities=vids.map(function(v){
+    var ageDays=v.publishedAt?Math.max(7,(Date.now()-new Date(v.publishedAt).getTime())/86400000):730;
+    return Number(v.views||0)/ageDays*30});
+  var medVel=median(velocities);
+  var titleMatch=vids.filter(function(v){return normKw(v.title).indexOf(normKw(state.best))>-1}).length;
+  var medSubs=median(vids.map(function(v){return Number(v.subscribers||0)}).filter(function(x){return x>0}));
+  var totalResults=Number((comp&&comp.totalResults)||0);
+  var demand=Math.max(5,Math.min(97,Math.round(
+    25+Math.min(25,pool.length*2.5)+Math.min(35,Math.log10(medVel+10)*12)
+    +(titleMatch>=Math.ceil(vids.length/2)&&vids.length?10:0))));
+  var competition=vids.length?Math.max(5,Math.min(97,Math.round(
+    Math.log10(medViews+10)*13+Math.log10(medVel+10)*7
+    +(vids.length?titleMatch/vids.length*18:0)
+    +(medSubs?Math.min(12,Math.log10(medSubs+10)*2.4):0)))):0;
+  var opp=vids.length?Math.max(5,Math.min(98,Math.round(demand*0.6+(100-competition)*0.4))):0;
   $("oppCard").classList.remove("hidden");
-  $("oppScore").textContent=bnNum(opp)+"/১০০";
+  $("oppScore").textContent=vids.length?bnNum(opp)+"/১০০":"data নেই";
   $("demandBar").style.width=demand+"%";
   $("compBar").style.width=competition+"%";
   var nicheOpp=(state.nicheOpp&&state.nicheOpp[state.best]!=null)?state.nicheOpp[state.best]:null;
-  var oppCompare=nicheOpp!=null?"<br>ℹ️ Niche list-এ এই keyword-এর estimate ছিল <b>"+bnNum(nicheOpp)+"/১০০</b> (autocomplete থেকে), আর package score <b>"+bnNum(opp)+"/১০০</b> আসল competitor views থেকে — দুটো আলাদা হতে পারে, <b>package score-টাই final ও বেশি নির্ভরযোগ্য</b>।":"";
+  var oppCompare=nicheOpp!=null?"<br>ℹ️ Niche list-এর estimate ছিল <b>"+bnNum(nicheOpp)+"/১০০</b> (শুধু autocomplete থেকে), package score <b>"+bnNum(opp)+"/১০০</b> আসল competitor data থেকে — <b>package score-টাই বেশি নির্ভরযোগ্য</b>।":"";
+  var basis=vids.length?"<br><span class=\"meta\">হিসাবের ভিত্তি (আসল data): top "+bnNum(vids.length)+" competitor · median views <b>"
+    +bnNum(Math.round(medViews).toLocaleString("en-IN"))+"</b> · median views/মাস <b>"
+    +bnNum(Math.round(medVel).toLocaleString("en-IN"))+"</b> · title-এ exact keyword "+bnNum(titleMatch)+"/"+bnNum(vids.length)
+    +(medSubs?" · median channel subscribers <b>"+bnNum(Math.round(medSubs).toLocaleString("en-IN"))+"</b>":"")
+    +(totalResults?" · YouTube-এ মোট ফলাফল প্রায় <b>"+bnNum(totalResults.toLocaleString("en-IN"))+"</b>":"")
+    +"। Score এই আসল সংখ্যা থেকে বানানো estimate, YouTube-এর দেওয়া score নয়।</span>":"";
   $("oppMsg").innerHTML=vids.length
-    ?(opp>=65?"🟢 <b>ভালো সুযোগ।</b> চাহিদা আছে, competition সামলানো যাবে — এই keyword-এ ভিডিও বানাও।"
-      :opp>=45?"🟡 <b>মাঝারি সুযোগ।</b> Title/thumbnail শক্ত হলে rank সম্ভব, long-tail version-ও দেখো।"
-      :"🔴 <b>কঠিন keyword।</b> বড় channel-এর দখল বেশি — নিচের বিকল্প keyword থেকে ছোটটা বেছে নাও।")
-      +" Competitor median views: <b>"+bnNum(Math.round(avgViews).toLocaleString("en-IN"))+"</b> (একটা viral ভিডিও দিয়ে হিসাব বাঁকানো হয়নি)।"+oppCompare
-    :"Competitor data ছাড়া score আনুমানিক। Secret code দিয়ে চালালে আসল views থেকে হিসাব হবে।";
-  var monthlyRates=vids.map(function(v){
-    var ageMonths=v.publishedAt?Math.max(1,(Date.now()-new Date(v.publishedAt).getTime())/2592000000):24;
-    return Number(v.views||0)/ageMonths;
-  }).sort(function(a,b){return a-b});
-  var monthlyViews=monthlyRates.length?(monthlyRates.length%2?monthlyRates[(monthlyRates.length-1)/2]
-    :(monthlyRates[monthlyRates.length/2-1]+monthlyRates[monthlyRates.length/2])/2)*3:0;
+    ?(opp>=65?"🟢 <b>ভালো সুযোগ (estimate)।</b> চাহিদা আছে, competition সামলানো যাবে — এই keyword-এ ভিডিও বানাও।"
+      :opp>=45?"🟡 <b>মাঝারি সুযোগ (estimate)।</b> Title/thumbnail শক্ত হলে rank সম্ভব, long-tail version-ও দেখো।"
+      :"🔴 <b>কঠিন keyword (estimate)।</b> বড় channel-এর দখল বেশি — নিচের বিকল্প keyword থেকে ছোটটা বেছে নাও।")
+      +basis+oppCompare
+    :"⚠️ Competitor data পাওয়া যায়নি, তাই opportunity score বানানো হয়নি। Secret code/internet ঠিক করে আবার চালাও।";
   $("monthlyMsg").innerHTML=vids.length
-    ?"📅 আনুমানিক মাসিক search আগ্রহ: <b style=\"color:#facc15\">"+volumeBucket(demand,monthlyViews)+"</b>"
-      +" <span class=\"meta\">(competitor ভিডিওর আসল views ও বয়স থেকে হিসাব করা estimate — YouTube আসল search volume প্রকাশ করে না)</span>"
-    :"📅 আনুমানিক মাসিক search আগ্রহ: <b style=\"color:#facc15\">"+volumeBucket(demand,0)+"</b> <span class=\"meta\">(estimate)</span>";
+    ?"📅 Competitor median views/মাস: <b style=\"color:#0f6b4f\">"+bnNum(Math.round(medVel).toLocaleString("en-IN"))
+      +"</b> <span class=\"meta\">(আসল views ও publish তারিখ থেকে হিসাব। YouTube আসল search volume প্রকাশ করে না, তাই মাসিক search volume-এর বানানো সংখ্যা দেওয়া হয় না।)</span>"
+    :"";
   var tagCount=state.tags.length, tagChars=state.tags.join(", ").length;
   var tripled=(state.titles[0].toLowerCase().indexOf(state.best)>-1?1:0)
     +(state.desc.toLowerCase().indexOf(state.best)>-1?1:0)
     +(state.tags.indexOf(state.best)>-1?1:0);
-  var actionable=Math.min(50,Math.round(
-    (tagCount>=25?5:tagCount>=20?4:tagCount>=15?3:2)
-    +(tagChars>=450?5:tagChars>=350?4:3)
-    +5+5+(tripled>=3?5:tripled*2)+20));
   $("vidiqMsg").innerHTML="";
   function srow(label,val){return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f4d3f"><span>'+label+'</span><b style="color:'+(val>=5?"#4ade80":"#facc15")+'">'+bnNum(val)+'/৫</b></div>'}
   var tc=tagCount>=25?5:tagCount>=20?4:tagCount>=15?3:2;
   var hvCount=state.tags.filter(function(t){return state.highVolume.indexOf(t)>-1}).length;
   var tv=(hvCount>=8&&tagChars>=450)?5:(hvCount>=6&&tagChars>=400)?4:(hvCount>=4&&tagChars>=350)?3:2;
   var tk=tripled>=3?5:tripled*2;
-  var actTotal=tc+tv+5+5+tk;
+  var kwTitle=normKw(state.titles[0]).indexOf(normKw(state.best))===0?5:(normKw(state.titles[0]).indexOf(normKw(state.best))>-1?3:0);
+  var kwDesc=normKw(state.desc.split("\n")[0]).indexOf(normKw(state.best))>-1?5:(normKw(state.desc).indexOf(normKw(state.best))>-1?3:0);
+  var actTotal=tc+tv+kwTitle+kwDesc+tk;
   var rankable=state.tags.filter(function(t){return t.split(" ").length>=4}).slice(0,6);
   $("scorePanel").innerHTML=
-    '<h3 style="margin:14px 0 4px">✅ Actionable (metadata) <span style="color:#facc15">'+bnNum(actTotal)+'/২৫</span></h3>'
+    '<h3 style="margin:14px 0 4px">✅ Actionable metadata checklist (tool estimate, vidIQ score নয়) <span style="color:#0f6b4f">'+bnNum(actTotal)+'/২৫</span></h3>'
     +srow("Tag count ("+bnNum(tagCount)+"টি)",tc)
     +srow("Tag volume ("+bnNum(hvCount)+"টি high-volume short tag · "+bnNum(tagChars)+"/৫০০ অক্ষর)",tv)
-    +srow("Keywords in title",5)
-    +srow("Keywords in description",5)
+    +srow("Keywords in title (আসল check)",kwTitle)
+    +srow("Keywords in description (আসল check)",kwDesc)
     +srow("Tripled keywords (title+description+tags)",tk)
     +'<p class="meta" style="margin:8px 0 0">⏳ Studio checklist-এর বাকি ২৫ পয়েন্ট এখনো হয়নি: custom thumbnail, published captions, chapters, card, end screen, playlist, pinned comment। ওগুলো করলেই মোট Actionable ৫০-এর দিকে যাবে — package বানালেই ৫০/৫০ নয়। Backend data: "+esc(state.dataVersion||"local fallback")+"।</p>'
-    +'<h3 style="margin:14px 0 4px">📈 Performance <span style="color:#facc15">লক্ষ্য ৫০/৫০</span></h3>'
-    +srow("Ranked tags (views/watch time লাগে)",0)
-    +srow("High volume ranked tags (views/watch time লাগে)",0)
-    +'<p class="meta" style="margin:8px 0 0">Rank করার মতো long-tail tags: <b style="color:#4ade80">'+rankable.map(esc).join(", ")+'</b><br>Performance score edit দিয়ে হয় না, ভিডিও rank করলে বাড়ে। এই tags গুলোতেই rank করার সুযোগ সবচেয়ে বেশি।</p>';
+    +'<h3 style="margin:14px 0 4px">📈 Performance</h3>'
+    +'<p class="meta" style="margin:8px 0 0">Performance-এর আসল data এখনো নেই — publish-এর পর views, watch time আর ranked tag থেকে বোঝা যাবে। বানানো পয়েন্ট দেওয়া হয় না।'
+    +(rankable.length?'<br>Rank করার মতো long-tail tags (আসল tag থেকে): <b style="color:#0f6b4f">'+rankable.map(esc).join(", ")+'</b>':'')
+    +'</p>';
   $("titleCard").classList.remove("hidden");
   function titleScore(t){
-    var sc=50,low=t.toLowerCase();
-    if(low.indexOf(state.best.split(" ")[0])>-1)sc+=15;
-    if(t.length>=35&&t.length<=70)sc+=15;
-    if(/step|guide|tutorial|কিভাবে|সহজ|ভুল|2026|full|natok|song|movie|news|price|episode|new/.test(low))sc+=12;
-    if(/[0-9০-৯]/.test(t))sc+=8;
-    return Math.min(98,sc);
+    var low=normKw(t),kw=normKw(state.best),sc=30,f=[];
+    if(low.indexOf(kw)===0){sc+=30;f.push("keyword শুরুতে")}else if(low.indexOf(kw)>-1){sc+=18;f.push("keyword আছে")}
+    if(t.length>=35&&t.length<=70){sc+=18;f.push("দৈর্ঘ্য ঠিক")}else f.push("দৈর্ঘ্য "+t.length+" অক্ষর");
+    if(/2026|new|full|best|step|guide|episode/.test(low)){sc+=12;f.push("click শব্দ আছে")}
+    if(/[0-9]/.test(t)){sc+=10;f.push("সংখ্যা/বছর আছে")}
+    return {score:Math.min(98,sc),factors:f.join(" · ")};
   }
   $("titles").innerHTML=state.titles.map(function(t,i){
     return '<div class="title-opt'+(i===state.selTitle?" sel":"")+'" data-i="'+i+'">'+esc(t)
-      +'<div class="meta" style="margin-top:5px">CTR Score: <b style="color:#facc15">'+bnNum(titleScore(t))+'/১০০</b> · '+bnNum(t.length)+' অক্ষর</div></div>'}).join("");
+      +'<div class="meta" style="margin-top:5px">Title strength (tool estimate, আসল CTR নয়): <b style="color:#0f6b4f">'+bnNum(titleScore(t).score)+'/১০০</b> · '+bnNum(t.length)+' অক্ষর · '+esc(titleScore(t).factors)+'</div></div>'}).join("");
   Array.prototype.forEach.call($("titles").querySelectorAll(".title-opt"),function(el){
     el.addEventListener("click",function(){state.selTitle=Number(el.getAttribute("data-i"));
       Array.prototype.forEach.call($("titles").querySelectorAll(".title-opt"),function(x){x.classList.remove("sel")});
@@ -605,16 +626,22 @@ function render(pool,comp){
   $("descCard").classList.remove("hidden");$("descOut").textContent=state.desc;
   $("tagCard").classList.remove("hidden");
   $("tagsOut").textContent=state.tags.join(", ");
-  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · high-volume short tag "+bnNum(state.tags.filter(function(t){return state.highVolume.indexOf(t)>-1}).length)+"টি · Bangla-script/brand tag বাদ";
+  var ts=state.tagSources||{competitor:0,autocomplete:0,supplement:0};
+  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · আসল competitor tag "+bnNum(ts.competitor)+"টি · autocomplete phrase "+bnNum(ts.autocomplete)+"টি · supplement (সাধারণ) tag "+bnNum(ts.supplement)+"টি · Bangla-script/brand tag বাদ";
   $("powerChips").innerHTML=state.power.length
     ?state.power.map(function(t){return '<span class="chip" style="border-color:#facc15;color:#facc15">⚡ '+esc(t)+"</span>"}).join("")
-    :'<span class="meta">Secret code দিয়ে চালালে competitor-এর power tags এখানে আসবে।</span>';
+    :'<span class="meta">Competitor tag data পাওয়া যায়নি — power tag বানানো হয়নি।</span>';
   $("hashtagChips").innerHTML=state.hashtags.map(function(h){return '<span class="chip">'+esc(h)+"</span>"}).join("");
   if(comp&&comp.videos&&comp.videos.length){
     $("compCard").classList.remove("hidden");
     $("compList").innerHTML=comp.videos.map(function(v){
-      return '<div class="comp"><b>'+esc(v.title)+'</b><br><span class="meta">'+esc(v.channel)+" · "
-        +bnNum(Number(v.views||0).toLocaleString("en-IN"))+" views · "+bnNum((v.tags||[]).length)+"টি tag</span></div>"}).join("");
+      return '<div class="comp"><b>'+esc(v.title)+'</b><br><span class="meta">'+esc(v.channel)
+        +(v.subscribers?" ("+bnNum(Number(v.subscribers).toLocaleString("en-IN"))+" subscribers)":"")+" · "
+        +bnNum(Number(v.views||0).toLocaleString("en-IN"))+" views"
+        +(v.likes!=null?" · "+bnNum(Number(v.likes).toLocaleString("en-IN"))+" likes":"")
+        +(v.comments!=null?" · "+bnNum(Number(v.comments).toLocaleString("en-IN"))+" comments":"")
+        +(v.publishedAt?" · publish "+esc(String(v.publishedAt).slice(0,10)):"")
+        +" · "+bnNum((v.tags||[]).length)+"টি tag</span></div>"}).join("");
   }else $("compCard").classList.add("hidden");
   $("hookCard").classList.remove("hidden");
   $("hookTitle").textContent=$("vtype").value==="shorts"?"🎬 Hook — প্রথম ২ সেকেন্ড":"🎬 Intro Hook — প্রথম ৩০ সেকেন্ড";
@@ -633,7 +660,37 @@ function render(pool,comp){
   $("checkList").innerHTML=checks.map(function(c,i){
     return '<label style="display:block;margin:0;color:#eef7f3;font-size:14px"><input type="checkbox" style="width:auto;margin-right:8px"'+(i<4?" checked":"")+">"+esc(c)+"</label>"}).join("");
   $("pinCard").classList.remove("hidden");$("pinnedOut").textContent=state.pinned;
+  loadFreeSources();
   $("bestCard").scrollIntoView({behavior:"smooth",block:"start"});
+}
+var freeCache={};
+function googleSuggest(q){
+  if(freeCache["g:"+q])return Promise.resolve(freeCache["g:"+q]);
+  return fetch("https://suggestqueries.google.com/complete/search?client=firefox&hl=bn&gl=bd&q="+encodeURIComponent(q))
+    .then(function(r){return r.json()}).then(function(d){
+      var out=((d&&d[1])||[]).filter(function(x){return x&&!hasRepeatedWord(x)}).slice(0,8);
+      freeCache["g:"+q]=out;return out}).catch(function(){return[]});
+}
+function wikiTopics(q){
+  if(freeCache["w:"+q])return Promise.resolve(freeCache["w:"+q]);
+  return fetch("https://en.wikipedia.org/w/api.php?action=opensearch&limit=6&namespace=0&format=json&origin=*&search="+encodeURIComponent(q))
+    .then(function(r){return r.json()}).then(function(d){
+      var out=((d&&d[1])||[]).slice(0,6);freeCache["w:"+q]=out;return out}).catch(function(){return[]});
+}
+function loadFreeSources(){
+  var core=state.best.replace(/\s+(tutorial|2026|full course)$/,"");
+  googleSuggest(core).then(function(list){
+    $("googleChips").innerHTML=list.length?list.map(function(k){
+      return '<span class="chip" data-kw="'+esc(k.toLowerCase())+'">'+esc(k)+"</span>"}).join("")
+      :'<span class="meta">Google autocomplete data পাওয়া যায়নি — বানানো phrase দেওয়া হয়নি।</span>';
+    Array.prototype.forEach.call($("googleChips").querySelectorAll(".chip"),function(ch){
+      ch.addEventListener("click",function(){$("keyword").value=ch.getAttribute("data-kw");state.forceBest=$("keyword").value;run()})});
+  });
+  wikiTopics(core).then(function(list){
+    $("wikiChips").innerHTML=list.length?list.map(function(k){
+      return '<span class="chip">'+esc(k)+"</span>"}).join("")
+      :'<span class="meta">Wikipedia-তে এই topic পাওয়া যায়নি — বানানো topic দেওয়া হয়নি।</span>';
+  });
 }
 function finish(){state.busy=false;$("goBtn").disabled=false}
 function run(){
@@ -656,14 +713,12 @@ function run(){
     if(pool.indexOf(state.best)<0)pool.unshift(state.best);
     state.forceBest="";
     if(!code){
-      buildPackage(state.best,base,pool.slice(0,12),[]);render(pool,null);
-      setStatus("ok","✓ Package তৈরি। আসল competitor tags পেতে secret code দিয়ে আবার চালাও।");finish();return;
+      setStatus("fail","⚠️ Secret code ছাড়া আসল competitor data আসবে না, তাই বানানো package দেওয়া হয়নি। আগে unlock করো।");finish();return;
     }
     setStatus("","🔍 Competitor-এর আসল tags আনছি…");
     return fetchCompetitors(state.best,$("lang").value,code).then(function(res){
       if(!res.ok){
-        buildPackage(state.best,base,pool.slice(0,12),[]);render(pool,null);
-        setStatus("fail","⚠️ Secret code ঠিক নেই — competitor tags আসেনি, তবে package তৈরি হয়েছে। Code ঠিক করে আবার চালাও।");
+        setStatus("fail","⚠️ আসল competitor data পাওয়া যায়নি (code/quota সমস্যা হতে পারে) — বানানো package দেওয়া হয়নি। Code ঠিক করে আবার চালাও।");
       }else{
         state.dataVersion=res.data.dataVersion||"";buildPackage(state.best,base,pool.slice(0,12),(res.data.topTags||[]).map(function(t){return t.tag}),res.data.highVolumeTags||[]);
         render(pool,res.data);
@@ -671,8 +726,7 @@ function run(){
       }
       finish();
     }).catch(function(){
-      buildPackage(state.best,base,pool.slice(0,12),[]);render(pool,null);
-      setStatus("fail","⚠️ Internet-এ competitor tags আনা যায়নি, তবে package তৈরি হয়েছে।");finish();
+      setStatus("fail","⚠️ Internet-এ আসল competitor data আনা যায়নি — বানানো package দেওয়া হয়নি। আবার try করো।");finish();
     });
   });
 }
@@ -691,7 +745,7 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"),function(b
   });
 });
 function volumeBucket(demand,monthlyViews){
-  var v=monthlyViews>0?monthlyViews:demand*demand*2;
+  var v=monthlyViews>0?monthlyViews:0;
   if(v>=100000)return "১,০০,০০০+ / মাস";
   if(v>=10000)return "১০,০০০ – ১,০০,০০০ / মাস";
   if(v>=1000)return "১,০০০ – ১০,০০০ / মাস";
@@ -725,28 +779,32 @@ $("nicheBtn").addEventListener("click",function(){
     .forEach(function(q){q=q.replace(/\s+/g," ").trim();
       if(q&&!seedSet[q]&&!hasRepeatedWord(q)){seedSet[q]=1;seeds.push(q)}});
   Promise.all(seeds.map(suggest)).then(function(lists){
-    var pool=[],posOf={};
-    lists.forEach(function(l){l.forEach(function(x){x=String(x).toLowerCase().replace(/\s+/g," ").trim();
-      if(x&&pool.indexOf(x)<0&&!hasRepeatedWord(x)){posOf[x]=pool.length;pool.push(x)}})});
+    var pool=[],posOf={},seedHits={};
+    lists.forEach(function(l){var seenSeed={};l.forEach(function(x,rank){x=String(x).toLowerCase().replace(/\s+/g," ").trim();
+      if(!x||hasRepeatedWord(x))return;
+      if(pool.indexOf(x)<0)pool.push(x);
+      if(posOf[x]==null||rank<posOf[x])posOf[x]=rank;
+      if(!seenSeed[x]){seenSeed[x]=1;seedHits[x]=(seedHits[x]||0)+1}})});
     var itn=INTENT[typeKey()]||INTENT.tutorial;
     var cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1||itn.want.test(k)})
       .sort(function(a,b){return scoreKeyword(b,niche)-scoreKeyword(a,niche)}).slice(0,8);
-    if(!cands.length)cands=seeds.slice(0,6);
+    if(!cands.length){st.textContent="⚠️ YouTube autocomplete থেকে কোনো আসল phrase পাওয়া যায়নি — বানানো keyword দেওয়া হয়নি। Niche বদলে আবার try করো।";return}
     function estimate(k){
-      var words=k.split(" ").length,pos=(posOf[k]!=null?posOf[k]:12);
-      var demand=Math.max(18,Math.min(97,Math.round(86-pos*3.2-(words-3)*4+(itn.want.test(k)?8:-14)+Math.min(10,k.length/6))));
-      var comp=Math.max(12,Math.min(94,Math.round(78-pos*1.4-words*7+(k.indexOf("bangla")>-1?-10:6)+(itn.avoid.test(k)&&!itn.want.test(k)?18:0))));
-      var opp=Math.max(5,Math.min(98,Math.round(demand*0.65+(100-comp)*0.35)));
-      return {k:k,demand:demand,comp:comp,opp:opp,pos:pos};
+      var words=k.split(" ").length,pos=(posOf[k]!=null?posOf[k]:12),hits=seedHits[k]||1;
+      var demand=Math.max(10,Math.min(97,Math.round(88-pos*4+hits*5-(words-3)*4+(itn.want.test(k)?6:-16))));
+      var comp=Math.max(10,Math.min(94,Math.round(72-pos*1.2-words*7+hits*3+(k.indexOf("bangla")>-1?-8:5)+(itn.avoid.test(k)&&!itn.want.test(k)?18:0))));
+      var opp=Math.max(5,Math.min(98,Math.round(demand*0.6+(100-comp)*0.4)));
+      return {k:k,demand:demand,comp:comp,opp:opp,pos:pos,hits:hits};
     }
     var scored=cands.map(estimate).sort(function(a,b){return b.opp-a.opp||a.comp-b.comp||a.pos-b.pos});
     var estOf={};scored.forEach(function(x){estOf[x.k]=x});
     state.nicheOpp={};scored.forEach(function(x){state.nicheOpp[x.k]=x.opp});
     cands=scored.map(function(x){return x.k});
     var bestAuto=scored[0];
-    st.innerHTML="🏆 Auto Best Keyword: <b style=\"color:#facc15\">"+esc(bestAuto.k)+"</b> · Volume (আনুমানিক) "
-      +volumeBucket(bestAuto.demand,0)+" · Competition "+bnNum(bestAuto.comp)+"/১০০ · Opportunity "+bnNum(bestAuto.opp)
-      +"/১০০<br>এই keyword দিয়েই নিচে পুরো package তৈরি হচ্ছে। Volume estimate, YouTube আসল search volume দেয় না। উপরের Opportunity autocomplete estimate; নিচের package score আসল competitor views দিয়ে হিসাব, তাই দুটো আলাদা হতে পারে — package score-টাই final।";
+    st.innerHTML="🏆 Auto Best Keyword: <b style=\"color:#0f6b4f\">"+esc(bestAuto.k)+"</b> · Search আগ্রহ (estimate) "+bnNum(bestAuto.demand)
+      +"/১০০ · Competition (estimate) "+bnNum(bestAuto.comp)+"/১০০ · Opportunity (estimate) "+bnNum(bestAuto.opp)
+      +"/১০০<br><span class=\"meta\">Source: YouTube autocomplete — এই phrase "+bnNum(seeds.length)+"টি seed query-র মধ্যে "+bnNum(bestAuto.hits)
+      +"টিতে এসেছে, সেরা autocomplete rank #"+bnNum(bestAuto.pos+1)+"। YouTube আসল search volume দেয় না, তাই বানানো volume সংখ্যা নেই। Package score আসল competitor data দিয়ে হবে।</span>";
     out.innerHTML=cands.map(function(k){
       var words=k.split(" ").length,est=estOf[k]||estimate(k);
       var demand=est.demand,comp=est.comp,opp=est.opp;
@@ -756,9 +814,10 @@ $("nicheBtn").addEventListener("click",function(){
       if(k.indexOf("bangla")>-1)note+=" · বাংলা audience-এর জন্য ভালো";
       if(words>=5)note+=" · long-tail, rank সহজ";
       return '<div class="kw-row" data-kw="'+esc(k)+'"><b>'+esc(k)+'</b>'
-        +'<div class="kw-grid"><span>মাসিক Volume (আনুমানিক)<b>'+volumeBucket(demand,0)+'</b></span>'
-        +'<span>Competition<b>'+bnNum(comp)+'/১০০</b></span>'
-        +'<span>Opportunity Score<b>'+bnNum(opp)+'/১০০</b></span></div>'
+        +'<div class="kw-grid"><span>Search আগ্রহ (estimate)<b>'+bnNum(demand)+'/১০০</b></span>'
+        +'<span>Competition (estimate)<b>'+bnNum(comp)+'/১০০</b></span>'
+        +'<span>Opportunity (estimate)<b>'+bnNum(opp)+'/১০০</b></span></div>'
+        +'<p class="meta" style="margin:7px 0 0">ভিত্তি: autocomplete rank #'+bnNum((est.pos||0)+1)+' · '+bnNum(est.hits||1)+'টি seed query-তে এসেছে</p>'
         +'<p class="meta" style="margin:7px 0 0">📝 '+esc(note)+"</p></div>";
     }).join("");
     Array.prototype.forEach.call(out.querySelectorAll(".kw-row"),function(row){
@@ -812,7 +871,7 @@ $("videoAuditBtn").addEventListener("click",function(){
     if((v.tags||[]).some(function(t){return /rojob ali|seomasteryrojob/i.test(t)}))fixes.push("Brand tag বাদ দাও, ওই জায়গায় high-volume relevant tag দাও");
     if(v.caption===false)fixes.push("Captions নেই/draft আছে কিনা Studio-তে দেখে publish করো");
     if(/#/.test(v.description))score+=15;else fixes.push("Description-এ ৩–৫টা hashtag যোগ করো");
-    if(v.likes>0||v.comments>0)score+=10;else fixes.push("Pinned comment দিয়ে engagement বাড়াও");
+    if(v.likes>0||v.comments>0)score+=10;else fixes.push("Likes/comments এখনো কম — pinned comment দিয়ে engagement বাড়াও (এটা metadata নয়, performance)");
     var tc=tripleCheck(v),tv=tagVolume(v),tripleHtml="";
     if(tc.tripled.length){
       tripleHtml='<p class="status ok" style="margin:8px 0 0">✓ Tripled keyword পাওয়া গেছে (title + description + tags): <b>'+tc.tripled.slice(0,3).map(function(r){return esc(r.tag)}).join(", ")+'</b></p>';
@@ -824,7 +883,7 @@ $("videoAuditBtn").addEventListener("click",function(){
       tripleHtml='<p class="status" style="margin:8px 0 0">⚠️ Tripled keyword যাচাই করা যায়নি — multi-word tag নেই। Fix: best keyword-কে tag #1 করে title ও description-এর প্রথম লাইনে হুবহু বসাও।</p>';
     }
     var tagHtml='<p class="status" style="margin:8px 0 0">🏷️ Tag volume (tool-এর নিজের estimate, vidIQ score নয়): <b>'+bnNum(tv.count)+'টি tag</b> · প্রায় <b>'+bnNum(tv.plain)+' অক্ষর</b> · Studio হিসাব (multi-word tag-এ quoteসহ) প্রায় <b>'+bnNum(tv.studio)+'/৫০০</b> · short high-volume-style tag (1–3 শব্দ, English): <b>'+bnNum(tv.short)+'টি</b></p>';
-    out.innerHTML='<p class="status">SEO Score: <span class="score-big">'+bnNum(score)+'/১০০</span></p>'
+    out.innerHTML='<p class="status">Metadata checklist score (tool estimate, vidIQ নয়): <span class="score-big">'+bnNum(score)+'/১০০</span> <span class="meta">Source: YouTube API-র আসল title/description/tags/stats</span></p>'
       +'<div class="comp"><b>'+esc(v.title)+'</b><br><span class="meta">'+esc(v.channel)+" · "
       +bnNum(Number(v.views).toLocaleString("en-IN"))+" views · "+bnNum(v.likes)+" likes · "
       +bnNum(v.comments)+" comments · "+bnNum((v.tags||[]).length)+"টি tag</span></div>"
@@ -840,11 +899,12 @@ $("channelAuditBtn").addEventListener("click",function(){
   auditFetch("channel",input).then(function(res){
     if(!res.ok){out.innerHTML='<p class="status fail">⚠️ '+(res.data.error==="Secret code required"?"Secret code ঠিক নেই।":"Channel পাওয়া যায়নি, handle ঠিক আছে কিনা দেখো।")+"</p>";return}
     var c=res.data;
-    var avg=c.latest&&c.latest.length?Math.round(c.latest.reduce(function(a,v){return a+Number(v.views||0)},0)/c.latest.length):0;
+    var lv=(c.latest||[]).map(function(v){return Number(v.views||0)}).sort(function(a,b){return a-b});
+    var avg=lv.length?(lv.length%2?lv[(lv.length-1)/2]:Math.round((lv[lv.length/2-1]+lv[lv.length/2])/2)):0;
     out.innerHTML='<div class="comp"><b>'+esc(c.title)+'</b> <span class="meta">'+esc(c.handle)+'</span><br>'
       +'<span class="meta">Subscribers: <b style="color:#facc15">'+bnNum(Number(c.subscribers).toLocaleString("en-IN"))+"</b> · মোট views: "
       +bnNum(Number(c.totalViews).toLocaleString("en-IN"))+" · ভিডিও: "+bnNum(c.videoCount)
-      +" · শেষ ৫ ভিডিওর গড় views: <b style=\"color:#facc15\">"+bnNum(avg.toLocaleString("en-IN"))+"</b></span></div>"
+      +" · শেষ ভিডিওগুলোর median views: <b style=\"color:#0f6b4f\">"+bnNum(avg.toLocaleString("en-IN"))+"</b></span></div>"
       +(c.latest||[]).map(function(v){return '<div class="comp">'+esc(v.title)+'<br><span class="meta">'
         +bnNum(Number(v.views).toLocaleString("en-IN"))+" views · "+bnNum(v.likes)+" likes</span></div>"}).join("");
   }).catch(function(){out.innerHTML='<p class="status fail">⚠️ Channel data আনা যায়নি, আবার try করো।</p>'});
@@ -859,6 +919,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{var sc=sessionStorage.getItem("ytSeoCode")||"";if(sc)$("code").value=sc}catch(e){}
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 -->
 </body>
 </html>
