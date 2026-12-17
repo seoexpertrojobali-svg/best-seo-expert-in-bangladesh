@@ -141,7 +141,8 @@ footer{color:#71857b}footer a{color:#0f6b4f}
     <input id="audience" type="hidden" value="beginner">
     <input id="goal" type="hidden" value="both">
     <label for="code">Secret Code (competitor-এর আসল tags-এর জন্য)</label>
-    <input id="code" type="password" placeholder="Secret code লেখো" autocomplete="off">
+    <input id="code" type="password" placeholder="Secret code লেখো" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <button class="btn" id="codeToggle" type="button" style="margin-top:8px">👁️ Code দেখো / লুকাও</button>
     <button class="btn btn-main" id="unlockBtn" type="button">Submit — Unlock করো</button>
     <button class="btn btn-main hidden" id="goBtn" type="button">🚀 SEO Package বানাও</button>
     <p class="status" id="status" style="margin:12px 0 0">আগে code দিয়ে unlock করো, তারপর niche দিলেই best keyword auto আসবে। Code ছাড়া tool চলবে না।</p>
@@ -791,7 +792,6 @@ function run(){
   var base=$("keyword").value.trim().toLowerCase();
   if(!base){toast("আগে বিষয় লেখো");$("keyword").focus();return}
   var code=$("code").value.trim();
-  try{sessionStorage.setItem("ytSeoCode",code)}catch(e){}
   state.busy=true;$("goBtn").disabled=true;
   setStatus("","🔍 মানুষ আসলে যা search করে, তা খুঁজছি…");
   collectPhrases(base).then(function(col){
@@ -861,6 +861,7 @@ function volumeBucket(demand,monthlyViews){
   if(v>=100)return "১০০ – ১,০০০ / মাস";
   return "১০০-এর কম / মাস";
 }
+$("codeToggle").addEventListener("click",function(){var c=$("code");c.type=c.type==="password"?"text":"password";c.focus()});
 $("unlockBtn").addEventListener("click",function(){
   var code=$("code").value.trim(),st=$("status");
   if(!code){toast("আগে secret code লেখো");$("code").focus();return}
@@ -868,12 +869,12 @@ $("unlockBtn").addEventListener("click",function(){
   proxyFetch(code,{mode:"verify"})
   .then(function(res){
     if(res.ok&&res.data.ok){
-      try{sessionStorage.setItem("ytSeoCode",code)}catch(e){}
-      $("lockedArea").classList.remove("hidden");
+          $("lockedArea").classList.remove("hidden");
       $("unlockBtn").textContent="✓ Unlocked";
       st.innerHTML="<span style=\"color:#0f6b4f;font-weight:700\">✓ Unlock হয়ে গেছে। এখন niche আর Channel/Video Type বেছে package বানাও।</span>";
       $("niche").focus();
-    }else{st.innerHTML="<span style=\"color:#b42318;font-weight:700\">Secret code ঠিক নেই। আবার try করো।</span>";toast("Secret code ঠিক নেই")}
+    }else if(res.data&&res.data.reason==="server_config"){st.innerHTML="<span style=\"color:#b42318;font-weight:700\">Server-এর config-এ সমস্যা — code ভুল নয়। একটু পরে আবার try করো।</span>";toast("Server config সমস্যা")}
+    else{try{sessionStorage.removeItem("ytSeoCode")}catch(e){} st.innerHTML="<span style=\"color:#b42318;font-weight:700\">Secret code ঠিক নেই। 👁️ Code দেখো চেপে field-এ ঠিক code আছে কিনা মিলিয়ে আবার try করো।</span>";toast("Secret code ঠিক নেই")}
   }).catch(function(){
     st.innerHTML="<span style=\"color:#b42318;font-weight:700\">"+NET_MSG+"</span> "+
       "<button class=\"btn btn-copy\" type=\"button\" onclick=\"document.getElementById('unlockBtn').click()\">আবার try করো</button>";
@@ -1044,9 +1045,9 @@ $("copyAllBtn").addEventListener("click",function(){
 });
 $("goBtn").addEventListener("click",run);
 $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
-try{var sc=sessionStorage.getItem("ytSeoCode")||"";if(sc)$("code").value=sc}catch(e){}
+try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 -->
 </body>
 </html>
