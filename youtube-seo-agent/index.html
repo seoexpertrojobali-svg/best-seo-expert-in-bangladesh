@@ -890,7 +890,17 @@ function render(pool,comp){
   /* ---- vidIQ keyword data (only when backend returns it) ---- */
   (function(){
     var vq=comp&&comp.vidiq;
-    if(!vq||!vq.data){$("vidiqCard").classList.add("hidden");return}
+    var vs=comp&&comp.vidiqStatus;
+    if(!vq||!vq.data){
+      if(vs){
+        var reasons={not_configured:"vidIQ API key backend-এ বসানো নেই",auth:"vidIQ key গ্রহণ হয়নি (auth) — key ঠিক আছে কিনা দেখো",init_auth:"vidIQ key গ্রহণ হয়নি (auth) — key ঠিক আছে কিনা দেখো",credits:"vidIQ credit শেষ/কম — plan-এর credit দেখো",rate_limit:"vidIQ rate limit — কিছুক্ষণ পর try করো",timeout:"vidIQ server উত্তর দিতে দেরি করেছে (timeout)",network:"vidIQ server-এ পৌঁছানো যায়নি (network)",tool_missing:"vidIQ-তে keyword_research tool পাওয়া যায়নি",tool_error:"vidIQ tool error দিয়েছে",rpc_error:"vidIQ server error দিয়েছে",empty:"vidIQ খালি উত্তর দিয়েছে",no_competitors:"competitor data না থাকায় vidIQ call হয়নি"};
+        var rr=String(vs.reason||"unknown");
+        var msg=reasons[rr]||(rr.indexOf("http_")===0||rr.indexOf("init_http_")===0?"vidIQ server HTTP error ("+rr.replace("init_","")+")":reasons[rr.replace("init_","")]||("কারণ: "+rr));
+        $("vidiqCard").classList.remove("hidden");
+        $("vidiqOut").innerHTML='<p class="status" style="margin:0">⚠️ vidIQ data আসেনি: '+esc(msg)+'। Package বাকি আসল source (YouTube API + autocomplete) দিয়েই তৈরি, estimate-গুলো estimate বলেই লেখা আছে।</p>';
+      } else $("vidiqCard").classList.add("hidden");
+      return;
+    }
     function rows(d,depth){
       if(depth>2||d==null)return "";
       if(Array.isArray(d))return d.slice(0,10).map(function(x){return rows(x,depth+1)}).join("");
@@ -1339,6 +1349,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 -->
 </body>
 </html>
