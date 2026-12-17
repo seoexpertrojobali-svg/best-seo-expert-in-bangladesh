@@ -897,7 +897,8 @@ function render(pool,comp){
         var rr=String(vs.reason||"unknown");
         var msg=reasons[rr]||(rr.indexOf("http_")===0||rr.indexOf("init_http_")===0?"vidIQ server HTTP error ("+rr.replace("init_","")+")":reasons[rr.replace("init_","")]||("কারণ: "+rr));
         $("vidiqCard").classList.remove("hidden");
-        $("vidiqOut").innerHTML='<p class="status" style="margin:0">⚠️ vidIQ data আসেনি: '+esc(msg)+'। Package বাকি আসল source (YouTube API + autocomplete) দিয়েই তৈরি, estimate-গুলো estimate বলেই লেখা আছে।</p>';
+        var toolList=(vs.tools&&vs.tools.length)?'<p class="meta" style="margin:8px 0 0">vidIQ server-এ পাওয়া tool: '+esc(vs.tools.join(", "))+'</p>':"";
+        $("vidiqOut").innerHTML='<p class="status" style="margin:0">⚠️ vidIQ data আসেনি: '+esc(msg)+'। Package বাকি আসল source (YouTube API + autocomplete) দিয়েই তৈরি, estimate-গুলো estimate বলেই লেখা আছে।</p>'+toolList;
       } else $("vidiqCard").classList.add("hidden");
       return;
     }
@@ -1349,6 +1350,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 -->
 </body>
 </html>
