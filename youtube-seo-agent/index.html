@@ -641,6 +641,26 @@ $("nicheBtn").addEventListener("click",function(){
     $("keyword").value=bestAuto.k;run();
   }).catch(function(){st.textContent="⚠️ Keyword আনা যায়নি, আবার try করো।"});
 });
+
+function normKw(x){return String(x||"").toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g," ").replace(/\s+/g," ").trim()}
+function tripleCheck(v){
+  var tags=v.tags||[],titleN=" "+normKw(v.title)+" ",descN=" "+normKw(v.description)+" ";
+  var seen={},cands=[];
+  tags.forEach(function(t,i){var n=normKw(t);if(n&&n.split(" ").length>=2&&!seen[n]){seen[n]=1;cands.push({tag:t,n:n,idx:i})}});
+  var rows=cands.map(function(c){
+    var inT=titleN.indexOf(" "+c.n+" ")>-1,inD=descN.indexOf(" "+c.n+" ")>-1;
+    return {tag:c.tag,idx:c.idx,inTitle:inT,inDesc:inD,inTags:true,count:(inT?1:0)+(inD?1:0)+1};
+  }).sort(function(a,b){return b.count-a.count||a.idx-b.idx});
+  var tripled=rows.filter(function(r){return r.count===3});
+  return {tripled:tripled,best:rows[0]||null};
+}
+function tagVolume(v){
+  var tags=v.tags||[];
+  var plain=tags.join(", ").length;
+  var studio=tags.map(function(t){return t.indexOf(" ")>-1?'"'+t+'"':t}).join(", ").length;
+  var short=tags.filter(function(t){var w=normKw(t).split(" ").filter(Boolean);return w.length>=1&&w.length<=3&&/^[a-z0-9 ]+$/.test(normKw(t))}).length;
+  return {count:tags.length,plain:plain,studio:studio,short:short};
+}
 function auditFetch(mode,input){
   var code=$("code").value.trim();
   if(!code){toast("আগে secret code লেখো");$("code").focus();return Promise.reject(new Error("code"))}
@@ -666,10 +686,22 @@ $("videoAuditBtn").addEventListener("click",function(){
     if(v.caption===false)fixes.push("Captions নেই/draft আছে কিনা Studio-তে দেখে publish করো");
     if(/#/.test(v.description))score+=15;else fixes.push("Description-এ ৩–৫টা hashtag যোগ করো");
     if(v.likes>0||v.comments>0)score+=10;else fixes.push("Pinned comment দিয়ে engagement বাড়াও");
+    var tc=tripleCheck(v),tv=tagVolume(v),tripleHtml="";
+    if(tc.tripled.length){
+      tripleHtml='<p class="status ok" style="margin:8px 0 0">✓ Tripled keyword পাওয়া গেছে (title + description + tags): <b>'+tc.tripled.slice(0,3).map(function(r){return esc(r.tag)}).join(", ")+'</b></p>';
+    }else if(tc.best){
+      var missing=[];if(!tc.best.inTitle)missing.push("title");if(!tc.best.inDesc)missing.push("description");
+      tripleHtml='<p class="status" style="margin:8px 0 0">⚠️ Tripled keyword নেই। সবচেয়ে কাছের phrase: <b>'+esc(tc.best.tag)+'</b> — tags-এ আছে, কিন্তু '+missing.join(" ও ")+'-এ হুবহু নেই। Fix: এই phrase-টা '+missing.join(" ও ")+'-এ হুবহু একইভাবে বসাও (বড়/ছোট হাতের অক্ষর বা hyphen সমস্যা নয়)।</p>';
+      fixes.push("Best keyword title, description-এর প্রথম লাইন আর tag #1 — তিন জায়গাতেই হুবহু রাখো (tripled keyword)");
+    }else{
+      tripleHtml='<p class="status" style="margin:8px 0 0">⚠️ Tripled keyword যাচাই করা যায়নি — multi-word tag নেই। Fix: best keyword-কে tag #1 করে title ও description-এর প্রথম লাইনে হুবহু বসাও।</p>';
+    }
+    var tagHtml='<p class="status" style="margin:8px 0 0">🏷️ Tag volume (tool-এর নিজের estimate, vidIQ score নয়): <b>'+bnNum(tv.count)+'টি tag</b> · প্রায় <b>'+bnNum(tv.plain)+' অক্ষর</b> · Studio হিসাব (multi-word tag-এ quoteসহ) প্রায় <b>'+bnNum(tv.studio)+'/৫০০</b> · short high-volume-style tag (1–3 শব্দ, English): <b>'+bnNum(tv.short)+'টি</b></p>';
     out.innerHTML='<p class="status">SEO Score: <span class="score-big">'+bnNum(score)+'/১০০</span></p>'
       +'<div class="comp"><b>'+esc(v.title)+'</b><br><span class="meta">'+esc(v.channel)+" · "
       +bnNum(Number(v.views).toLocaleString("en-IN"))+" views · "+bnNum(v.likes)+" likes · "
       +bnNum(v.comments)+" comments · "+bnNum((v.tags||[]).length)+"টি tag</span></div>"
+      +tripleHtml+tagHtml
       +(fixes.length?'<p class="status" style="margin:8px 0 0">🔧 ঠিক করো:<br>• '+fixes.map(esc).join("<br>• ")+"</p>"
                     :'<p class="status ok" style="margin:8px 0 0">✓ SEO-র সব মূল অংশ ঠিক আছে।</p>');
   }).catch(function(){out.innerHTML='<p class="status fail">⚠️ Audit আনা যায়নি, আবার try করো।</p>'});
@@ -700,6 +732,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{var sc=sessionStorage.getItem("ytSeoCode")||"";if(sc)$("code").value=sc}catch(e){}
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 -->
 </body>
 </html>
