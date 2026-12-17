@@ -215,6 +215,11 @@ footer{color:#71857b}footer a{color:#0f6b4f}
     <div id="compList"></div>
   </section>
 
+  <section class="card hidden" id="vidiqCard">
+    <span class="src">Source: vidIQ MCP keyword_research (আসল vidIQ data)</span><div class="head"><h2>📊 vidIQ Keyword Data</h2></div>
+    <div id="vidiqOut"></div>
+  </section>
+
   <section class="card hidden" id="gapCard">
     <span class="src">Source: YouTube API competitor data + autocomplete (আসল data, score estimate)</span><div class="head"><h2>🎯 Competitor Gap — কোথায় সুযোগ আছে</h2></div>
     <div id="gapOut"></div>
@@ -882,6 +887,29 @@ function render(pool,comp){
     return '<label style="display:block;margin:0;color:#eef7f3;font-size:14px"><input type="checkbox" style="width:auto;margin-right:8px"'+(i<4?" checked":"")+">"+esc(c)+"</label>"}).join("");
   $("pinCard").classList.remove("hidden");$("pinnedOut").textContent=state.pinned;
 
+  /* ---- vidIQ keyword data (only when backend returns it) ---- */
+  (function(){
+    var vq=comp&&comp.vidiq;
+    if(!vq||!vq.data){$("vidiqCard").classList.add("hidden");return}
+    function rows(d,depth){
+      if(depth>2||d==null)return "";
+      if(Array.isArray(d))return d.slice(0,10).map(function(x){return rows(x,depth+1)}).join("");
+      if(typeof d==="object"){
+        var keys=Object.keys(d).filter(function(k){return d[k]!=null&&typeof d[k]!=="object"});
+        var head=keys.length?'<div class="comp">'+keys.slice(0,8).map(function(k){
+          return "<b>"+esc(k)+":</b> "+esc(String(d[k]).slice(0,120))}).join(" · ")+"</div>":"";
+        var sub=Object.keys(d).filter(function(k){return d[k]&&typeof d[k]==="object"})
+          .slice(0,3).map(function(k){return rows(d[k],depth+1)}).join("");
+        return head+sub;
+      }
+      return '<div class="comp">'+esc(String(d).slice(0,300))+"</div>";
+    }
+    $("vidiqCard").classList.remove("hidden");
+    $("vidiqOut").innerHTML='<p class="status" style="margin:0">Keyword: <b>'+esc(vq.keyword||state.best)
+      +'</b> · '+esc(vq.source||"vidIQ")+'</p>'+rows(vq.data,0)
+      +'<p class="meta" style="margin:8px 0 0">এটা vidIQ-এর নিজের data — আমাদের estimate-এর সঙ্গে মিলিয়ে সিদ্ধান্ত নাও।</p>';
+  })();
+
   /* ---- Competitor Gap + 7-video Content Plan (real data) ---- */
   (function(){
     var vids2=(comp&&comp.videos)||[];
@@ -1311,6 +1339,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 -->
 </body>
 </html>
