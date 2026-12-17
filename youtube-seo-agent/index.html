@@ -268,6 +268,33 @@ footer{color:#71857b}footer a{color:#0f6b4f}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var PROXY="https://youtube-seo-proxy.rojobali.workers.dev/";
+var NET_MSG="⚠️ Code ভুল নয় — server-এ connection হচ্ছে না (network/extension/browser block হতে পারে)। Internet check করে আবার try করো; না হলে অন্য browser বা incognito window-তে খোলো, ad-blocker/extension বন্ধ করে দেখো।";
+function proxyFetch(code,payload){
+  var attempt=0;
+  function once(){
+    attempt++;
+    var ctrl=("AbortController" in window)?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort()},15000):null;
+    var opt={method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":code},
+      body:JSON.stringify(payload)};
+    if(ctrl)opt.signal=ctrl.signal;
+    return fetch(PROXY,opt).then(function(r){
+      if(timer)clearTimeout(timer);
+      return r.json().catch(function(){return{}}).then(function(d){
+        return{ok:r.ok,status:r.status,data:d}});
+    }).then(function(res){
+      if(res.status>=500&&attempt<3)
+        return new Promise(function(r){setTimeout(r,attempt*1200)}).then(once);
+      return res;
+    }).catch(function(err){
+      if(timer)clearTimeout(timer);
+      if(attempt<3)
+        return new Promise(function(r){setTimeout(r,attempt*1200)}).then(once);
+      throw err;
+    });
+  }
+  return once();
+}
 var state={best:"",forceBest:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false};
 function highVolumeTags(best,base){
   var t=(best+" "+base).toLowerCase(),out=[],tk=typeKey();
@@ -412,16 +439,8 @@ function competitorQueries(best,base){
   if(base&&base.indexOf("bangla")<0)add("bangla "+it.seed);
   return out.slice(0,5);
 }
-function fetchCompetitors(kw,lang,code,fallbacks,attempt){
-  return fetch(PROXY,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":code},
-    body:JSON.stringify({keyword:kw,lang:lang,order:"relevance",fallbacks:fallbacks||[]})})
-    .then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,data:d}})})
-    .then(function(res){
-      if(!res.ok&&res.status>=500&&!attempt)
-        return new Promise(function(r){setTimeout(r,1200)}).then(function(){
-          return fetchCompetitors(kw,lang,code,fallbacks,1)});
-      return res;
-    });
+function fetchCompetitors(kw,lang,code,fallbacks){
+  return proxyFetch(code,{keyword:kw,lang:lang,order:"relevance",fallbacks:fallbacks||[]});
 }
 var CTYPE={
  tutorial:{seed:["tutorial","course","for beginners","step by step"],tag:"tutorial",title:"Step by Step 2026",desc:"ধাপে ধাপে শেখানো হয়েছে"},
@@ -845,9 +864,8 @@ function volumeBucket(demand,monthlyViews){
 $("unlockBtn").addEventListener("click",function(){
   var code=$("code").value.trim(),st=$("status");
   if(!code){toast("আগে secret code লেখো");$("code").focus();return}
-  st.textContent="Code যাচাই হচ্ছে…";
-  fetch(PROXY,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":code},body:JSON.stringify({mode:"verify"})})
-  .then(function(r){return r.json().then(function(d){return{ok:r.ok,data:d}})})
+  st.textContent="Code যাচাই হচ্ছে… (connection সমস্যা হলে নিজে নিজে ৩ বার try হবে)";
+  proxyFetch(code,{mode:"verify"})
   .then(function(res){
     if(res.ok&&res.data.ok){
       try{sessionStorage.setItem("ytSeoCode",code)}catch(e){}
@@ -856,7 +874,11 @@ $("unlockBtn").addEventListener("click",function(){
       st.innerHTML="<span style=\"color:#0f6b4f;font-weight:700\">✓ Unlock হয়ে গেছে। এখন niche আর Channel/Video Type বেছে package বানাও।</span>";
       $("niche").focus();
     }else{st.innerHTML="<span style=\"color:#b42318;font-weight:700\">Secret code ঠিক নেই। আবার try করো।</span>";toast("Secret code ঠিক নেই")}
-  }).catch(function(){st.textContent="⚠️ যাচাই করা যায়নি, আবার try করো।"});
+  }).catch(function(){
+    st.innerHTML="<span style=\"color:#b42318;font-weight:700\">"+NET_MSG+"</span> "+
+      "<button class=\"btn btn-copy\" type=\"button\" onclick=\"document.getElementById('unlockBtn').click()\">আবার try করো</button>";
+    toast("Connection সমস্যা, code ভুল নয়");
+  });
 });
 $("nicheBtn").addEventListener("click",function(){
   var niche=$("niche").value.trim().toLowerCase(),out=$("nicheOut"),st=$("nicheStatus");
@@ -958,9 +980,7 @@ function tagVolume(v){
 function auditFetch(mode,input){
   var code=$("code").value.trim();
   if(!code){toast("আগে secret code লেখো");$("code").focus();return Promise.reject(new Error("code"))}
-  return fetch(PROXY,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":code},
-    body:JSON.stringify({mode:mode,input:input})})
-    .then(function(r){return r.json().then(function(d){return{ok:r.ok,data:d}})});
+  return proxyFetch(code,{mode:mode,input:input});
 }
 $("videoAuditBtn").addEventListener("click",function(){
   var url=$("videoUrl").value.trim(),out=$("videoAuditOut");
@@ -998,7 +1018,7 @@ $("videoAuditBtn").addEventListener("click",function(){
       +tripleHtml+tagHtml
       +(fixes.length?'<p class="status" style="margin:8px 0 0">🔧 ঠিক করো:<br>• '+fixes.map(esc).join("<br>• ")+"</p>"
                     :'<p class="status ok" style="margin:8px 0 0">✓ SEO-র সব মূল অংশ ঠিক আছে।</p>');
-  }).catch(function(){out.innerHTML='<p class="status fail">⚠️ Audit আনা যায়নি, আবার try করো।</p>'});
+  }).catch(function(){out.innerHTML='<p class="status fail">'+NET_MSG+'</p>'});
 });
 $("channelAuditBtn").addEventListener("click",function(){
   var input=$("channelInput").value.trim(),out=$("channelAuditOut");
@@ -1015,7 +1035,7 @@ $("channelAuditBtn").addEventListener("click",function(){
       +" · শেষ ভিডিওগুলোর median views: <b style=\"color:#0f6b4f\">"+bnNum(avg.toLocaleString("en-IN"))+"</b></span></div>"
       +(c.latest||[]).map(function(v){return '<div class="comp">'+esc(v.title)+'<br><span class="meta">'
         +bnNum(Number(v.views).toLocaleString("en-IN"))+" views · "+bnNum(v.likes)+" likes</span></div>"}).join("");
-  }).catch(function(){out.innerHTML='<p class="status fail">⚠️ Channel data আনা যায়নি, আবার try করো।</p>'});
+  }).catch(function(){out.innerHTML='<p class="status fail">'+NET_MSG+'</p>'});
 });
 $("copyAllBtn").addEventListener("click",function(){
   copyText(["BEST KEYWORD: "+state.best,"","TITLE: "+state.titles[state.selTitle],"","THUMBNAIL: "+state.thumb,"",
@@ -1027,6 +1047,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{var sc=sessionStorage.getItem("ytSeoCode")||"";if(sc)$("code").value=sc}catch(e){}
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 -->
 </body>
 </html>
