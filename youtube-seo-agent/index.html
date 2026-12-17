@@ -348,7 +348,8 @@ function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"
 function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},1800)}
 function setStatus(c,m){var s=$("status");s.className="status "+c;s.innerHTML=m}
 function bnNum(n){return String(n).replace(/[0-9]/g,function(d){return "০১২৩৪৫৬৭৮৯"[d]})}
-function titleCase(s){return s.replace(/\b\w/g,function(c){return c.toUpperCase()})}
+function titleCase(s){return s.replace(/\b\w/g,function(c){return c.toUpperCase()})
+  .replace(/\bSeo\b/g,"SEO").replace(/\bAi\b/g,"AI").replace(/\bBd\b/g,"BD")}
 function suggest(q){
   return new Promise(function(resolve){
     var cb="cb"+Math.random().toString(36).slice(2),done=false;
@@ -499,9 +500,29 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   else if(sellContent)state.titles=[B+" | Full Video 2026",B+" — পুরো ভিডিওটি দেখুন",B+" | Best Video Bangla"];
   else if(tk==="sell")state.titles=[B+" | Price in Bangladesh 2026",B+" — কেনার আগে Review দেখুন",B+" | Best Price & Offer"];
   else if(tk==="blog")state.titles=[B+" | Bangla Vlog",B+" — আজকের দিনটা যেমন গেল",B+" | Daily Life Vlog"];
-  else if(lang==="en")state.titles=[B+": Step by Step Guide 2026 ("+aud.en+")","How to Do "+B+" the Right Way — Full Tutorial",B+" Explained Simply | "+aud.en+" 2026"];
-  else if(lang==="mix")state.titles=[B+" | সহজে শিখুন Step by Step 2026","কিভাবে "+B+" করবেন? "+aud.bn+" Full Guide",B+" Tutorial Bangla | ভুলগুলো এড়িয়ে চলুন"];
+  else if(teach){
+    var core0=best.replace(/\s+tutorial$/,""),lastW=core0.split(/\s+/).pop();
+    var beg=/beginner/.test(best)?"":" for Beginners";
+    var tipsP=(lastW&&lastW.length>2?lastW+" tips":"tips");
+    state.titles=[B+beg+" | Step by Step "+titleCase(tipsP)+" 2026",
+      "How to Do "+B+" — Step by Step Guide for Beginners",
+      B+" Explained Simply | "+titleCase(tipsP)+" 2026"];
+  }
   else state.titles=[B+" | "+ctype().title,"কিভাবে "+B+" করবেন? "+aud.bn+" সম্পূর্ণ গাইড",B+" — যে ভুলগুলো সবাই করে, আপনি করবেন না"];
+  /* Day-7 vidIQ lesson: title must carry 2-3 secondary phrases so more tag
+     phrases can triple (title+description+tags), not only the best keyword. */
+  state.titlePhrases=(function(){
+    var bank=["for beginners","step by step","seo tips","bangla tutorial","full course",
+      "price in bangladesh","best price","easy recipe","at home","new bangla natok",
+      "bangla natok","new bangla song","bangla song","full movie","bangla movie",
+      "episode 1","web series","bangla news","funny video","bangla comedy","bangla vlog",
+      "bangla recipe","product review","step by step 2026","new video","full video"];
+    var t0=" "+normKw(state.titles[0])+" ",out=[];
+    bank.forEach(function(ph){if(t0.indexOf(" "+ph+" ")>-1)out.push(ph)});
+    var coreP=best.replace(/\s+(tutorial|2026)$/,"");
+    if(coreP!==best&&coreP.split(" ").length>=2&&out.indexOf(coreP)<0)out.push(coreP);
+    return out;
+  })();
   state.selTitle=0;
   state.thumb=best.split(/\s+/).slice(0,3).join(" ").toUpperCase();
   var L=[];
@@ -577,6 +598,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   (backendTags||[]).forEach(function(t){t=String(t).toLowerCase();
     if(state.highVolume.indexOf(t)<0&&!/rojob/.test(t)&&(marketingOk||!marketingTag.test(t)))state.highVolume.push(t)});
   add(0,best);add(0,base);add(0,coreKw);
+  (state.titlePhrases||[]).forEach(function(t){add(0,t)});
   (compTags||[]).forEach(function(t){add(1,t)});
   (realTags||[]).forEach(function(t){add(2,t)});
   ((extraPhrases&&extraPhrases.google)||[]).forEach(function(t){add(2,t)});
@@ -651,6 +673,38 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
         }
       }
       if(!swapped)break;
+    }
+  })();
+  /* Order: best keyword, title phrases (tripled candidates), high-volume
+     short tags, then the rest — Day-7 tag-volume/tripled lesson. */
+  (function(){
+    var tp=(state.titlePhrases||[]).filter(function(t){return state.tags.indexOf(t)>-1});
+    var hv=state.tags.filter(function(t){return t!==best&&tp.indexOf(t)<0&&state.highVolume.indexOf(t)>-1})
+      .sort(function(a,b){return a.length-b.length});
+    var rest=state.tags.filter(function(t){return t!==best&&tp.indexOf(t)<0&&hv.indexOf(t)<0});
+    state.tags=[best].concat(tp).concat(hv).concat(rest).slice(0,30);
+  })();
+  /* Weave title phrases + top tag phrases verbatim into description so they
+     triple; only phrases not already present, natural list sentence. */
+  (function(){
+    var descLow=state.desc.toLowerCase();
+    var weave=[];
+    (state.titlePhrases||[]).concat(exactPhrases).concat(state.tags.slice(0,12)).forEach(function(ph){
+      ph=String(ph||"").toLowerCase().trim();
+      if(ph&&ph!==best&&descLow.indexOf(ph)<0&&weave.indexOf(ph)<0)weave.push(ph);
+    });
+    weave=weave.slice(0,8);
+    if(weave.length){
+      var line=teach
+        ?(lang==="en"?"Also covered: "+weave.join(", ")+"."
+                     :"আরো যা পাবেন: "+weave.join(", ")+"।")
+        :"আরো দেখুন: "+weave.join(", ")+"।";
+      var parts=state.desc.split("\n");
+      var hi=parts.length-1;
+      while(hi>0&&!/^#/.test(parts[hi].trim()))hi--;
+      if(/^#/.test(parts[hi].trim()))parts.splice(hi,0,line,"");
+      else parts.push("",line);
+      state.desc=parts.join("\n");
     }
   })();
   state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
@@ -743,15 +797,15 @@ function render(pool,comp){
       +"</b> <span class=\"meta\">(আসল views ও publish তারিখ থেকে হিসাব। YouTube আসল search volume প্রকাশ করে না, তাই মাসিক search volume-এর বানানো সংখ্যা দেওয়া হয় না।)</span>"
     :"";
   var tagCount=state.tags.length, tagChars=state.tags.join(", ").length;
-  var tripled=(state.titles[0].toLowerCase().indexOf(state.best)>-1?1:0)
-    +(state.desc.toLowerCase().indexOf(state.best)>-1?1:0)
-    +(state.tags.indexOf(state.best)>-1?1:0);
+  var tripleInfo=tripleCheck({title:state.titles[0],description:state.desc,tags:state.tags});
+  var tripledCount=tripleInfo.tripled.length;
   $("vidiqMsg").innerHTML="";
   function srow(label,val){return '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1f4d3f"><span>'+label+'</span><b style="color:'+(val>=5?"#4ade80":"#facc15")+'">'+bnNum(val)+'/৫</b></div>'}
   var tc=tagCount>=25?5:tagCount>=20?4:tagCount>=15?3:2;
   var hvCount=state.tags.filter(function(t){return state.highVolume.indexOf(t)>-1}).length;
-  var tv=(hvCount>=8&&tagChars>=450)?5:(hvCount>=6&&tagChars>=400)?4:(hvCount>=4&&tagChars>=350)?3:2;
-  var tk=tripled>=3?5:tripled*2;
+  var hvShare=tagCount?hvCount/tagCount:0;
+  var tv=(hvShare>=0.3&&tagChars>=470)?5:(hvShare>=0.22&&tagChars>=430)?4:(hvShare>=0.14&&tagChars>=380)?3:2;
+  var tk=Math.min(5,tripledCount);
   var kwTitle=normKw(state.titles[0]).indexOf(normKw(state.best))===0?5:(normKw(state.titles[0]).indexOf(normKw(state.best))>-1?3:0);
   var kwDesc=normKw(state.desc.split("\n")[0]).indexOf(normKw(state.best))>-1?5:(normKw(state.desc).indexOf(normKw(state.best))>-1?3:0);
   var actTotal=tc+tv+kwTitle+kwDesc+tk;
@@ -762,7 +816,9 @@ function render(pool,comp){
     +srow("Tag volume ("+bnNum(hvCount)+"টি high-volume short tag · "+bnNum(tagChars)+"/৫০০ অক্ষর)",tv)
     +srow("Keywords in title (আসল check)",kwTitle)
     +srow("Keywords in description (আসল check)",kwDesc)
-    +srow("Tripled keywords (title+description+tags)",tk)
+    +srow("Tripled keywords ("+bnNum(tripledCount)+"টি phrase title+description+tags-এ)",tk)
+    +(tripledCount?'<p class="meta" style="margin:4px 0 0">✓ Tripled phrase: <b style="color:#0f6b4f">'+tripleInfo.tripled.slice(0,7).map(function(r){return esc(r.tag)}).join(", ")+'</b></p>':"")
+    +(tripledCount<3?'<p class="meta" style="margin:4px 0 0">⚠️ Tripled phrase ৩টার কম — title-এ secondary phrase (for beginners / step by step / tips) যোগ করো আর description-এ tag phrase-গুলো হুবহু বসাও। Subscriber কম হলে SEO-ই ভরসা, এই অংশটা সবচেয়ে জরুরি।</p>':"")
     +'<p class="meta" style="margin:8px 0 0">⏳ Studio checklist-এর বাকি ২৫ পয়েন্ট এখনো হয়নি: custom thumbnail, published captions, chapters, card, end screen, playlist, pinned comment। ওগুলো করলেই মোট Actionable ৫০-এর দিকে যাবে — package বানালেই ৫০/৫০ নয়। Backend data: '+esc(state.dataVersion||"local fallback")+'।</p>'
     +'<h3 style="margin:14px 0 4px">📈 Performance</h3>'
     +'<p class="meta" style="margin:8px 0 0">Performance-এর আসল data এখনো নেই — publish-এর পর views, watch time আর ranked tag থেকে বোঝা যাবে। বানানো পয়েন্ট দেওয়া হয় না।'
@@ -1152,7 +1208,11 @@ $("videoAuditBtn").addEventListener("click",function(){
     if(v.likes>0||v.comments>0)score+=10;else fixes.push("Likes/comments এখনো কম — pinned comment দিয়ে engagement বাড়াও (এটা metadata নয়, performance)");
     var tc=tripleCheck(v),tv=tagVolume(v),tripleHtml="";
     if(tc.tripled.length){
-      tripleHtml='<p class="status ok" style="margin:8px 0 0">✓ Tripled keyword পাওয়া গেছে (title + description + tags): <b>'+tc.tripled.slice(0,3).map(function(r){return esc(r.tag)}).join(", ")+'</b></p>';
+      tripleHtml='<p class="status ok" style="margin:8px 0 0">✓ Tripled keyword <b>'+bnNum(tc.tripled.length)+'টি</b> phrase (title + description + tags): <b>'+tc.tripled.slice(0,7).map(function(r){return esc(r.tag)}).join(", ")+'</b></p>';
+      if(tc.tripled.length<3){
+        tripleHtml+='<p class="status" style="margin:8px 0 0">⚠️ Tripled ৩টার কম। Fix: title-এ secondary phrase যোগ করো (for beginners / step by step / tips / বছর), সেই phrase-গুলো tag-এ রাখো, আর description-এ tag phrase-গুলো হুবহু বুনে দাও — প্রতিটা tripled phrase-এ vidIQ Actionable বাড়ে (Day-7 lesson: 33.4→36.2)।</p>';
+        fixes.push("Tripled phrase বাড়াও: title-এ secondary phrase + description-এ tag phrase হুবহু (এখন মাত্র "+tc.tripled.length+"টি)");
+      }
     }else if(tc.best){
       var missing=[];if(!tc.best.inTitle)missing.push("title");if(!tc.best.inDesc)missing.push("description");
       tripleHtml='<p class="status" style="margin:8px 0 0">⚠️ Tripled keyword নেই। সবচেয়ে কাছের phrase: <b>'+esc(tc.best.tag)+'</b> — tags-এ আছে, কিন্তু '+missing.join(" ও ")+'-এ হুবহু নেই। Fix: এই phrase-টা '+missing.join(" ও ")+'-এ হুবহু একইভাবে বসাও (বড়/ছোট হাতের অক্ষর বা hyphen সমস্যা নয়)।</p>';
@@ -1251,6 +1311,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 -->
 </body>
 </html>
