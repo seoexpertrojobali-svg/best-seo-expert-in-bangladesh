@@ -224,12 +224,16 @@ footer{color:#71857b}footer a{color:#0f6b4f}
     <span class="src">Source: YouTube autocomplete phrase</span><div class="head"><h2>💡 পরের ভিডিওর Keyword</h2></div>
     <div class="chips" id="ideaChips"></div>
     <p class="meta" style="margin:8px 0 0">একই বিষয়ে সিরিজ বানালে channel-এর authority বাড়ে। যেকোনোটায় click করলে সেটা দিয়ে নতুন package হবে।</p>
+    <div id="googleSection" style="display:none">
     <div class="head" style="margin-top:14px"><h2 style="font-size:15px">🔎 Google Search-এ মানুষ যা খোঁজে</h2></div>
     <span class="src">Source: Google Search autocomplete (আসল search phrase, YouTube থেকে আলাদা)</span>
-    <div class="chips" id="googleChips"><span class="meta">আনছি…</span></div>
+    <div class="chips" id="googleChips"></div>
+    </div>
+    <div id="wikiSection" style="display:none">
     <div class="head" style="margin-top:14px"><h2 style="font-size:15px">📚 Wikipedia topic</h2></div>
     <span class="src">Source: Wikipedia API (free, আসল topic/entity)</span>
-    <div class="chips" id="wikiChips"><span class="meta">আনছি…</span></div>
+    <div class="chips" id="wikiChips"></div>
+    </div>
   </section>
 
   <section class="card hidden" id="checkCard">
@@ -527,6 +531,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     t=String(t||"").trim().toLowerCase().replace(/\s+/g," ");
     if(!t||t.length>60||seen[t]||brandTags[t]||/rojob/.test(t)||/[\u0980-\u09FF]/.test(t))return;
     if(!marketingOk&&marketingTag.test(t))return;
+    if(!teach&&tier>=3&&/\b(tips|guide|how to|online learning|tutorial|course|step by step|for beginners)\b/.test(t))return;
     var ita=INTENT[tk]||INTENT.tutorial;
     if(tier>0&&ita.avoid.test(t)&&!ita.want.test(t))return;
     if(hasRepeatedWord(t))return;
@@ -578,6 +583,34 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }
   allTags.forEach(function(t){if(t.length<=26||t===best)tryAddTag(t)});
   allTags.forEach(function(t){tryAddTag(t)});
+  /* Fill toward 480-500 chars: swap shortest supplement tags for longer
+     unused real/type phrases (cap 30 and 498 chars kept). */
+  (function(){
+    var guard=0;
+    while(state.tags.join(", ").length<470&&guard++<40){
+      var unused=allTags.filter(function(t){return state.tags.indexOf(t)<0})
+        .sort(function(a,b){return b.length-a.length});
+      if(!unused.length)break;
+      var cur=state.tags.join(", ").length,swapped=false;
+      for(var ui=0;ui<unused.length&&!swapped;ui++){
+        var cand=unused[ui];
+        if(cur+2+cand.length<=498&&state.tags.length<30){state.tags.push(cand);swapped=true;break}
+        var victim=-1;
+        for(var i=state.tags.length-1;i>=0;i--){
+          var t=state.tags[i];
+          if(t===best||state.highVolume.indexOf(t)>-1)continue;
+          if(tiers[3].indexOf(t)<0&&tiers[4].indexOf(t)<0)continue;
+          if(victim<0||t.length<state.tags[victim].length)victim=i;
+        }
+        if(victim<0)break;
+        var next=cur-state.tags[victim].length+cand.length;
+        if(cand.length>state.tags[victim].length+4&&next<=498){
+          state.tags[victim]=cand;swapped=true;
+        }
+      }
+      if(!swapped)break;
+    }
+  })();
   state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
     autocomplete:state.tags.filter(function(t){return tiers[2].indexOf(t)>-1}).length,
     supplement:state.tags.filter(function(t){return tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1}).length};
@@ -682,7 +715,7 @@ function render(pool,comp){
     +srow("Keywords in title (আসল check)",kwTitle)
     +srow("Keywords in description (আসল check)",kwDesc)
     +srow("Tripled keywords (title+description+tags)",tk)
-    +'<p class="meta" style="margin:8px 0 0">⏳ Studio checklist-এর বাকি ২৫ পয়েন্ট এখনো হয়নি: custom thumbnail, published captions, chapters, card, end screen, playlist, pinned comment। ওগুলো করলেই মোট Actionable ৫০-এর দিকে যাবে — package বানালেই ৫০/৫০ নয়। Backend data: "+esc(state.dataVersion||"local fallback")+"।</p>'
+    +'<p class="meta" style="margin:8px 0 0">⏳ Studio checklist-এর বাকি ২৫ পয়েন্ট এখনো হয়নি: custom thumbnail, published captions, chapters, card, end screen, playlist, pinned comment। ওগুলো করলেই মোট Actionable ৫০-এর দিকে যাবে — package বানালেই ৫০/৫০ নয়। Backend data: '+esc(state.dataVersion||"local fallback")+'।</p>'
     +'<h3 style="margin:14px 0 4px">📈 Performance</h3>'
     +'<p class="meta" style="margin:8px 0 0">Performance-এর আসল data এখনো নেই — publish-এর পর views, watch time আর ranked tag থেকে বোঝা যাবে। বানানো পয়েন্ট দেওয়া হয় না।'
     +(rankable.length?'<br>Rank করার মতো long-tail tags (আসল tag থেকে): <b style="color:#0f6b4f">'+rankable.map(esc).join(", ")+'</b>':'')
@@ -761,6 +794,16 @@ function wikiTopics(q){
     .then(function(r){return r.json()}).then(function(d){
       var out=((d&&d[1])||[]).slice(0,6);freeCache["w:"+q]=out;return out}).catch(function(){return[]});
 }
+function wikiRelevant(list,ref){
+  var stop={bangla:1,video:1,videos:1,new:1,full:1,the:1,and:1,for:1,2026:1};
+  var toks=String(ref||"").toLowerCase().split(/[^a-z0-9]+/)
+    .filter(function(w){return w.length>3&&!stop[w]});
+  if(!toks.length)return [];
+  return (list||[]).filter(function(t){
+    var words=String(t).toLowerCase().split(/[^a-z0-9]+/);
+    return toks.some(function(w){return words.indexOf(w)>-1});
+  });
+}
 function loadFreeSources(){
   var core=state.best.replace(/\s+(tutorial|2026|full course)$/,"");
   var gQueries=[core,state.best,core+" bangla"];
@@ -771,16 +814,17 @@ function loadFreeSources(){
     list=list.slice(0,10);
     $("googleChips").innerHTML=list.length?list.map(function(k){
       return '<span class="chip" data-kw="'+esc(k.toLowerCase())+'">'+esc(k)+"</span>"}).join(""):"";
-    $("googleChips").style.display=list.length?"":"none";
+    $("googleSection").style.display=list.length?"":"none";
     Array.prototype.forEach.call($("googleChips").querySelectorAll(".chip"),function(ch){
       ch.addEventListener("click",function(){$("keyword").value=ch.getAttribute("data-kw");state.forceBest=$("keyword").value;run()})});
   });
   var wQueries=[core,core.split(" ").slice(0,2).join(" "),core.split(" ")[0]];
   (function tryWiki(i){
-    if(i>=wQueries.length){$("wikiChips").innerHTML="";$("wikiChips").style.display="none";return}
-    wikiTopics(wQueries[i]).then(function(list){
+    if(i>=wQueries.length){$("wikiChips").innerHTML="";$("wikiSection").style.display="none";return}
+    wikiTopics(wQueries[i]).then(function(raw){
+      var list=wikiRelevant(raw,core+" "+state.best);
       if(!list.length){tryWiki(i+1);return}
-      $("wikiChips").style.display="";
+      $("wikiSection").style.display="";
       $("wikiChips").innerHTML=list.map(function(k){
         return '<span class="chip">'+esc(k)+"</span>"}).join("");
     });
@@ -820,6 +864,7 @@ function run(){
         setStatus("fail","⚠️ Secret code ঠিক নেই — code ঠিক করে আবার চালাও।");
         finish();return;
       }
+      free[1]=wikiRelevant(free[1],core+" "+state.best+" "+base);
       var comp=res.ok?res.data:{videos:[],topTags:[],highVolumeTags:[]};
       state.dataVersion=comp.dataVersion||"";
       buildPackage(state.best,base,pool.slice(0,14),
@@ -1048,6 +1093,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 -->
 </body>
 </html>
