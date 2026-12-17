@@ -902,22 +902,60 @@ function render(pool,comp){
       } else $("vidiqCard").classList.add("hidden");
       return;
     }
-    function rows(d,depth){
-      if(depth>2||d==null)return "";
-      if(Array.isArray(d))return d.slice(0,10).map(function(x){return rows(x,depth+1)}).join("");
-      if(typeof d==="object"){
-        var keys=Object.keys(d).filter(function(k){return d[k]!=null&&typeof d[k]!=="object"});
-        var head=keys.length?'<div class="comp">'+keys.slice(0,8).map(function(k){
-          return "<b>"+esc(k)+":</b> "+esc(String(d[k]).slice(0,120))}).join(" · ")+"</div>":"";
-        var sub=Object.keys(d).filter(function(k){return d[k]&&typeof d[k]==="object"})
-          .slice(0,3).map(function(k){return rows(d[k],depth+1)}).join("");
-        return head+sub;
-      }
-      return '<div class="comp">'+esc(String(d).slice(0,300))+"</div>";
+    function parseMd(t){
+      var sections=[],cur=null;
+      String(t||"").split("\n").forEach(function(raw){
+        var line=raw.trim(),hm=line.match(/^#{1,4}\s+(.+)$/);
+        if(hm){cur={title:hm[1].trim(),headers:[],rows:[]};sections.push(cur);return}
+        if(line.charAt(0)!=="|")return;
+        var cells=line.replace(/^\|/,"").replace(/\|$/,"").split("|").map(function(c){return c.trim()});
+        if(cells.every(function(c){return /^:?-{2,}:?$/.test(c)}))return;
+        if(!cur){cur={title:"",headers:[],rows:[]};sections.push(cur)}
+        if(!cur.headers.length)cur.headers=cells;
+        else if(cells.some(Boolean))cur.rows.push(cells);
+      });
+      return sections.filter(function(x){return x.headers.length||x.rows.length});
     }
+    function bnHead(x){
+      var k=String(x||"").toLowerCase();
+      if(k.indexOf("keyword")>=0)return "Keyword";
+      if(k.indexOf("volume")>=0)return "Search Volume";
+      if(k.indexOf("competition")>=0)return "Competition";
+      if(k.indexOf("overall")>=0)return "Overall Score";
+      if(k.indexOf("est")>=0)return "Est. Views";
+      return x;
+    }
+    function tableHtml(tables){
+      return tables.map(function(sec){
+        var title=sec.title?'<h3 style="margin:12px 0 6px;font-size:15px">'+esc(sec.title)+'</h3>':"";
+        if(!sec.rows.length)return title;
+        var head=sec.headers.map(function(x){return "<th style=\"text-align:left;padding:6px 8px;border-bottom:2px solid #d7e5dd;white-space:nowrap\">"+esc(bnHead(x))+"</th>"}).join("");
+        var body=sec.rows.map(function(r){
+          return "<tr>"+r.map(function(c,i){return "<td style=\"padding:6px 8px;border-bottom:1px solid #e6efe9;"+(i===0?"font-weight:600":"")+"\">"+esc(c)+"</td>"}).join("")+"</tr>";
+        }).join("");
+        return title+'<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:14px"><thead><tr>'+head+"</tr></thead><tbody>"+body+"</tbody></table></div>";
+      }).join("");
+    }
+    function rows(d,depth){
+      if(depth>3||d==null)return "";
+      if(Array.isArray(d))return d.map(function(x){return rows(x,depth+1)}).join("");
+      if(typeof d==="object"){
+        return Object.keys(d).map(function(k){
+          var v=d[k]; if(v==null||k==="rawText"||k==="text"||k==="tables")return "";
+          if(typeof v==="object")return rows(v,depth+1);
+          return '<div class="comp"><b>'+esc(k)+":</b> "+esc(String(v))+"</div>";
+        }).join("");
+      }
+      return '<div class="comp">'+esc(String(d))+"</div>";
+    }
+    var d=vq.data||{};
+    var raw=d.rawText||d.text||"";
+    var tables=(d.tables&&d.tables.length)?d.tables:(raw?parseMd(raw):[]);
+    var main=tables.length?tableHtml(tables):rows(d.structured||d,0);
+    var rawHtml=raw?'<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px;color:#0f6b4f">vidIQ-এর পুরো raw data দেখো</summary><pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;background:#f4f8f5;padding:10px;border-radius:8px;overflow-x:auto">'+esc(raw)+"</pre></details>":"";
     $("vidiqCard").classList.remove("hidden");
     $("vidiqOut").innerHTML='<p class="status" style="margin:0">Keyword: <b>'+esc(vq.keyword||state.best)
-      +'</b> · '+esc(vq.source||"vidIQ")+'</p>'+rows(vq.data,0)
+      +'</b> · '+esc(vq.source||"vidIQ")+'</p>'+main+rawHtml
       +'<p class="meta" style="margin:8px 0 0">এটা vidIQ-এর নিজের data — আমাদের estimate-এর সঙ্গে মিলিয়ে সিদ্ধান্ত নাও।</p>';
   })();
 
@@ -1350,6 +1388,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 -->
 </body>
 </html>
