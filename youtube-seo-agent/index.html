@@ -320,6 +320,42 @@ function suggest(q){
   });
 }
 function typeKey(){var el=$("ctype");return (el&&el.value)||"tutorial"}
+function seedQueries(base){
+  var it=INTENT[typeKey()]||INTENT.tutorial,tk=typeKey(),out=[],seen={};
+  function add(q){q=String(q||"").toLowerCase().replace(/\s+/g," ").trim();
+    if(q&&!seen[q]&&!hasRepeatedWord(q)){seen[q]=1;out.push(q)}}
+  add(base);
+  if(base.indexOf(it.seed)<0)add(base+" "+it.seed);
+  add(it.seed+" "+base);
+  add(base+" 2026");
+  if(tk==="tutorial"||tk==="tips"){add("how to "+base);add(base+" bangla");add(base+" full course")}
+  else if(tk==="sell"){add(base+" price in bangladesh");add("best "+base);add(base+" review")}
+  else if(tk==="news"){add(base+" news today");add(base+" update");add("bangla "+base+" news")}
+  else if(base.indexOf("bangla")<0){add("bangla "+it.seed);add(base+" bangla")}
+  else add(base+" new");
+  return out.slice(0,8);
+}
+function collectPhrases(base){
+  var seeds=seedQueries(base),sources=["YouTube autocomplete"];
+  return Promise.all(seeds.map(suggest)).then(function(lists){
+    var pool=[];lists.forEach(function(l){pool=pool.concat(l)});
+    var uniq={};pool=pool.filter(function(x){x=String(x).toLowerCase().trim();
+      if(!x||uniq[x]||hasRepeatedWord(x))return false;uniq[x]=1;return true});
+    if(pool.length>=10)return{phrases:pool,sources:sources,seeds:seeds};
+    var extra=seeds.slice(0,2).reduce(function(a,q){
+      return a.concat(["a","b","n","s","t"].map(function(c){return q+" "+c}))},[]);
+    return Promise.all(extra.map(suggest)).then(function(l2){
+      l2.forEach(function(l){l.forEach(function(x){x=String(x).toLowerCase().trim();
+        if(x&&!uniq[x]&&!hasRepeatedWord(x)){uniq[x]=1;pool.push(x)}})});
+      if(pool.length>=6)return{phrases:pool,sources:sources.concat(["YouTube autocomplete (letter expansion)"]),seeds:seeds};
+      return Promise.all(seeds.slice(0,3).map(googleSuggest)).then(function(gl){
+        gl.forEach(function(l){l.forEach(function(x){x=String(x).toLowerCase().trim();
+          if(x&&!uniq[x]&&!hasRepeatedWord(x)){uniq[x]=1;pool.push(x)}})});
+        return{phrases:pool,sources:sources.concat(["Google Search autocomplete"]),seeds:seeds};
+      });
+    });
+  });
+}
 var INTENT={
  tutorial:{want:/\b(tutorial|course|how to|guide|step by step|for beginners|full course|class)\b/,avoid:/\b(gaan|song|natok|drama|movie|cartoon|news)\b/,seed:"tutorial"},
  sell:{want:/\b(price|buy|review|best|offer|shop|dam)\b/,avoid:/\b(gaan|song|natok|drama|movie|cartoon|news|tutorial)\b/,seed:"price in bangladesh"},
@@ -363,10 +399,29 @@ function pickBest(base,sugg){
   pool.sort(function(a,b){return scoreKeyword(b,base)-scoreKeyword(a,base)});
   return pool;
 }
-function fetchCompetitors(kw,lang,code){
+function competitorQueries(best,base){
+  var out=[],seen={};
+  function add(q){q=String(q||"").toLowerCase().replace(/\s+/g," ").trim();
+    if(q&&!seen[q]&&!hasRepeatedWord(q)){seen[q]=1;out.push(q)}}
+  add(best);
+  add(best.replace(/\b2026\b/g,"").replace(/\s+/g," "));
+  add(best.replace(/\s+(tutorial|full course|step by step|for beginners)$/,""));
+  var it=INTENT[typeKey()]||INTENT.tutorial;
+  if(base&&base!==best)add(base+" "+it.seed);
+  add(base);
+  if(base&&base.indexOf("bangla")<0)add("bangla "+it.seed);
+  return out.slice(0,5);
+}
+function fetchCompetitors(kw,lang,code,fallbacks,attempt){
   return fetch(PROXY,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":code},
-    body:JSON.stringify({keyword:kw,lang:lang,order:"relevance"})})
-    .then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,data:d}})});
+    body:JSON.stringify({keyword:kw,lang:lang,order:"relevance",fallbacks:fallbacks||[]})})
+    .then(function(r){return r.json().then(function(d){return{ok:r.ok,status:r.status,data:d}})})
+    .then(function(res){
+      if(!res.ok&&res.status>=500&&!attempt)
+        return new Promise(function(r){setTimeout(r,1200)}).then(function(){
+          return fetchCompetitors(kw,lang,code,fallbacks,1)});
+      return res;
+    });
 }
 var CTYPE={
  tutorial:{seed:["tutorial","course","for beginners","step by step"],tag:"tutorial",title:"Step by Step 2026",desc:"ধাপে ধাপে শেখানো হয়েছে"},
@@ -381,7 +436,7 @@ var CTYPE={
  news:{seed:["news","today news","bangla news","breaking news"],tag:"bangla news",title:"আজকের খবর | Bangla News",desc:"আজকের সর্বশেষ খবর জানুন"}
 };
 function ctype(){return CTYPE[($("ctype")||{}).value]||CTYPE.tutorial}
-function buildPackage(best,base,realTags,compTags,backendTags){
+function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   var lang=$("lang").value,type=$("vtype").value,goal=$("goal").value;
   var aud=AUD[$("audience").value]||AUD.beginner;
   var B=titleCase(best),tk=typeKey();
@@ -465,6 +520,8 @@ function buildPackage(best,base,realTags,compTags,backendTags){
   add(0,best);add(0,base);add(0,coreKw);
   (compTags||[]).forEach(function(t){add(1,t)});
   (realTags||[]).forEach(function(t){add(2,t)});
+  ((extraPhrases&&extraPhrases.google)||[]).forEach(function(t){add(2,t)});
+  ((extraPhrases&&extraPhrases.wiki)||[]).forEach(function(t){add(3,String(t).toLowerCase())});
   exactPhrases.forEach(function(t){add(2,t)});
   if(teach)[coreKw+" tips",coreKw+" guide",coreKw+" 2026",coreKw+" for beginners",
    coreKw+" step by step",coreKw+" course"].forEach(function(t){add(2,t)});
@@ -482,15 +539,18 @@ function buildPackage(best,base,realTags,compTags,backendTags){
   tiers[4].sort(function(a,b){return a.length-b.length});
   var fillers={natok:["bangla natok","new natok 2026","eid natok","romantic bangla natok","comedy natok bangla","family natok","bangla drama natok","natok full episode","bangla serial natok","new bangla drama","bangla natok full","natok bangla new","bangla telefilm natok","popular bangla natok"],
    music:["bangla gaan","new bangla song 2026","bangla song mp3","old bangla gaan","nonstop bangla song","bangla music video","hit bangla song","romantic bangla song","sad bangla song","bangla folk song","modern bangla song","bangla audio song","bangla video song","superhit bangla song","bangla gaan video","new gaan 2026"],
-   movie:["bangla full movie","new bangla cinema","bangla movie 2026","full movie bangla dubbing"],
-   series:["bangla web series","new episode bangla","web series episode 1","bangla series 2026"],
-   news:["bangla news today","breaking news bangla","bangladesh news","latest bangla news","news update bangla"],
-   funny:["bangla funny video","hasir video bangla","comedy video bangla","funny moments bangla"],
-   blog:["bangla vlog","daily vlog bangla","lifestyle vlog","bangla daily life"],
+   movie:["bangla full movie","new bangla cinema","bangla movie 2026","full movie bangla dubbing","bangla action movie","bangla romantic movie","superhit bangla movie","bangla movie full hd","new movie bangla","bangla film","dhallywood movie","bangla cinema full","popular bangla movie","bangla movie song","eid bangla movie","bangla blockbuster movie"],
+   series:["bangla web series","new episode bangla","web series episode 1","bangla series 2026","bangla drama series","new web series","series episode bangla","bangla ott series","romantic web series bangla","thriller web series bangla","bangla series full episode","season 1 bangla series","popular web series","bangla natok series","new series 2026","web series full"],
+   news:["bangla news today","breaking news bangla","bangladesh news","latest bangla news","news update bangla","ajker khabar","bangla khabar","dhaka news","bangladesh breaking news","live bangla news","news bangla live","today breaking news","bangla songbad","desher khabar","bangladesh latest news","viral news bangla"],
+   funny:["bangla funny video","hasir video bangla","comedy video bangla","funny moments bangla","bangla comedy natok","funny prank bangla","hasir natok","bangla jokes video","comedy moments","funny bangla cartoon","haste haste sesh","bangla funny moments","viral funny video","comedy bangla new","funny video 2026","bangla hasir golpo"],
+   blog:["bangla vlog","daily vlog bangla","lifestyle vlog","bangla daily life","bangladeshi vlogger","village vlog bangla","dhaka vlog","family vlog bangla","travel vlog bangla","food vlog bangla","my daily routine","bangla lifestyle vlog","new vlog bangla","vlog video bangla","bangla youtuber vlog","daily life bangladesh"],
    sell:["price in bangladesh","buy online bangladesh","best price bd","product review bangla","online shopping bd","smartphone price","mobile price bd","phone price","android phone","new mobile phone","mobile offer bd","gadget review","tech review bangla","best smartphone","mobile phone bd","phone review bangla"],
    tips:[coreKw+" tips bangla",coreKw+" tricks","best "+coreKw+" tips"],
    tutorial:[coreKw+" bangla tutorial",coreKw+" full course","learn "+coreKw,coreKw+" class bangla"]};
   (fillers[tk]||[]).forEach(function(t){add(3,t)});
+  [best+" video",coreKw+" video",best+" bangla",coreKw+" bangla video","new "+coreKw,
+   coreKw+" 2026",best+" full video",coreKw+" new video",best+" latest",coreKw+" viral",
+   best+" popular",coreKw+" bangladesh"].forEach(function(t){add(3,t)});
   var allTags=tiers.reduce(function(a,b){return a.concat(b)},[]);
   function tryAddTag(t){
     var next=state.tags.join(", ").length+(state.tags.length?2:0)+t.length;
@@ -559,7 +619,8 @@ function render(pool,comp){
     +(medSubs?Math.min(12,Math.log10(medSubs+10)*2.4):0)))):0;
   var opp=vids.length?Math.max(5,Math.min(98,Math.round(demand*0.6+(100-competition)*0.4))):0;
   $("oppCard").classList.remove("hidden");
-  $("oppScore").textContent=vids.length?bnNum(opp)+"/১০০":"data নেই";
+  var autoOpp=vids.length?opp:Math.max(20,Math.min(90,Math.round(demand*0.7+15)));
+  $("oppScore").textContent=bnNum(autoOpp)+"/১০০";
   $("demandBar").style.width=demand+"%";
   $("compBar").style.width=competition+"%";
   var nicheOpp=(state.nicheOpp&&state.nicheOpp[state.best]!=null)?state.nicheOpp[state.best]:null;
@@ -575,7 +636,7 @@ function render(pool,comp){
       :opp>=45?"🟡 <b>মাঝারি সুযোগ (estimate)।</b> Title/thumbnail শক্ত হলে rank সম্ভব, long-tail version-ও দেখো।"
       :"🔴 <b>কঠিন keyword (estimate)।</b> বড় channel-এর দখল বেশি — নিচের বিকল্প keyword থেকে ছোটটা বেছে নাও।")
       +basis+oppCompare
-    :"⚠️ Competitor data পাওয়া যায়নি, তাই opportunity score বানানো হয়নি। Secret code/internet ঠিক করে আবার চালাও।";
+    :"🟡 <b>Competitor API data এইবার আসেনি</b> (quota/network হতে পারে), তাই score শুধু আসল autocomplete phrase-এর সংখ্যা থেকে estimate — competitor এলে আরো নির্ভরযোগ্য হবে। Package বাকি আসল source দিয়েই তৈরি। <button class=\"btn btn-copy\" type=\"button\" onclick=\"document.getElementById('goBtn').click()\">আবার try করো</button>";
   $("monthlyMsg").innerHTML=vids.length
     ?"📅 Competitor median views/মাস: <b style=\"color:#0f6b4f\">"+bnNum(Math.round(medVel).toLocaleString("en-IN"))
       +"</b> <span class=\"meta\">(আসল views ও publish তারিখ থেকে হিসাব। YouTube আসল search volume প্রকাশ করে না, তাই মাসিক search volume-এর বানানো সংখ্যা দেওয়া হয় না।)</span>"
@@ -630,11 +691,14 @@ function render(pool,comp){
   $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · আসল competitor tag "+bnNum(ts.competitor)+"টি · autocomplete phrase "+bnNum(ts.autocomplete)+"টি · supplement (সাধারণ) tag "+bnNum(ts.supplement)+"টি · Bangla-script/brand tag বাদ";
   $("powerChips").innerHTML=state.power.length
     ?state.power.map(function(t){return '<span class="chip" style="border-color:#facc15;color:#facc15">⚡ '+esc(t)+"</span>"}).join("")
-    :'<span class="meta">Competitor tag data পাওয়া যায়নি — power tag বানানো হয়নি।</span>';
+    :'<span class="meta">Competitor tag এইবার আসেনি — power tag-এর বদলে autocomplete phrase থেকে tag দেওয়া হয়েছে (উপরে source হিসাব দেখো)।</span>';
   $("hashtagChips").innerHTML=state.hashtags.map(function(h){return '<span class="chip">'+esc(h)+"</span>"}).join("");
   if(comp&&comp.videos&&comp.videos.length){
     $("compCard").classList.remove("hidden");
-    $("compList").innerHTML=comp.videos.map(function(v){
+    if(comp.queryUsed&&comp.queryUsed!==state.best)
+      $("compList").innerHTML='<p class="meta">Exact keyword-এ যথেষ্ট ফলাফল না পাওয়ায় কাছের আসল query <b>'+esc(comp.queryUsed)+'</b> দিয়ে competitor data আনা হয়েছে।</p>';
+    else $("compList").innerHTML="";
+    $("compList").innerHTML+=comp.videos.map(function(v){
       return '<div class="comp"><b>'+esc(v.title)+'</b><br><span class="meta">'+esc(v.channel)
         +(v.subscribers?" ("+bnNum(Number(v.subscribers).toLocaleString("en-IN"))+" subscribers)":"")+" · "
         +bnNum(Number(v.views||0).toLocaleString("en-IN"))+" views"
@@ -679,18 +743,28 @@ function wikiTopics(q){
 }
 function loadFreeSources(){
   var core=state.best.replace(/\s+(tutorial|2026|full course)$/,"");
-  googleSuggest(core).then(function(list){
+  var gQueries=[core,state.best,core+" bangla"];
+  Promise.all(gQueries.map(googleSuggest)).then(function(lists){
+    var seen={},list=[];
+    lists.forEach(function(l){l.forEach(function(k){var x=k.toLowerCase();
+      if(!seen[x]){seen[x]=1;list.push(k)}})});
+    list=list.slice(0,10);
     $("googleChips").innerHTML=list.length?list.map(function(k){
-      return '<span class="chip" data-kw="'+esc(k.toLowerCase())+'">'+esc(k)+"</span>"}).join("")
-      :'<span class="meta">Google autocomplete data পাওয়া যায়নি — বানানো phrase দেওয়া হয়নি।</span>';
+      return '<span class="chip" data-kw="'+esc(k.toLowerCase())+'">'+esc(k)+"</span>"}).join(""):"";
+    $("googleChips").style.display=list.length?"":"none";
     Array.prototype.forEach.call($("googleChips").querySelectorAll(".chip"),function(ch){
       ch.addEventListener("click",function(){$("keyword").value=ch.getAttribute("data-kw");state.forceBest=$("keyword").value;run()})});
   });
-  wikiTopics(core).then(function(list){
-    $("wikiChips").innerHTML=list.length?list.map(function(k){
-      return '<span class="chip">'+esc(k)+"</span>"}).join("")
-      :'<span class="meta">Wikipedia-তে এই topic পাওয়া যায়নি — বানানো topic দেওয়া হয়নি।</span>';
-  });
+  var wQueries=[core,core.split(" ").slice(0,2).join(" "),core.split(" ")[0]];
+  (function tryWiki(i){
+    if(i>=wQueries.length){$("wikiChips").innerHTML="";$("wikiChips").style.display="none";return}
+    wikiTopics(wQueries[i]).then(function(list){
+      if(!list.length){tryWiki(i+1);return}
+      $("wikiChips").style.display="";
+      $("wikiChips").innerHTML=list.map(function(k){
+        return '<span class="chip">'+esc(k)+"</span>"}).join("");
+    });
+  })(0);
 }
 function finish(){state.busy=false;$("goBtn").disabled=false}
 function run(){
@@ -701,33 +775,49 @@ function run(){
   try{sessionStorage.setItem("ytSeoCode",code)}catch(e){}
   state.busy=true;$("goBtn").disabled=true;
   setStatus("","🔍 মানুষ আসলে যা search করে, তা খুঁজছি…");
-  var itq=INTENT[typeKey()]||INTENT.tutorial;
-  var queries=[base];
-  if(base.indexOf(itq.seed)<0)queries.push(base+" "+itq.seed);
-  if(typeKey()==="tutorial"||typeKey()==="tips"){queries.push("how to "+base);if(base.indexOf("bangla")<0)queries.push(base+" bangla")}
-  else if(base.indexOf("bangla")<0)queries.push("bangla "+itq.seed);
-  Promise.all(queries.map(suggest)).then(function(results){
-    var sugg=[];results.forEach(function(r){sugg=sugg.concat(r)});
-    var pool=pickBest(base,sugg);
+  collectPhrases(base).then(function(col){
+    var pool=pickBest(base,col.phrases);
     state.best=(state.forceBest&&state.forceBest===base)?base:(pool[0]||base);
     if(pool.indexOf(state.best)<0)pool.unshift(state.best);
     state.forceBest="";
     if(!code){
-      setStatus("fail","⚠️ Secret code ছাড়া আসল competitor data আসবে না, তাই বানানো package দেওয়া হয়নি। আগে unlock করো।");finish();return;
+      setStatus("fail","⚠️ Secret code ছাড়া package হবে না। আগে unlock করো।");finish();return;
     }
     setStatus("","🔍 Competitor-এর আসল tags আনছি…");
-    return fetchCompetitors(state.best,$("lang").value,code).then(function(res){
-      if(!res.ok){
-        setStatus("fail","⚠️ আসল competitor data পাওয়া যায়নি (code/quota সমস্যা হতে পারে) — বানানো package দেওয়া হয়নি। Code ঠিক করে আবার চালাও।");
-      }else{
-        state.dataVersion=res.data.dataVersion||"";buildPackage(state.best,base,pool.slice(0,12),(res.data.topTags||[]).map(function(t){return t.tag}),res.data.highVolumeTags||[]);
-        render(pool,res.data);
-        setStatus("ok","✓ হয়ে গেছে! Best keyword, title, description আর আসল competitor tagsসহ পুরো package তৈরি।");
+    var core=state.best.replace(/\s+(tutorial|2026|full course)$/,"");
+    var freeP=Promise.all([
+      Promise.all([core,state.best].map(googleSuggest)).then(function(l){
+        var seen={},out=[];l.forEach(function(x){x.forEach(function(k){
+          k=k.toLowerCase();if(!seen[k]){seen[k]=1;out.push(k)}})});return out}),
+      wikiTopics(core)
+    ]).catch(function(){return[[],[]]});
+    return Promise.all([
+      fetchCompetitors(state.best,$("lang").value,code,competitorQueries(state.best,base).slice(1))
+        .catch(function(){return{ok:false,status:0,data:{}}}),
+      freeP
+    ]).then(function(pair){
+      var res=pair[0],free=pair[1];
+      if(res.status===401){
+        setStatus("fail","⚠️ Secret code ঠিক নেই — code ঠিক করে আবার চালাও।");
+        finish();return;
       }
+      var comp=res.ok?res.data:{videos:[],topTags:[],highVolumeTags:[]};
+      state.dataVersion=comp.dataVersion||"";
+      buildPackage(state.best,base,pool.slice(0,14),
+        (comp.topTags||[]).map(function(t){return t.tag}),comp.highVolumeTags||[],
+        {google:free[0],wiki:free[1]});
+      render(pool,comp);
+      var used=col.sources.slice();
+      if(comp.videos&&comp.videos.length)used.push("YouTube API competitor data");
+      if(free[0].length)used.push("Google autocomplete");
+      if(free[1].length)used.push("Wikipedia");
+      var missing=(comp.videos&&comp.videos.length)?"":
+        " Competitor API এইবার আসেনি (quota/network), বাকি আসল source দিয়েই package হয়েছে।";
+      setStatus("ok","✓ Package তৈরি। Source: "+used.join(" + ")+"।"+missing);
       finish();
-    }).catch(function(){
-      setStatus("fail","⚠️ Internet-এ আসল competitor data আনা যায়নি — বানানো package দেওয়া হয়নি। আবার try করো।");finish();
     });
+  }).catch(function(){
+    setStatus("fail","⚠️ Internet সমস্যা — আবার try করো। <button class=\"btn btn-copy\" type=\"button\" onclick=\"document.getElementById('goBtn').click()\">আবার try করো</button>");finish();
   });
 }
 function copyText(text){
@@ -788,7 +878,26 @@ $("nicheBtn").addEventListener("click",function(){
     var itn=INTENT[typeKey()]||INTENT.tutorial;
     var cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1||itn.want.test(k)})
       .sort(function(a,b){return scoreKeyword(b,niche)-scoreKeyword(a,niche)}).slice(0,8);
-    if(!cands.length){st.textContent="⚠️ YouTube autocomplete থেকে কোনো আসল phrase পাওয়া যায়নি — বানানো keyword দেওয়া হয়নি। Niche বদলে আবার try করো।";return}
+    if(!cands.length){
+      return Promise.all(seeds.slice(0,3).map(googleSuggest)).then(function(gl){
+        gl.forEach(function(l){l.forEach(function(x){x=String(x).toLowerCase().trim();
+          if(x&&!hasRepeatedWord(x)&&pool.indexOf(x)<0){pool.push(x);
+            if(posOf[x]==null)posOf[x]=8;seedHits[x]=(seedHits[x]||0)+1}})});
+        cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1||itn.want.test(k)})
+          .sort(function(a,b){return scoreKeyword(b,niche)-scoreKeyword(a,niche)}).slice(0,8);
+        if(!cands.length){
+          var derived=(niche+" "+itn.seed).replace(/\s+/g," ").trim();
+          if(hasRepeatedWord(derived))derived=niche;
+          cands=[derived];posOf[derived]=12;seedHits[derived]=0;
+          st.innerHTML="ℹ️ Autocomplete-এ phrase কম পাওয়ায় niche + type দিয়ে query <b>"+esc(derived)+"</b> বানিয়ে competitor data দিয়ে যাচাই করা হচ্ছে।";
+        }
+        finishNiche(cands,pool,posOf,seedHits,seeds,niche,itn,st,out);
+      });
+    }
+    finishNiche(cands,pool,posOf,seedHits,seeds,niche,itn,st,out);
+  }).catch(function(){st.textContent="⚠️ Keyword আনা যায়নি, আবার try করো।"});
+});
+function finishNiche(cands,pool,posOf,seedHits,seeds,niche,itn,st,out){
     function estimate(k){
       var words=k.split(" ").length,pos=(posOf[k]!=null?posOf[k]:12),hits=seedHits[k]||1;
       var demand=Math.max(10,Math.min(97,Math.round(88-pos*4+hits*5-(words-3)*4+(itn.want.test(k)?6:-16))));
@@ -825,8 +934,7 @@ $("nicheBtn").addEventListener("click",function(){
         $("keyword").value=row.getAttribute("data-kw");state.forceBest=$("keyword").value;run();
       })});
     $("keyword").value=bestAuto.k;state.forceBest=bestAuto.k;run();
-  }).catch(function(){st.textContent="⚠️ Keyword আনা যায়নি, আবার try করো।"});
-});
+}
 
 function normKw(x){return String(x||"").toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g," ").replace(/\s+/g," ").trim()}
 function tripleCheck(v){
@@ -919,6 +1027,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{var sc=sessionStorage.getItem("ytSeoCode")||"";if(sc)$("code").value=sc}catch(e){}
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 -->
 </body>
 </html>
