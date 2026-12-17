@@ -262,7 +262,7 @@ footer{color:#71857b}footer a{color:#0f6b4f}
 "use strict";
 var $=function(id){return document.getElementById(id)};
 var PROXY="https://youtube-seo-proxy.rojobali.workers.dev/";
-var state={best:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],power:[],highVolume:[],dataVersion:"",busy:false};
+var state={best:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false};
 function highVolumeTags(best,base){
   var t=(best+" "+base).toLowerCase(),out=[];
   function push(a){a.forEach(function(x){if(out.indexOf(x)<0)out.push(x)})}
@@ -427,11 +427,13 @@ function render(pool,comp){
   $("oppScore").textContent=bnNum(opp)+"/১০০";
   $("demandBar").style.width=demand+"%";
   $("compBar").style.width=competition+"%";
+  var nicheOpp=(state.nicheOpp&&state.nicheOpp[state.best]!=null)?state.nicheOpp[state.best]:null;
+  var oppCompare=nicheOpp!=null?"<br>ℹ️ Niche list-এ এই keyword-এর estimate ছিল <b>"+bnNum(nicheOpp)+"/১০০</b> (autocomplete থেকে), আর package score <b>"+bnNum(opp)+"/১০০</b> আসল competitor views থেকে — দুটো আলাদা হতে পারে, <b>package score-টাই final ও বেশি নির্ভরযোগ্য</b>।":"";
   $("oppMsg").innerHTML=vids.length
     ?(opp>=65?"🟢 <b>ভালো সুযোগ।</b> চাহিদা আছে, competition সামলানো যাবে — এই keyword-এ ভিডিও বানাও।"
       :opp>=45?"🟡 <b>মাঝারি সুযোগ।</b> Title/thumbnail শক্ত হলে rank সম্ভব, long-tail version-ও দেখো।"
       :"🔴 <b>কঠিন keyword।</b> বড় channel-এর দখল বেশি — নিচের বিকল্প keyword থেকে ছোটটা বেছে নাও।")
-      +" Competitor গড় views: <b>"+bnNum(Math.round(avgViews).toLocaleString("en-IN"))+"</b>।"
+      +" Competitor গড় views: <b>"+bnNum(Math.round(avgViews).toLocaleString("en-IN"))+"</b>।"+oppCompare
     :"Competitor data ছাড়া score আনুমানিক। Secret code দিয়ে চালালে আসল views থেকে হিসাব হবে।";
   var monthlyViews=0;
   vids.forEach(function(v){
@@ -607,19 +609,20 @@ $("nicheBtn").addEventListener("click",function(){
       var words=k.split(" ").length;
       var demand=Math.min(98,40+scoreKeyword(k,niche)/2);
       var comp=Math.max(15,Math.min(95,85-words*9+(k.indexOf("bangla")>-1?-12:0)));
-      var opp=Math.max(5,Math.min(98,Math.round(demand*0.6+(100-comp)*0.4)));
+      var opp=Math.max(5,Math.min(98,Math.round(demand*0.65+(100-comp)*0.35)));
       return {k:k,demand:demand,comp:comp,opp:opp};
     }).sort(function(a,b){return b.opp-a.opp||a.comp-b.comp});
+    state.nicheOpp={};scored.forEach(function(x){state.nicheOpp[x.k]=x.opp});
     cands=scored.map(function(x){return x.k});
     var bestAuto=scored[0];
     st.innerHTML="🏆 Auto Best Keyword: <b style=\"color:#facc15\">"+esc(bestAuto.k)+"</b> · Volume (আনুমানিক) "
       +volumeBucket(bestAuto.demand,0)+" · Competition "+bnNum(bestAuto.comp)+"/১০০ · Opportunity "+bnNum(bestAuto.opp)
-      +"/১০০<br>এই keyword দিয়েই নিচে পুরো package তৈরি হচ্ছে। Volume estimate, YouTube আসল search volume দেয় না।";
+      +"/১০০<br>এই keyword দিয়েই নিচে পুরো package তৈরি হচ্ছে। Volume estimate, YouTube আসল search volume দেয় না। উপরের Opportunity autocomplete estimate; নিচের package score আসল competitor views দিয়ে হিসাব, তাই দুটো আলাদা হতে পারে — package score-টাই final।";
     out.innerHTML=cands.map(function(k){
       var words=k.split(" ").length;
       var demand=Math.min(98,40+scoreKeyword(k,niche)/2);
       var comp=Math.max(15,Math.min(95,85-words*9+(k.indexOf("bangla")>-1?-12:0)));
-      var opp=Math.max(5,Math.min(98,Math.round(demand*0.6+(100-comp)*0.4)));
+      var opp=Math.max(5,Math.min(98,Math.round(demand*0.65+(100-comp)*0.35)));
       var note=opp>=65?"🟢 ভালো সুযোগ — এখনই ভিডিও বানাও"
         :opp>=45?"🟡 মাঝারি — title/thumbnail শক্ত করো"
         :"🔴 কঠিন — আরো নির্দিষ্ট keyword নাও";
@@ -697,6 +700,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{var sc=sessionStorage.getItem("ytSeoCode")||"";if(sc)$("code").value=sc}catch(e){}
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 -->
 </body>
 </html>
