@@ -103,6 +103,7 @@ button:disabled{opacity:.55}
 <section class="card hide" id="s-kw"><h2>Keyword Research</h2>
 <label>Niche / Topic</label><input id="niche" placeholder="e.g. local seo, dental clinic, wordpress website">
 <label>Intent (blank = tool will infer)</label><input id="intent" placeholder="e.g. client, sell, appointment, tutorial">
+<label>Country (blank = International)</label><input id="country" placeholder="e.g. Bangladesh — blank রাখলে International research">
 <p><small>একটাই list: Keyword | MSV | KD | DA | PA | Competition | Allintitle | KGR | Remark/Note। Google allintitle count + Apify/Moz/KWFinder/Ahrefs/Keywords Everywhere chain দিয়ে যাচাই; source Note-এ।</small></p><button onclick="research()">Research</button><div id="kwOut"></div></section>
 
 <section class="card hide" id="s-audit"><h2>On-Page + Technical SEO Audit</h2>
@@ -186,7 +187,7 @@ function downloadCsv(){const escCsv=v=>'"'+String(v==null?"":v).replace(/"/g,'""
 async function research(){const o=document.getElementById("kwOut");const niche=document.getElementById("niche").value.trim();
  if(!niche){o.innerHTML="<p class='bad'>আগে Niche / Topic লিখুন (যেমন: dental clinic)।</p>";return;}
  const stop=busy(o,"সব API দিয়ে যাচাই করে keyword list তৈরি হচ্ছে, অপেক্ষা করুন…");
- try{const d=await call({mode:"webkeyword",niche:niche,intent:document.getElementById("intent").value});stop();
+ try{const d=await call({mode:"webkeyword",niche:niche,intent:document.getElementById("intent").value,country:document.getElementById("country").value});stop();
  o.innerHTML="<div class='bestCard'><small>Best keyword</small><div class='kwName'>"+esc(d.best.keyword)+"</div>"+
  "<span class='badge'>score "+d.best.score+"</span>"+compBadge(d.best.competition)+
  (d.best.kgr!=null?"<span class='badge'>KGR "+Number(d.best.kgr).toFixed(3)+"</span>":"")+
