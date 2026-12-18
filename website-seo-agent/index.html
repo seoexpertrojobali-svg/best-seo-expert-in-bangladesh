@@ -37,6 +37,10 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <label>Intent (blank = infer)</label><input id="flowIntent" placeholder="client / sell / appointment / tutorial">
 <label>Focus keyword (optional — না দিলে agent research করে বের করবে)</label><input id="flowFocus" placeholder="e.g. on page seo services">
 <label>Related keywords (optional, comma দিয়ে)</label><input id="flowRelated" placeholder="e.g. technical seo, local seo, keyword research">
+<label>Your Title (optional — আপনার নিজের title)</label><input id="flowTitle" placeholder="e.g. On Page SEO Services for Small Business">
+<label>Your Description (optional — আপনার নিজের description)</label><textarea id="flowDesc" rows="2" placeholder="Meta description লিখুন"></textarea>
+<label>Internal Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="flowInternal" rows="2" placeholder="local seo services | https://yoursite.com/local-seo/"></textarea>
+<label>External Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="flowExternal" rows="2" placeholder="Google Search Central | https://developers.google.com/search"></textarea>
 <label>Buyer plain text (optional)</label><textarea id="flowText" rows="7" placeholder="Buyer-এর plain text paste করুন"></textarea>
 <button onclick="agentFlow()">Run Agent</button><div id="flowOut"></div></section>
 <section class="card hide" id="s-kw"><h2>Keyword Research</h2>
@@ -51,6 +55,10 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 
 <section class="card hide" id="s-opt"><h2>Content Optimizer</h2>
 <label>Focus keyword</label><input id="optKw" placeholder="e.g. on page seo services"><label>Related keywords (comma)</label><input id="optRelated" placeholder="technical seo, local seo">
+<label>Your Title (optional)</label><input id="optTitle" placeholder="Your own SEO title">
+<label>Your Description (optional)</label><textarea id="optDesc" rows="2" placeholder="Your own meta description"></textarea>
+<label>Internal Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="optInternal" rows="2" placeholder="local seo services | https://yoursite.com/local-seo/"></textarea>
+<label>External Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="optExternal" rows="2" placeholder="Google Search Central | https://developers.google.com/search"></textarea>
 <label>Plain text from buyer</label><textarea id="optText" rows="8" placeholder="Paste the plain text here"></textarea>
 <button onclick="optimize()">Optimize</button><div id="optOut"></div></section>
 
@@ -82,7 +90,7 @@ async function research(){const o=document.getElementById("kwOut");o.innerHTML="
  try{const d=await call({mode:"webkeyword",niche:document.getElementById("niche").value,intent:document.getElementById("intent").value});
  o.innerHTML="<h3>Best keyword</h3><p><b>"+esc(d.best.keyword)+"</b><span class='badge'>score "+d.best.score+"</span><span class='badge'>"+esc(d.best.competition)+"</span></p><small>"+esc(d.note)+"</small>"+
  "<h3>allintitle KD sheet</h3><div style='overflow-x:auto'><table border='1' cellpadding='6' style='border-collapse:collapse;width:100%'><tr><th>Keyword</th><th>MSV</th><th>KD</th><th>All in Title</th><th>KDR</th><th>Competition</th></tr>"+
- (d.kdTable||[]).map(k=>"<tr><td>"+esc(k.keyword)+"</td><td>"+esc(k.msvLabel||"estimate")+"</td><td>"+esc(k.kd||"")+"</td><td>"+(k.allintitle==null?"পাওয়া যায়নি":k.allintitle.toLocaleString())+"</td><td>"+(k.kdr==null?"—":k.kdr)+"</td><td>"+esc(k.competition||"")+"<br><small>"+esc(k.decision||"")+"</small></td></tr>").join("")+"</table></div><small>MSV estimate (Google volume প্রকাশ করে না); All in Title সংখ্যা Bing search থেকে real; KD/KDR allintitle থেকে ধারণা, ভুয়া নয়। KDR = All in Title ÷ MSV, কম মানে সহজ। Main keyword = কম allintitle + ভালো score।</small>"+
+ (d.kdTable||[]).map(k=>"<tr><td>"+esc(k.keyword)+"<br><button class='ghost' onclick=\"useFocus('"+esc(k.keyword).replace(/'/g,"")+"')\">Focus হিসেবে নিন</button></td><td>"+esc(k.msvLabel||"estimate")+"</td><td>"+esc(k.kd||"")+"</td><td>"+(k.allintitle==null?"পাওয়া যায়নি":k.allintitle.toLocaleString())+"</td><td>"+(k.kdr==null?"—":k.kdr)+"</td><td>"+esc(k.competition||"")+"<br><small>"+esc(k.decision||"")+"</small></td></tr>").join("")+"</table></div><small>MSV estimate (Google volume প্রকাশ করে না); All in Title সংখ্যা Bing search থেকে real; KD/KDR allintitle থেকে ধারণা, ভুয়া নয়। KDR = All in Title ÷ MSV, কম মানে সহজ। Main keyword = কম allintitle + ভালো score।</small>"+
  "<h3>Keywords ("+d.keywords.length+")</h3>"+d.keywords.map(k=>"<div class='kw'>"+esc(k.keyword)+"<span class='badge'>"+k.score+"</span><span class='badge'>"+esc(k.competition)+"</span><br><small>"+esc(k.sources.join(", "))+"</small></div>").join("")+
  (d.questions.length?"<h3>Question keywords</h3>"+d.questions.map(k=>"<div class='kw'>"+esc(k.keyword)+"</div>").join(""):"");}
  catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
@@ -103,24 +111,42 @@ async function audit(){const o=document.getElementById("auditOut");o.innerHTML="
  (d.technical.brokenLinks.length?"<p class='bad'>Broken: "+esc(d.technical.brokenLinks.join(", "))+"</p>":"")+
  "<h3>Ready fixes (copy-paste / Rank Math ধাপ)</h3><pre>"+esc(readyFixes(d))+"</pre><small>"+esc(d.note)+"</small>";}
  catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
+function useFocus(kw){document.getElementById("flowFocus").value=kw;document.getElementById("optKw").value=kw;
+  document.getElementById("optTitle").value=document.getElementById("flowTitle").value;
+  document.getElementById("optDesc").value=document.getElementById("flowDesc").value;
+  document.getElementById("optInternal").value=document.getElementById("flowInternal").value;
+  document.getElementById("optExternal").value=document.getElementById("flowExternal").value;tab("flow");document.getElementById("flowText").focus();}
+function parseLinks(id){return document.getElementById(id).value.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split("|");return p.length>1?{anchor:p[0].trim(),url:p[1].trim()}:{anchor:p[0].trim(),url:p[0].trim()};}).filter(x=>/^https?:\/\//i.test(x.url));}
+function linkify(html,links,external){let used=[];links.forEach(L=>{const a=esc(L.anchor);const tag="<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+a+"</a>";
+ if(html.toLowerCase().includes(a.toLowerCase())&&!used.includes(L.url)){html=html.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),tag);used.push(L.url);}});
+ const rest=links.filter(L=>!used.includes(L.url));
+ if(rest.length)html+="\n<p>"+(external?"Trusted source: ":"Related: ")+rest.map(L=>"<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+esc(L.anchor)+"</a>").join(" • ")+"</p>";
+ return html;}
+function docLinks(text,links){let out=text;links.forEach(L=>{if(out.toLowerCase().includes(L.anchor.toLowerCase()))out=out.replace(new RegExp(L.anchor.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),L.anchor+" ("+L.url+")");else out+="\n- "+L.anchor+": "+L.url;});return out;}
 function optimize(){const kw=document.getElementById("optKw").value.trim().toLowerCase();const text=document.getElementById("optText").value.trim();
  const o=document.getElementById("optOut");if(!kw||!text){o.innerHTML="<p class='bad'>Focus keyword and plain text both needed.</p>";return;}
  const words=text.split(/\s+/).length;const count=text.toLowerCase().split(kw).length-1;
  const density=Math.round(count*kw.split(/\s+/).length/words*1000)/10;
- const title=(kw.replace(/\b\w/g,c=>c.toUpperCase())+" | Complete Guide, Benefits & How to Start").slice(0,65);
+ const givenTitle=document.getElementById("optTitle").value.trim();
+ const title=(givenTitle||kw.replace(/\b\w/g,c=>c.toUpperCase())+" | Complete Guide, Benefits & How to Start").slice(0,70);
  const first=text.replace(/\s+/g," ").slice(0,110);
- const meta=(kw.replace(/\b\w/g,c=>c.toUpperCase())+": "+first+"… Learn benefits, steps and get a free quote today.").slice(0,160);
+ const givenDesc=document.getElementById("optDesc").value.trim();
+ const meta=(givenDesc||kw.replace(/\b\w/g,c=>c.toUpperCase())+": "+first+"… Learn benefits, steps and get a free quote today.").slice(0,170);
  const slug=kw.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  const relatedList=(document.getElementById("optRelated")?document.getElementById("optRelated").value:"").split(",").map(x=>x.trim()).filter(Boolean);
  const paras=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
- const docText=title.split("|")[0].trim()+"\n\n"+paras.join("\n\n")+"\n\nWhat is "+kw+"?\n"+kw+" helps your business get found on Google and turn visitors into customers.\n\nBenefits of "+kw+"\n- More visibility on Google\n- More calls and enquiries\n- Clear, trusted online presence"+(relatedList.length?"\n\nRelated services\n"+relatedList.map(r=>"- "+r+": ask us how "+r+" works with "+kw+".").join("\n"):"")+"\n\nFAQs about "+kw+"\nQ: How long does "+kw+" take?\nA: It depends on competition; we start with quick fixes and report progress clearly.";
- const bodyHtml=paras.map((x,i)=>"<p>"+esc(x)+"</p>").join("\n");
+ const internalLinks=parseLinks("optInternal"),externalLinks=parseLinks("optExternal");
+ let docText=title.split("|")[0].trim()+"\n\n"+paras.join("\n\n")+"\n\nWhat is "+kw+"?\n"+kw+" helps your business get found on Google and turn visitors into customers.\n\nBenefits of "+kw+"\n- More visibility on Google\n- More calls and enquiries\n- Clear, trusted online presence"+(relatedList.length?"\n\nRelated services\n"+relatedList.map(r=>"- "+r+": ask us how "+r+" works with "+kw+".").join("\n"):"")+"\n\nFAQs about "+kw+"\nQ: How long does "+kw+" take?\nA: It depends on competition; we start with quick fixes and report progress clearly.";
+ docText=docLinks(docText,internalLinks);docText=docLinks(docText,externalLinks);
+ let bodyHtml=paras.map((x,i)=>"<p>"+esc(x)+"</p>").join("\n");
+ bodyHtml=linkify(bodyHtml,internalLinks,false);bodyHtml=linkify(bodyHtml,externalLinks,true);
  const readyHtml="<!-- SEO head: paste in Rank Math fields or theme head -->\n<title>"+title+"</title>\n<meta name=\"description\" content=\""+meta+"\">\n<link rel=\"canonical\" href=\"https://YOURSITE.com/"+slug+"/\">\n<meta property=\"og:title\" content=\""+title+"\">\n<meta property=\"og:description\" content=\""+meta+"\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\",\"headline\":\""+title+"\",\"description\":\""+meta+"\"}</scr"+"ipt>\n\n<!-- Page body -->\n<h1>"+title.split("|")[0].trim()+"</h1>\n"+bodyHtml+"\n<h2>What is "+kw+"?</h2>\n<h2>Benefits of "+kw+"</h2>\n<h2>How "+kw+" works step by step</h2>\n<h2>"+kw+" cost</h2>\n<h2>FAQs about "+kw+"</h2>";
  o.innerHTML="<h3>Optimized package</h3><pre>Focus keyword: "+esc(kw)+"\nSEO title ("+title.length+" chars): "+esc(title)+
  "\nMeta description ("+meta.length+" chars): "+esc(meta)+"\nSlug: /"+esc(slug)+"/\nH1: "+esc(title.split("|")[0].trim())+
  "\nH2 ideas: What is "+esc(kw)+"? | Benefits of "+esc(kw)+" | How "+esc(kw)+" works step by step | "+esc(kw)+" cost | FAQs about "+esc(kw)+
  "\nWord count: "+words+" | Keyword used: "+count+" times | Density: "+density+"% (target 0.5–2.5%)"+
- "\nInternal links: link this page to your services page and 2 related guides with anchor \""+esc(kw)+"\""+
+ "\nInternal links বসানো: "+(internalLinks.length?internalLinks.map(L=>L.anchor+" -> "+L.url).join("; "):"দেওয়া হয়নি")+
+ "\nExternal links বসানো: "+(externalLinks.length?externalLinks.map(L=>L.anchor+" -> "+L.url).join("; "):"দেওয়া হয়নি")+
  "\nImage alt: "+esc(kw)+" step by step guide</pre>"+
  "<h3>Google Doc-এ copy করার মতো সাজানো লেখা</h3><pre id='docOut'>"+esc(docText)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('docOut').innerText)\">Copy Doc লেখা</button>"+
  "<h3>Before / After</h3><pre>Before: plain text, heading/keyword structure ছিল না ("+words+" words)\nAfter: H1 + H2 heading, focus keyword "+esc(kw)+" স্বাভাবিকভাবে, related keyword বসানো, Rank Math field ready</pre>"+
@@ -139,8 +165,12 @@ async function agentFlow(){const o=document.getElementById("flowOut");const text
   const kw=givenFocus||d.best.keyword;
   document.getElementById("optRelated").value=related||d.keywords.slice(1,6).map(k=>k.keyword).join(", ");
   document.getElementById("optKw").value=kw;
+  document.getElementById("optTitle").value=document.getElementById("flowTitle").value;
+  document.getElementById("optDesc").value=document.getElementById("flowDesc").value;
+  document.getElementById("optInternal").value=document.getElementById("flowInternal").value;
+  document.getElementById("optExternal").value=document.getElementById("flowExternal").value;
   document.getElementById("optText").value=text||("This page explains "+kw+" in simple steps. Learn what "+kw+" is, why it matters, how it works, cost, and common questions. Contact us for a free audit and clear next steps.");
-  o.innerHTML="<h3>Best keyword: "+esc(kw)+"</h3><small>Score "+d.best.score+" • "+esc(d.best.competition)+" • Sources: "+esc(d.best.sources.join(", "))+"</small><div id='flowOpt'></div>";
+  o.innerHTML="<h3>Keyword sheet</h3><div style='overflow-x:auto'><table border='1' cellpadding='6' style='border-collapse:collapse;width:100%'><tr><th>Keyword</th><th>MSV</th><th>KD</th><th>All in Title</th><th>KDR</th><th>Competition</th></tr>"+(d.kdTable||[]).map(k=>"<tr><td>"+esc(k.keyword)+"</td><td>"+esc(k.msvLabel||"estimate")+"</td><td>"+esc(k.kd||"")+"</td><td>"+(k.allintitle==null?"পাওয়া যায়নি":k.allintitle.toLocaleString())+"</td><td>"+(k.kdr==null?"—":k.kdr)+"</td><td>"+esc(k.competition||"")+"</td></tr>").join("")+"</table></div><small>Sheet থেকে focus keyword বাছুন — উপরে focus keyword দিলে সেটাই ব্যবহার হবে।</small><h3>Best keyword: "+esc(kw)+"</h3><small>Score "+d.best.score+" • "+esc(d.best.competition)+" • Sources: "+esc(d.best.sources.join(", "))+"</small><div id='flowOpt'></div>";
   const keep=document.getElementById("optOut");optimize();
   document.getElementById("flowOpt").innerHTML=keep.innerHTML;
  }catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
