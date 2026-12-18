@@ -3,23 +3,75 @@
 <title>Website / WordPress SEO Agent — Rojob Ali</title>
 <meta name="description" content="Free Website and WordPress SEO Agent: keyword research, on-page SEO audit, technical SEO audit and Rank Math checklist. Lifetime free sources, no paid tool needed.">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f8f6;color:#17211a}
-.wrap{max-width:860px;margin:0 auto;padding:16px}header{background:#0b6b3a;color:#fff;padding:22px 16px}
-header .wrap{padding:0}h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.92}
-.card{background:#fff;border:1px solid #dde7de;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
-label{display:block;font-weight:600;margin:10px 0 4px}input,textarea{width:100%;padding:11px;border:1px solid #c9d6cb;border-radius:9px;font-size:16px}
-button{background:#0b6b3a;color:#fff;border:0;border-radius:9px;padding:11px 18px;font-size:16px;font-weight:700;cursor:pointer;margin-top:12px}
-button.ghost{background:#e7f2ea;color:#0b6b3a}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#e7f2ea;color:#0b6b3a;margin:0}
-.tabs button.on{background:#0b6b3a;color:#fff}.hide{display:none}.kw{padding:8px 0;border-bottom:1px solid #eef2ee}
-.badge{display:inline-block;background:#e7f2ea;color:#0b6b3a;border-radius:20px;padding:2px 9px;font-size:12px;margin-left:6px}
-.score{font-size:34px;font-weight:800;color:#0b6b3a}.ok{color:#0b6b3a}.bad{color:#b3261e}small{color:#5a6a5e}
-pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{margin:6px 0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:#f4f7f4;color:#17211a;line-height:1.5}
+.wrap{max-width:920px;margin:0 auto;padding:14px}
+header{background:#0b6b3a;color:#fff;padding:24px 16px}
+header .wrap{padding:0}
+h1{margin:0;font-size:27px;letter-spacing:-.3px}
+header p{margin:6px 0 0;opacity:.94;font-size:15px}
+h2{margin:2px 0 8px;font-size:20px}
+h3{margin:18px 0 8px;font-size:16px}
+.card{background:#fff;border:1px solid #dfe8df;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 1px 3px rgba(20,60,35,.06)}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+input,textarea{width:100%;padding:11px 12px;border:1px solid #c9d6cb;border-radius:10px;font-size:16px;background:#fff;color:#17211a}
+input:focus,textarea:focus{outline:2px solid #0b6b3a33;border-color:#0b6b3a}
+button{background:#0b6b3a;color:#fff;border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer;margin-top:12px}
+button:active{transform:translateY(1px)}
+button.ghost{background:#e7f2ea;color:#0b6b3a;padding:7px 12px;font-size:13px;margin-top:6px}
+button.small{padding:7px 12px;font-size:13px;margin-top:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tabs button{background:#fff;color:#0b6b3a;border:1px solid #cfe0d2;margin:0;padding:9px 14px;font-size:14px;border-radius:999px}
+.tabs button.on{background:#0b6b3a;color:#fff;border-color:#0b6b3a}
+.hide{display:none}
+.kw{padding:8px 0;border-bottom:1px solid #eef2ee}
+.badge{display:inline-block;background:#e7f2ea;color:#0b6b3a;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+.badge.low{background:#e2f4e5;color:#0b6b3a}
+.badge.med{background:#fdf0d5;color:#8a5a00}
+.badge.high{background:#fde3e0;color:#b3261e}
+.badge.unk{background:#ececec;color:#555}
+.score{font-size:36px;font-weight:800;color:#0b6b3a;line-height:1.1}
+.ok{color:#0b6b3a}.bad{color:#b3261e}
+small{color:#5a6a5e}
+pre{white-space:pre-wrap;word-break:break-word;background:#f6f8f6;border:1px solid #e3ece3;padding:12px;border-radius:10px;font-size:13.5px}
+li{margin:6px 0}
+.tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #dfe8df;border-radius:12px;margin-top:10px}
+table.sheet{border-collapse:collapse;width:100%;min-width:760px;font-size:14px;background:#fff}
+table.sheet th{background:#0b6b3a;color:#fff;text-align:left;padding:10px;font-size:13px;white-space:nowrap}
+table.sheet td{padding:10px;border-top:1px solid #edf2ed;vertical-align:top}
+table.sheet tr:nth-child(even) td{background:#f8fbf8}
+table.sheet td.num{white-space:nowrap;font-weight:700}
+table.sheet td.note{font-size:12px;color:#5a6a5e;min-width:170px}
+.kgrGolden{background:#fff3c4;border-radius:8px;padding:2px 8px;font-weight:800;color:#7a5200;white-space:nowrap}
+.kgrGood{background:#e2f4e5;border-radius:8px;padding:2px 8px;font-weight:800;color:#0b6b3a;white-space:nowrap}
+.kgrPlain{font-weight:700;white-space:nowrap}
+.sheetTools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.sheetTools .spacer{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:#f0f5f0;border:1px solid #dfe8df;border-radius:999px;padding:3px 10px;font-size:12px;color:#3c4a3f}
+.chip b{color:#0b6b3a}
+.bestCard{background:#f2f8f2;border:1px solid #cfe0d2;border-radius:12px;padding:14px;margin:10px 0}
+.bestCard .kwName{font-size:19px;font-weight:800;color:#0b4d29}
+.statGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}
+.stat{background:#f8fbf8;border:1px solid #e3ece3;border-radius:12px;padding:12px}
+.stat .v{font-size:20px;font-weight:800;color:#0b6b3a}
+.stat .l{font-size:12px;color:#5a6a5e}
+ul.checks{list-style:none;padding:0;margin:8px 0}
+ul.checks li{border:1px solid #e3ece3;border-left:4px solid #0b6b3a;border-radius:10px;padding:9px 12px;margin:7px 0;background:#fff;font-size:14px}
+ul.checks li.fail{border-left-color:#b3261e;background:#fff8f7}
+ul.checks .fix{display:block;color:#5a6a5e;font-size:13px;margin-top:2px}
+@media(max-width:560px){
+  h1{font-size:22px}.card{padding:14px}header{padding:18px 14px}
+  .tabs button{padding:8px 11px;font-size:13px}
+  table.sheet{min-width:700px;font-size:13.5px}
+  button{width:auto}
+}
 </style></head><body>
 <header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
 <div class="wrap">
 <div class="card" id="gate"><h2>Email Access</h2>
-<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — everything runs on free real sources (Google/Bing/DuckDuckGo/Brave autocomplete, Wikipedia, Bing allintitle, DNS, RDAP domain age, Wayback, urlscan, WordPress REST) with fallback if one source stops. Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
+<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — সব API মিলে একটাই যাচাই করা keyword list (Keyword, MSV, KD, Allintitle, KGR, Competition, Note); একটি API limit শেষ হলে পরেরটি কাজ করে। Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
 <label>Your email (owner / buyer email)</label><input id="email" type="email" placeholder="you@example.com"><label>Or secret code</label><input id="code" type="password" autocomplete="off">
 <button onclick="unlock()">Unlock</button><p id="gateMsg"></p></div>
 
@@ -46,7 +98,7 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <section class="card hide" id="s-kw"><h2>Keyword Research</h2>
 <label>Niche / Topic</label><input id="niche" placeholder="e.g. local seo, dental clinic, wordpress website">
 <label>Intent (blank = tool will infer)</label><input id="intent" placeholder="e.g. client, sell, appointment, tutorial">
-<p><small>Real data: Google autocomplete, Bing, DuckDuckGo, Wikipedia — source label প্রতিটা keyword-এ। Ubersuggest API যাচাই করা হয়েছে: authentication token লাগে (paid), তাই lifetime free রাখতে বাদ দেওয়া হয়েছে।</small></p><button onclick="research()">Research</button><div id="kwOut"></div></section>
+<p><small>একটাই list: Keyword | MSV | KD | Allintitle | KGR | Competition | Note। Google allintitle count + Apify/Moz/KWFinder/Ahrefs/Keywords Everywhere chain দিয়ে যাচাই; source Note-এ।</small></p><button onclick="research()">Research</button><div id="kwOut"></div></section>
 
 <section class="card hide" id="s-audit"><h2>On-Page + Technical SEO Audit</h2>
 <label>Page URL</label><input id="url" placeholder="https://example.com/page">
@@ -75,7 +127,7 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <li>Check with this tool's Audit, fix red items, request indexing in Search Console.</li></ol>
 <p><small>All steps use free plugins/tools. No paid SEO tool required.</small></p><p><button class="ghost" onclick="downloadPlugin()">Download bonus WordPress plugin (.zip)</button></p><p><small>Bonus only: install/activate for automatic meta, Open Graph, schema, canonical and image alt fallback. If Rank Math/Yoast is active it stays silent to avoid conflicts. The site tool above is the main agent.</small></p></section>
 </div>
-<p><small>Scores and competition are estimates — Google does not publish search volume. Keyword phrases are real autocomplete data from free sources. No ranking guarantee.</small></p>
+<p><small>MSV/KD real API থেকে এলে Note-এ source থাকে; না পেলে estimate লেখা থাকে। KGR = Allintitle ÷ MSV। No ranking guarantee.</small></p>
 </div>
 <script>
 const API="https://youtube-seo-proxy.rojobali.workers.dev/";
@@ -86,13 +138,49 @@ async function unlock(){CODE=document.getElementById("code").value.trim();EMAIL=
  try{await call({mode:"verify"});document.getElementById("gate").classList.add("hide");document.getElementById("app").classList.remove("hide");}
  catch(e){m.textContent="Email/code ঠিক নেই। Owner-এর email বা buyer email দিন।";}}
 const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-async function research(){const o=document.getElementById("kwOut");o.innerHTML="<p>Researching free sources…</p>";
+let SHEET_ROWS=[];
+function compBadge(c){const s=String(c||"Unknown");const cls=/very low|^low/i.test(s)?"low":/medium/i.test(s)?"med":/high/i.test(s)?"high":"unk";
+ return "<span class='badge "+cls+"'>"+esc(s)+"</span>";}
+function kgrCell(k){if(k.kgr==null)return "—";const v=Number(k.kgr).toFixed(3);
+ if(k.kgr<0.25)return "<span class='kgrGolden' title='Golden KGR'>"+v+" ★</span>";
+ if(k.kgr<1)return "<span class='kgrGood'>"+v+"</span>";
+ return "<span class='kgrPlain'>"+v+"</span>";}
+function chainChips(d){const c=d.chainStatus||{};const label={apifyStatus:"Apify",mozStatus:"Moz",kwfinderStatus:"KWFinder",ahrefsStatus:"Ahrefs",keywordsEverywhereStatus:"Keywords Everywhere",dataforseoStatus:"DataForSEO",googleAllintitleStatus:"Google allintitle"};
+ const items=Object.keys(label).filter(k=>c[k]).map(k=>"<span class='chip'><b>"+label[k]+":</b> "+esc(String(c[k]).replace(/_/g," "))+"</span>").join("");
+ return items?"<div class='chips'>"+items+"</div>":"";}
+function sheetHtml(d,withFocus){
+ SHEET_ROWS=d.kdTable||[];
+ const rows=SHEET_ROWS.map(k=>"<tr><td><b>"+esc(k.keyword)+"</b>"+(withFocus?"<br><button class='ghost' onclick=\"useFocus('"+esc(k.keyword).replace(/'/g,"")+"')\">Focus হিসেবে নিন</button>":"")+"</td>"+
+ "<td class='num'>"+(k.msvSource==="estimate"?"≈":"")+esc(k.msvLabel||"—")+"</td>"+
+ "<td class='num'>"+esc(k.kd||"—")+"</td>"+
+ "<td class='num'>"+(k.allintitle==null?"পাওয়া যায়নি":Number(k.allintitle).toLocaleString())+"</td>"+
+ "<td>"+kgrCell(k)+"</td>"+
+ "<td>"+compBadge(k.competition)+"<br><small>"+esc(k.decision||"")+"</small></td>"+
+ "<td class='note'>"+esc(k.note||"")+"</td></tr>").join("");
+ return "<div class='sheetTools'><b>Keyword Research List</b><span class='spacer'></span>"+
+ "<button class='ghost small' onclick='copySheet()'>Copy sheet</button>"+
+ "<button class='ghost small' onclick='downloadCsv()'>Download CSV</button></div>"+
+ "<div class='tableWrap'><table class='sheet'><tr><th>Keyword</th><th>MSV</th><th>KD</th><th>Allintitle</th><th>KGR</th><th>Competition</th><th>Note</th></tr>"+rows+"</table></div>"+
+ "<small>KGR = Allintitle ÷ MSV। <b>0.25-এর নিচে golden ★</b>, 1-এর নিচে ভালো। MSV-তে ≈ মানে estimate; কোন API থেকে এসেছে Note-এ লেখা। একটি API limit শেষ হলে পরেরটি দিয়ে যাচাই হয়।</small>";
+}
+function sheetTsv(){const head=["Keyword","MSV","KD","Allintitle","KGR","Competition","Note"];
+ const lines=SHEET_ROWS.map(k=>[k.keyword,k.msv==null?"":k.msv,k.kd||"",k.allintitle==null?"":k.allintitle,k.kgr==null?"":Number(k.kgr).toFixed(3),k.competition||"",k.note||""].join("\t"));
+ return head.join("\t")+"\n"+lines.join("\n");}
+async function copySheet(){try{await navigator.clipboard.writeText(sheetTsv());alert("Sheet copy হয়েছে — Google Sheet/Excel-এ paste করুন।");}catch(e){alert("Copy হয়নি, CSV download করুন।");}}
+function downloadCsv(){const escCsv=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+ const head=["Keyword","MSV","KD","Allintitle","KGR","Competition","Note"];
+ const lines=SHEET_ROWS.map(k=>[k.keyword,k.msv==null?"":k.msv,k.kd||"",k.allintitle==null?"":k.allintitle,k.kgr==null?"":Number(k.kgr).toFixed(3),k.competition||"",k.note||""].map(escCsv).join(","));
+ const blob=new Blob(["\ufeff"+head.join(",")+"\n"+lines.join("\n")],{type:"text/csv"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="keyword-research.csv";a.click();URL.revokeObjectURL(a.href);}
+async function research(){const o=document.getElementById("kwOut");o.innerHTML="<p>সব API দিয়ে যাচাই করে একটাই list তৈরি হচ্ছে… (কিছুটা সময় লাগতে পারে)</p>";
  try{const d=await call({mode:"webkeyword",niche:document.getElementById("niche").value,intent:document.getElementById("intent").value});
- o.innerHTML="<h3>Best keyword</h3><p><b>"+esc(d.best.keyword)+"</b><span class='badge'>score "+d.best.score+"</span><span class='badge'>"+esc(d.best.competition)+"</span></p><small>"+esc(d.note)+"</small>"+
- "<h3>allintitle KD sheet</h3><div style='overflow-x:auto'><table border='1' cellpadding='6' style='border-collapse:collapse;width:100%'><tr><th>Keyword</th><th>MSV</th><th>KD</th><th>All in Title</th><th>KDR</th><th>Competition</th></tr>"+
- (d.kdTable||[]).map(k=>"<tr><td>"+esc(k.keyword)+"<br><button class='ghost' onclick=\"useFocus('"+esc(k.keyword).replace(/'/g,"")+"')\">Focus হিসেবে নিন</button></td><td>"+esc(k.msvLabel||"estimate")+"</td><td>"+esc(k.kd||"")+"</td><td>"+(k.allintitle==null?"পাওয়া যায়নি":k.allintitle.toLocaleString())+"</td><td>"+(k.kdr==null?"—":k.kdr)+"</td><td>"+esc(k.competition||"")+"<br><small>"+esc(k.decision||"")+"</small></td></tr>").join("")+"</table></div><small>MSV estimate (Google volume প্রকাশ করে না); All in Title সংখ্যা Bing search থেকে real; KD/KDR allintitle থেকে ধারণা, ভুয়া নয়। KDR = All in Title ÷ MSV, কম মানে সহজ। Main keyword = কম allintitle + ভালো score।</small>"+
- "<h3>Keywords ("+d.keywords.length+")</h3>"+d.keywords.map(k=>"<div class='kw'>"+esc(k.keyword)+"<span class='badge'>"+k.score+"</span><span class='badge'>"+esc(k.competition)+"</span><br><small>"+esc(k.sources.join(", "))+"</small></div>").join("")+
- (d.questions.length?"<h3>Question keywords</h3>"+d.questions.map(k=>"<div class='kw'>"+esc(k.keyword)+"</div>").join(""):"");}
+ o.innerHTML="<div class='bestCard'><small>Best keyword</small><div class='kwName'>"+esc(d.best.keyword)+"</div>"+
+ "<span class='badge'>score "+d.best.score+"</span>"+compBadge(d.best.competition)+
+ (d.best.kgr!=null?"<span class='badge'>KGR "+Number(d.best.kgr).toFixed(3)+"</span>":"")+
+ "<br><small>"+esc(d.best.note||"")+"</small></div>"+
+ chainChips(d)+sheetHtml(d,true)+
+ "<p><small>"+esc(d.note)+"</small></p>"+
+ (d.questions&&d.questions.length?"<h3>Question keywords</h3>"+d.questions.map(k=>"<div class='kw'>"+esc(k.keyword)+"</div>").join(""):"");}
  catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
 function readyFixes(d){const f=[];const all=[...d.checks,...d.technical.checks];
  all.filter(c=>!c.ok).forEach(c=>f.push("• "+c.label+"\n  Fix: "+c.fix));
@@ -100,7 +188,7 @@ function readyFixes(d){const f=[];const all=[...d.checks,...d.technical.checks];
  if(!d.schemaTypes.length)f.push("• Schema code:\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebPage\",\"name\":\""+(d.title||"")+"\"}</scr"+"ipt>");
  if(d.technical.robotsStatus!==200)f.push("• robots.txt ready:\n  User-agent: *\n  Allow: /\n  Sitemap: "+new URL(d.url).origin+"/sitemap.xml");
  return f.length?f.join("\n\n"):"All checks passed. Rank Math-এ focus keyword বসিয়ে publish করুন।";}
-function checks(list){return "<ul>"+list.map(c=>"<li class='"+(c.ok?"ok":"bad")+"'>"+(c.ok?"✓ ":"✗ ")+esc(c.label)+(c.fix?"<br><small>Fix: "+esc(c.fix)+"</small>":"")+"</li>").join("")+"</ul>";}
+function checks(list){return "<ul class='checks'>"+list.map(c=>"<li class='"+(c.ok?"":"fail")+"'>"+(c.ok?"✓ ":"✗ ")+esc(c.label)+(c.fix?"<span class='fix'>Fix: "+esc(c.fix)+"</span>":"")+"</li>").join("")+"</ul>";}
 function extraHtml(x){if(!x)return"";const na="পাওয়া যায়নি (source দিল না)";
  const row=(label,val,src)=>"<li>"+esc(label)+": <b>"+esc(val==null||val===""?na:val)+"</b> <small>("+esc(src)+")</small></li>";
  return "<h3>Extra real sources</h3><ul>"+
@@ -113,11 +201,11 @@ function extraHtml(x){if(!x)return"";const na="পাওয়া যায়�
  "</ul>";}
 async function audit(){const o=document.getElementById("auditOut");o.innerHTML="<p>Auditing live page…</p>";
  try{const d=await call({mode:"webaudit",input:document.getElementById("url").value,focus:document.getElementById("focus").value});
- o.innerHTML="<p>On-Page Score</p><div class='score'>"+d.score+"/100</div>"+
+ o.innerHTML="<div class='statGrid'><div class='stat'><div class='v'>"+d.score+"/100</div><div class='l'>On-Page Score</div></div><div class='stat'><div class='v'>"+d.technical.score+"/100</div><div class='l'>Technical Score</div></div><div class='stat'><div class='v'>"+d.wordCount+"</div><div class='l'>Words</div></div><div class='stat'><div class='v'>"+d.internalLinks+"</div><div class='l'>Internal links</div></div></div>"+
  "<p><b>Title:</b> "+esc(d.title)+"<br><b>Meta:</b> "+esc(d.metaDescription)+"<br><b>H1:</b> "+esc(d.headings.h1.join(" | "))+
  "<br><b>Words:</b> "+d.wordCount+" • <b>Images:</b> "+d.images+" ("+d.imagesMissingAlt+" missing alt) • <b>Internal links:</b> "+d.internalLinks+
  " • <b>Schema:</b> "+esc(d.schemaTypes.join(", ")||"none")+"</p>"+checks(d.checks)+
- "<h3>Technical SEO</h3><div class='score'>"+d.technical.score+"/100</div>"+checks(d.technical.checks)+
+ "<h3>Technical SEO</h3>"+checks(d.technical.checks)+
  (d.technical.brokenLinks.length?"<p class='bad'>Broken: "+esc(d.technical.brokenLinks.join(", "))+"</p>":"")+
  extraHtml(d.extraSources)+
  "<h3>Ready fixes (copy-paste / Rank Math ধাপ)</h3><pre>"+esc(readyFixes(d))+"</pre><small>"+esc(d.note)+"</small>";}
@@ -189,7 +277,7 @@ async function agentFlow(){const o=document.getElementById("flowOut");const text
   document.getElementById("optInternal").value=document.getElementById("flowInternal").value;
   document.getElementById("optExternal").value=document.getElementById("flowExternal").value;
   document.getElementById("optText").value=text||("This page explains "+kw+" in simple steps. Learn what "+kw+" is, why it matters, how it works, cost, and common questions. Contact us for a free audit and clear next steps.");
-  o.innerHTML="<h3>Keyword sheet</h3><div style='overflow-x:auto'><table border='1' cellpadding='6' style='border-collapse:collapse;width:100%'><tr><th>Keyword</th><th>MSV</th><th>KD</th><th>All in Title</th><th>KDR</th><th>Competition</th></tr>"+(d.kdTable||[]).map(k=>"<tr><td>"+esc(k.keyword)+"</td><td>"+esc(k.msvLabel||"estimate")+"</td><td>"+esc(k.kd||"")+"</td><td>"+(k.allintitle==null?"পাওয়া যায়নি":k.allintitle.toLocaleString())+"</td><td>"+(k.kdr==null?"—":k.kdr)+"</td><td>"+esc(k.competition||"")+"</td></tr>").join("")+"</table></div><small>Sheet থেকে focus keyword বাছুন — উপরে focus keyword দিলে সেটাই ব্যবহার হবে।</small><h3>Best keyword: "+esc(kw)+"</h3><small>Score "+d.best.score+" • "+esc(d.best.competition)+" • Sources: "+esc(d.best.sources.join(", "))+"</small><div id='flowOpt'></div>";
+  o.innerHTML=chainChips(d)+sheetHtml(d,false)+"<small>Sheet থেকে focus keyword বাছুন — উপরে focus keyword দিলে সেটাই ব্যবহার হবে।</small><div class='bestCard'><small>Best keyword</small><div class='kwName'>"+esc(kw)+"</div><span class='badge'>score "+d.best.score+"</span>"+compBadge(d.best.competition)+"<br><small>"+esc(d.best.note||d.best.sources.join(", "))+"</small></div><div id='flowOpt'></div>";
   const keep=document.getElementById("optOut");optimize();
   document.getElementById("flowOpt").innerHTML=keep.innerHTML;
  }catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
