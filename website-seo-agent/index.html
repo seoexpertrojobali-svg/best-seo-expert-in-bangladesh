@@ -113,6 +113,7 @@ table.sheet tr.kwGood td:first-child{box-shadow:inset 4px 0 0 #0a7a33}
 <p><small>Plain text বা topic দিন। Agent নিজে topic বুঝে keyword research → best keyword → title/meta/heading → on-page optimized ready output দেবে। Google submit আপনি Rank Math দিয়ে করবেন।</small></p>
 <label>Topic / niche (plain text থাকলে খালি রাখা যায়)</label><input id="flowTopic" placeholder="e.g. local seo">
 <label>Intent (blank = infer)</label><input id="flowIntent" placeholder="client / sell / appointment / tutorial">
+<label>Country (blank = International)</label><input id="flowCountry" placeholder="e.g. Bangladesh">
 <label>Focus keyword (optional — না দিলে agent research করে বের করবে)</label><input id="flowFocus" placeholder="e.g. on page seo services">
 <label>Related keywords (optional, comma দিয়ে)</label><input id="flowRelated" placeholder="e.g. technical seo, local seo, keyword research">
 <label>Your Title (optional — আপনার নিজের title)</label><input id="flowTitle" placeholder="e.g. On Page SEO Services for Small Business">
@@ -163,9 +164,9 @@ table.sheet tr.kwGood td:first-child{box-shadow:inset 4px 0 0 #0a7a33}
 const API="https://youtube-seo-proxy.rojobali.workers.dev/";
 let CODE="",EMAIL="";
 function tab(x){["flow","kw","audit","opt","wp"].forEach(t=>{document.getElementById("s-"+t).classList.toggle("hide",t!==x);document.getElementById("t-"+t).classList.toggle("on",t===x);});}
-async function call(body){let r;try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),90000);
+async function call(body){let r;try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),150000);
  r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":CODE,"X-Access-Email":EMAIL},body:JSON.stringify(body),signal:ctl.signal});clearTimeout(to);}
- catch(e){throw new Error(e.name==="AbortError"?"সময় বেশি লাগছে — আবার চেষ্টা করুন।":"ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না — আবার চেষ্টা করুন।");}
+ catch(e){throw new Error(e.name==="AbortError"?"১ মিনিটের বেশি লাগছে — আবার চেষ্টা করুন, cache থাকলে দ্রুত হবে।":"ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না — আবার চেষ্টা করুন।");}
  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error==="code_mismatch"?"Email/code ঠিক নেই।":(d.error||"কাজ হয়নি — আবার চেষ্টা করুন।"));return d;}
 function busy(el,msg){const t0=Date.now();const draw=()=>{el.innerHTML="<div class='loading'><span class='spin'></span><span>"+msg+" ("+Math.round((Date.now()-t0)/1000)+" সেকেন্ড)</span></div>";};draw();const iv=setInterval(draw,1000);return ()=>clearInterval(iv);}
 async function unlock(){CODE=document.getElementById("code").value.trim();EMAIL=document.getElementById("email").value.trim().toLowerCase();const m=document.getElementById("gateMsg");const stop=busy(m,"যাচাই হচ্ছে, একটু অপেক্ষা করুন…");
@@ -179,8 +180,11 @@ function kgrCell(k){if(k.kgr==null)return "—";const v=Number(k.kgr).toFixed(3)
  if(k.kgr<0.25)return "<span class='kgrGolden' title='Golden KGR'>"+v+" ★</span>";
  if(k.kgr<1)return "<span class='kgrGood'>"+v+"</span>";
  return "<span class='kgrPlain'>"+v+"</span>";}
-function chainChips(d){const c=d.chainStatus||{};const label={apifyStatus:"Apify",mozStatus:"Moz",kwfinderStatus:"KWFinder",ahrefsStatus:"Ahrefs",keywordsEverywhereStatus:"Keywords Everywhere",dataforseoStatus:"DataForSEO",googleAllintitleStatus:"Google allintitle"};
- const items=Object.keys(label).filter(k=>c[k]).map(k=>"<span class='chip'><b>"+label[k]+":</b> "+esc(String(c[k]).replace(/_/g," "))+"</span>").join("");
+function chainChips(d){const c=d.chainStatus||{};
+ const friendly=v=>String(v||"").replace(/_/g," ").replace("unavailable 403","subscription inactive").replace("credits 0","credits শেষ").replace("not configured","configured নয়").replace("ok partial serp total","ok").replace("ok serp total","ok").replace("ok cached","ok (cache)");
+ const label={apifyStatus:"Apify",kwfinderStatus:"KWFinder",ahrefsStatus:"Ahrefs DA (DR)",googleAllintitleStatus:"Google allintitle",serpAuthorityStatus:"SERP DA/PA",mozStatus:"Moz",keywordsEverywhereStatus:"Keywords Everywhere",dataforseoStatus:"DataForSEO"};
+ const order=["apifyStatus","kwfinderStatus","ahrefsStatus","googleAllintitleStatus","serpAuthorityStatus","mozStatus","keywordsEverywhereStatus","dataforseoStatus"];
+ const items=order.filter(k=>c[k]&&!/not_configured/.test(c[k])).map(k=>"<span class='chip'><b>"+label[k]+":</b> "+esc(friendly(c[k]))+"</span>").join("");
  return items?"<div class='chips'>"+items+"</div>":"";}
 function sheetHtml(d,withFocus){
  SHEET_ROWS=d.kdTable||[];
@@ -210,7 +214,7 @@ function downloadCsv(){const escCsv=v=>'"'+String(v==null?"":v).replace(/"/g,'""
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="keyword-research.csv";a.click();URL.revokeObjectURL(a.href);}
 async function research(){const o=document.getElementById("kwOut");const niche=document.getElementById("niche").value.trim();
  if(!niche){o.innerHTML="<p class='bad'>আগে Niche / Topic লিখুন (যেমন: dental clinic)।</p>";return;}
- const stop=busy(o,"সব API দিয়ে যাচাই করে keyword list তৈরি হচ্ছে, অপেক্ষা করুন…");
+ const stop=busy(o,"সব API দিয়ে যাচাই করে ১৫টা keyword list তৈরি হচ্ছে, ১ মিনিট পর্যন্ত লাগতে পারে, অপেক্ষা করুন…");
  try{const d=await call({mode:"webkeyword",niche:niche,intent:document.getElementById("intent").value,country:document.getElementById("country").value});stop();
  o.innerHTML="<div class='bestCard'><small>Best keyword</small><div class='kwName'>"+esc(d.best.keyword)+"</div>"+
  "<span class='badge'>score "+d.best.score+"</span>"+compBadge(d.best.competition)+
@@ -304,10 +308,10 @@ function topicFromText(text){const stop=new Set("the a an and or for to of in on
 async function agentFlow(){const o=document.getElementById("flowOut");const text=document.getElementById("flowText").value.trim();
  let topic=document.getElementById("flowTopic").value.trim();if(!topic&&text)topic=topicFromText(text);
  if(!topic){o.innerHTML="<p class='bad'>Topic বা plain text দিন।</p>";return;}
- const stop=busy(o,"Agent কাজ করছে: keyword research + on-page output তৈরি হচ্ছে, অপেক্ষা করুন…");
+ const stop=busy(o,"Agent কাজ করছে: keyword research + on-page output, ১ মিনিট পর্যন্ত লাগতে পারে, অপেক্ষা করুন…");
  const givenFocus=document.getElementById("flowFocus").value.trim().toLowerCase();
  const related=document.getElementById("flowRelated").value.trim();
- try{const d=await call({mode:"webkeyword",niche:givenFocus||topic,intent:document.getElementById("flowIntent").value});stop();
+ try{const d=await call({mode:"webkeyword",niche:givenFocus||topic,intent:document.getElementById("flowIntent").value,country:document.getElementById("flowCountry").value});stop();
   const kw=givenFocus||d.best.keyword;
   document.getElementById("optRelated").value=related||d.keywords.slice(1,6).map(k=>k.keyword).join(", ");
   document.getElementById("optKw").value=kw;
