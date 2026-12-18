@@ -66,6 +66,10 @@ ul.checks .fix{display:block;color:#5a6a5e;font-size:13px;margin-top:2px}
   table.sheet{min-width:700px;font-size:13.5px}
   button{width:auto}
 }
+.loading{display:flex;gap:10px;align-items:center;background:#eef6f0;border:1px solid #cfe3d4;border-radius:10px;padding:12px 14px;margin:10px 0;font-weight:600}
+.spin{width:20px;height:20px;flex:0 0 20px;border:3px solid #bcd8c4;border-top-color:#0b6b3a;border-radius:50%;animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+button:disabled{opacity:.55}
 </style></head><body>
 <header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
@@ -133,10 +137,14 @@ ul.checks .fix{display:block;color:#5a6a5e;font-size:13px;margin-top:2px}
 const API="https://youtube-seo-proxy.rojobali.workers.dev/";
 let CODE="",EMAIL="";
 function tab(x){["flow","kw","audit","opt","wp"].forEach(t=>{document.getElementById("s-"+t).classList.toggle("hide",t!==x);document.getElementById("t-"+t).classList.toggle("on",t===x);});}
-async function call(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":CODE,"X-Access-Email":EMAIL},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Failed");return d;}
-async function unlock(){CODE=document.getElementById("code").value.trim();EMAIL=document.getElementById("email").value.trim().toLowerCase();const m=document.getElementById("gateMsg");m.textContent="Checking…";
- try{await call({mode:"verify"});document.getElementById("gate").classList.add("hide");document.getElementById("app").classList.remove("hide");}
- catch(e){m.textContent="Email/code ঠিক নেই। Owner-এর email বা buyer email দিন।";}}
+async function call(body){let r;try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),90000);
+ r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":CODE,"X-Access-Email":EMAIL},body:JSON.stringify(body),signal:ctl.signal});clearTimeout(to);}
+ catch(e){throw new Error(e.name==="AbortError"?"সময় বেশি লাগছে — আবার চেষ্টা করুন।":"ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না — আবার চেষ্টা করুন।");}
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error==="code_mismatch"?"Email/code ঠিক নেই।":(d.error||"কাজ হয়নি — আবার চেষ্টা করুন।"));return d;}
+function busy(el,msg){const t0=Date.now();const draw=()=>{el.innerHTML="<div class='loading'><span class='spin'></span><span>"+msg+" ("+Math.round((Date.now()-t0)/1000)+" সেকেন্ড)</span></div>";};draw();const iv=setInterval(draw,1000);return ()=>clearInterval(iv);}
+async function unlock(){CODE=document.getElementById("code").value.trim();EMAIL=document.getElementById("email").value.trim().toLowerCase();const m=document.getElementById("gateMsg");const stop=busy(m,"যাচাই হচ্ছে, একটু অপেক্ষা করুন…");
+ try{await call({mode:"verify"});stop();m.innerHTML="<b style='color:#0b6b3a'>✓ Unlock হয়েছে! নিচে কাজ শুরু করুন।</b>";document.getElementById("gate").classList.add("hide");document.getElementById("app").classList.remove("hide");}
+ catch(e){stop();m.innerHTML="<b style='color:#b3261e'>"+esc(e.message)+" Owner-এর email অথবা secret code দিন।</b>";}}
 const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let SHEET_ROWS=[];
 function compBadge(c){const s=String(c||"Unknown");const cls=/very low|^low/i.test(s)?"low":/medium/i.test(s)?"med":/high/i.test(s)?"high":"unk";
@@ -172,8 +180,10 @@ function downloadCsv(){const escCsv=v=>'"'+String(v==null?"":v).replace(/"/g,'""
  const lines=SHEET_ROWS.map(k=>[k.keyword,k.msv==null?"":k.msv,k.kd||"",k.allintitle==null?"":k.allintitle,k.kgr==null?"":Number(k.kgr).toFixed(3),k.competition||"",k.note||""].map(escCsv).join(","));
  const blob=new Blob(["\ufeff"+head.join(",")+"\n"+lines.join("\n")],{type:"text/csv"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="keyword-research.csv";a.click();URL.revokeObjectURL(a.href);}
-async function research(){const o=document.getElementById("kwOut");o.innerHTML="<p>সব API দিয়ে যাচাই করে একটাই list তৈরি হচ্ছে… (কিছুটা সময় লাগতে পারে)</p>";
- try{const d=await call({mode:"webkeyword",niche:document.getElementById("niche").value,intent:document.getElementById("intent").value});
+async function research(){const o=document.getElementById("kwOut");const niche=document.getElementById("niche").value.trim();
+ if(!niche){o.innerHTML="<p class='bad'>আগে Niche / Topic লিখুন (যেমন: dental clinic)।</p>";return;}
+ const stop=busy(o,"সব API দিয়ে যাচাই করে keyword list তৈরি হচ্ছে, অপেক্ষা করুন…");
+ try{const d=await call({mode:"webkeyword",niche:niche,intent:document.getElementById("intent").value});stop();
  o.innerHTML="<div class='bestCard'><small>Best keyword</small><div class='kwName'>"+esc(d.best.keyword)+"</div>"+
  "<span class='badge'>score "+d.best.score+"</span>"+compBadge(d.best.competition)+
  (d.best.kgr!=null?"<span class='badge'>KGR "+Number(d.best.kgr).toFixed(3)+"</span>":"")+
@@ -181,7 +191,7 @@ async function research(){const o=document.getElementById("kwOut");o.innerHTML="
  chainChips(d)+sheetHtml(d,true)+
  "<p><small>"+esc(d.note)+"</small></p>"+
  (d.questions&&d.questions.length?"<h3>Question keywords</h3>"+d.questions.map(k=>"<div class='kw'>"+esc(k.keyword)+"</div>").join(""):"");}
- catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
+ catch(e){stop();o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
 function readyFixes(d){const f=[];const all=[...d.checks,...d.technical.checks];
  all.filter(c=>!c.ok).forEach(c=>f.push("• "+c.label+"\n  Fix: "+c.fix));
  if(!d.canonical)f.push("• Canonical code:\n  <link rel=\"canonical\" href=\""+d.url+"\">");
@@ -199,8 +209,9 @@ function extraHtml(x){if(!x)return"";const na="পাওয়া যায়�
  row("urlscan public scans",x.urlscan.totalScans,x.urlscan.source)+
  row("WordPress detected",x.wordpress.detected?"হ্যাঁ"+(x.wordpress.siteName?" — "+x.wordpress.siteName:""):"না / REST বন্ধ",x.wordpress.source)+
  "</ul>";}
-async function audit(){const o=document.getElementById("auditOut");o.innerHTML="<p>Auditing live page…</p>";
- try{const d=await call({mode:"webaudit",input:document.getElementById("url").value,focus:document.getElementById("focus").value});
+async function audit(){const o=document.getElementById("auditOut");if(!document.getElementById("url").value.trim()){o.innerHTML="<p class='bad'>আগে Page URL দিন।</p>";return;}
+ const stop=busy(o,"Live page audit হচ্ছে, অপেক্ষা করুন…");
+ try{const d=await call({mode:"webaudit",input:document.getElementById("url").value,focus:document.getElementById("focus").value});stop();
  o.innerHTML="<div class='statGrid'><div class='stat'><div class='v'>"+d.score+"/100</div><div class='l'>On-Page Score</div></div><div class='stat'><div class='v'>"+d.technical.score+"/100</div><div class='l'>Technical Score</div></div><div class='stat'><div class='v'>"+d.wordCount+"</div><div class='l'>Words</div></div><div class='stat'><div class='v'>"+d.internalLinks+"</div><div class='l'>Internal links</div></div></div>"+
  "<p><b>Title:</b> "+esc(d.title)+"<br><b>Meta:</b> "+esc(d.metaDescription)+"<br><b>H1:</b> "+esc(d.headings.h1.join(" | "))+
  "<br><b>Words:</b> "+d.wordCount+" • <b>Images:</b> "+d.images+" ("+d.imagesMissingAlt+" missing alt) • <b>Internal links:</b> "+d.internalLinks+
@@ -209,7 +220,7 @@ async function audit(){const o=document.getElementById("auditOut");o.innerHTML="
  (d.technical.brokenLinks.length?"<p class='bad'>Broken: "+esc(d.technical.brokenLinks.join(", "))+"</p>":"")+
  extraHtml(d.extraSources)+
  "<h3>Ready fixes (copy-paste / Rank Math ধাপ)</h3><pre>"+esc(readyFixes(d))+"</pre><small>"+esc(d.note)+"</small>";}
- catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
+ catch(e){stop();o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
 function useFocus(kw){document.getElementById("flowFocus").value=kw;document.getElementById("optKw").value=kw;
   document.getElementById("optTitle").value=document.getElementById("flowTitle").value;
   document.getElementById("optDesc").value=document.getElementById("flowDesc").value;
@@ -265,10 +276,10 @@ function topicFromText(text){const stop=new Set("the a an and or for to of in on
 async function agentFlow(){const o=document.getElementById("flowOut");const text=document.getElementById("flowText").value.trim();
  let topic=document.getElementById("flowTopic").value.trim();if(!topic&&text)topic=topicFromText(text);
  if(!topic){o.innerHTML="<p class='bad'>Topic বা plain text দিন।</p>";return;}
- o.innerHTML="<p>Agent কাজ করছে: keyword research…</p>";
+ const stop=busy(o,"Agent কাজ করছে: keyword research + on-page output তৈরি হচ্ছে, অপেক্ষা করুন…");
  const givenFocus=document.getElementById("flowFocus").value.trim().toLowerCase();
  const related=document.getElementById("flowRelated").value.trim();
- try{const d=await call({mode:"webkeyword",niche:givenFocus||topic,intent:document.getElementById("flowIntent").value});
+ try{const d=await call({mode:"webkeyword",niche:givenFocus||topic,intent:document.getElementById("flowIntent").value});stop();
   const kw=givenFocus||d.best.keyword;
   document.getElementById("optRelated").value=related||d.keywords.slice(1,6).map(k=>k.keyword).join(", ");
   document.getElementById("optKw").value=kw;
@@ -280,11 +291,11 @@ async function agentFlow(){const o=document.getElementById("flowOut");const text
   o.innerHTML=chainChips(d)+sheetHtml(d,false)+"<small>Sheet থেকে focus keyword বাছুন — উপরে focus keyword দিলে সেটাই ব্যবহার হবে।</small><div class='bestCard'><small>Best keyword</small><div class='kwName'>"+esc(kw)+"</div><span class='badge'>score "+d.best.score+"</span>"+compBadge(d.best.competition)+"<br><small>"+esc(d.best.note||d.best.sources.join(", "))+"</small></div><div id='flowOpt'></div>";
   const keep=document.getElementById("optOut");optimize();
   document.getElementById("flowOpt").innerHTML=keep.innerHTML;
- }catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
+ }catch(e){stop();o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
 async function downloadPlugin(){
  if(!window.JSZip){await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
  const zip=new JSZip();zip.folder("rojob-seo-agent").file("rojob-seo-agent.php",PLUGIN_PHP);
  const blob=await zip.generateAsync({type:"blob"});const a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="rojob-seo-agent.zip";a.click();URL.revokeObjectURL(a.href);}
-const PLUGIN_PHP="<?php\n/**\n * Plugin Name: Rojob SEO Agent\n * Description: Automatic free WordPress SEO: meta description, Open Graph, schema, canonical, image alt fallback. Skips output if Rank Math or Yoast is active to avoid conflicts.\n * Version: 1.0.0\n * Author: Rojob Ali\n */\nif (!defined('ABSPATH')) exit;\nfunction rjseo_has_seo_plugin() {\n    return defined('RANK_MATH_VERSION') || defined('WPSEO_VERSION') || class_exists('RankMath') || class_exists('WPSEO_Frontend');\n}\nfunction rjseo_description() {\n    if (is_singular()) {\n        $post = get_post();\n        $text = $post ? wp_strip_all_tags($post->post_excerpt ?: $post->post_content) : '';\n    } else {\n        $text = get_bloginfo('description');\n    }\n    $text = trim(preg_replace('/\\s+/', ' ', $text));\n    if (strlen($text) > 160) $text = substr($text, 0, 157) . '...';\n    return $text ?: get_bloginfo('name');\n}\nadd_action('wp_head', function () {\n    if (rjseo_has_seo_plugin()) return;\n    $title = wp_get_document_title();\n    $desc = rjseo_description();\n    $url = is_singular() ? get_permalink() : home_url(add_query_arg([], $GLOBALS['wp']->request ?? ''));\n    echo \"\\n<!-- Rojob SEO Agent -->\\n\";\n    echo '<meta name=\"description\" content=\"' . esc_attr($desc) . '\">' . \"\\n\";\n    echo '<meta name=\"robots\" content=\"index,follow,max-image-preview:large\">' . \"\\n\";\n    echo '<link rel=\"canonical\" href=\"' . esc_url($url) . '\">' . \"\\n\";\n    echo '<meta property=\"og:title\" content=\"' . esc_attr($title) . '\">' . \"\\n\";\n    echo '<meta property=\"og:description\" content=\"' . esc_attr($desc) . '\">' . \"\\n\";\n    echo '<meta property=\"og:type\" content=\"' . (is_singular('post') ? 'article' : 'website') . '\">' . \"\\n\";\n    echo '<meta property=\"og:url\" content=\"' . esc_url($url) . '\">' . \"\\n\";\n    if (is_singular() && has_post_thumbnail()) {\n        echo '<meta property=\"og:image\" content=\"' . esc_url(get_the_post_thumbnail_url(null, 'large')) . '\">' . \"\\n\";\n    }\n    $schema = [\n        '@context' => 'https://schema.org',\n        '@type' => is_singular('post') ? 'Article' : 'WebPage',\n        'headline' => $title,\n        'description' => $desc,\n        'url' => $url,\n        'publisher' => ['@type' => 'Organization', 'name' => get_bloginfo('name'), 'url' => home_url('/')],\n    ];\n    echo '<script type=\"application/ld+json\">' . wp_json_encode($schema) . '</script>' . \"\\n\";\n}, 5);\nadd_filter('wp_get_attachment_image_attributes', function ($attr, $attachment) {\n    if (empty($attr['alt'])) {\n        $attr['alt'] = get_the_title($attachment->ID) ?: get_bloginfo('name');\n    }\n    return $attr;\n}, 10, 2);\nadd_action('init', function () {\n    // WordPress core sitemap stays available at /sitemap.xml; nothing paid, no API keys.\n});\n";
+const PLUGIN_PHP="<?php\n/**\n * Plugin Name: Rojob SEO Agent\n * Description: Automatic free WordPress SEO: meta description, Open Graph, schema, canonical, image alt fallback. Skips output if Rank Math or Yoast is active to avoid conflicts.\n * Version: 1.0.0\n * Author: Rojob Ali\n */\nif (!defined('ABSPATH')) exit;\nfunction rjseo_has_seo_plugin() {\n    return defined('RANK_MATH_VERSION') || defined('WPSEO_VERSION') || class_exists('RankMath') || class_exists('WPSEO_Frontend');\n}\nfunction rjseo_description() {\n    if (is_singular()) {\n        $post = get_post();\n        $text = $post ? wp_strip_all_tags($post->post_excerpt ?: $post->post_content) : '';\n    } else {\n        $text = get_bloginfo('description');\n    }\n    $text = trim(preg_replace('/\\s+/', ' ', $text));\n    if (strlen($text) > 160) $text = substr($text, 0, 157) . '...';\n    return $text ?: get_bloginfo('name');\n}\nadd_action('wp_head', function () {\n    if (rjseo_has_seo_plugin()) return;\n    $title = wp_get_document_title();\n    $desc = rjseo_description();\n    $url = is_singular() ? get_permalink() : home_url(add_query_arg([], $GLOBALS['wp']->request ?? ''));\n    echo \"\\n<!-- Rojob SEO Agent -->\\n\";\n    echo '<meta name=\"description\" content=\"' . esc_attr($desc) . '\">' . \"\\n\";\n    echo '<meta name=\"robots\" content=\"index,follow,max-image-preview:large\">' . \"\\n\";\n    echo '<link rel=\"canonical\" href=\"' . esc_url($url) . '\">' . \"\\n\";\n    echo '<meta property=\"og:title\" content=\"' . esc_attr($title) . '\">' . \"\\n\";\n    echo '<meta property=\"og:description\" content=\"' . esc_attr($desc) . '\">' . \"\\n\";\n    echo '<meta property=\"og:type\" content=\"' . (is_singular('post') ? 'article' : 'website') . '\">' . \"\\n\";\n    echo '<meta property=\"og:url\" content=\"' . esc_url($url) . '\">' . \"\\n\";\n    if (is_singular() && has_post_thumbnail()) {\n        echo '<meta property=\"og:image\" content=\"' . esc_url(get_the_post_thumbnail_url(null, 'large')) . '\">' . \"\\n\";\n    }\n    $schema = [\n        '@context' => 'https://schema.org',\n        '@type' => is_singular('post') ? 'Article' : 'WebPage',\n        'headline' => $title,\n        'description' => $desc,\n        'url' => $url,\n        'publisher' => ['@type' => 'Organization', 'name' => get_bloginfo('name'), 'url' => home_url('/')],\n    ];\n    echo '<script type=\"application/ld+json\">' . wp_json_encode($schema) . '<\/script>' . \"\\n\";\n}, 5);\nadd_filter('wp_get_attachment_image_attributes', function ($attr, $attachment) {\n    if (empty($attr['alt'])) {\n        $attr['alt'] = get_the_title($attachment->ID) ?: get_bloginfo('name');\n    }\n    return $attr;\n}, 10, 2);\nadd_action('init', function () {\n    // WordPress core sitemap stays available at /sitemap.xml; nothing paid, no API keys.\n});\n";
 </script></body></html>
