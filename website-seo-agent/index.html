@@ -35,6 +35,8 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <p><small>Plain text বা topic দিন। Agent নিজে topic বুঝে keyword research → best keyword → title/meta/heading → on-page optimized ready output দেবে। Google submit আপনি Rank Math দিয়ে করবেন।</small></p>
 <label>Topic / niche (plain text থাকলে খালি রাখা যায়)</label><input id="flowTopic" placeholder="e.g. local seo">
 <label>Intent (blank = infer)</label><input id="flowIntent" placeholder="client / sell / appointment / tutorial">
+<label>Focus keyword (optional — না দিলে agent research করে বের করবে)</label><input id="flowFocus" placeholder="e.g. on page seo services">
+<label>Related keywords (optional, comma দিয়ে)</label><input id="flowRelated" placeholder="e.g. technical seo, local seo, keyword research">
 <label>Buyer plain text (optional)</label><textarea id="flowText" rows="7" placeholder="Buyer-এর plain text paste করুন"></textarea>
 <button onclick="agentFlow()">Run Agent</button><div id="flowOut"></div></section>
 <section class="card hide" id="s-kw"><h2>Keyword Research</h2>
@@ -48,7 +50,7 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <button onclick="audit()">Audit</button><div id="auditOut"></div></section>
 
 <section class="card hide" id="s-opt"><h2>Content Optimizer</h2>
-<label>Focus keyword</label><input id="optKw" placeholder="e.g. on page seo services">
+<label>Focus keyword</label><input id="optKw" placeholder="e.g. on page seo services"><label>Related keywords (comma)</label><input id="optRelated" placeholder="technical seo, local seo">
 <label>Plain text from buyer</label><textarea id="optText" rows="8" placeholder="Paste the plain text here"></textarea>
 <button onclick="optimize()">Optimize</button><div id="optOut"></div></section>
 
@@ -107,7 +109,9 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  const first=text.replace(/\s+/g," ").slice(0,110);
  const meta=(kw.replace(/\b\w/g,c=>c.toUpperCase())+": "+first+"… Learn benefits, steps and get a free quote today.").slice(0,160);
  const slug=kw.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ const relatedList=(document.getElementById("optRelated")?document.getElementById("optRelated").value:"").split(",").map(x=>x.trim()).filter(Boolean);
  const paras=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const docText=title.split("|")[0].trim()+"\n\n"+paras.join("\n\n")+"\n\nWhat is "+kw+"?\n"+kw+" helps your business get found on Google and turn visitors into customers.\n\nBenefits of "+kw+"\n- More visibility on Google\n- More calls and enquiries\n- Clear, trusted online presence"+(relatedList.length?"\n\nRelated services\n"+relatedList.map(r=>"- "+r+": ask us how "+r+" works with "+kw+".").join("\n"):"")+"\n\nFAQs about "+kw+"\nQ: How long does "+kw+" take?\nA: It depends on competition; we start with quick fixes and report progress clearly.";
  const bodyHtml=paras.map((x,i)=>"<p>"+esc(x)+"</p>").join("\n");
  const readyHtml="<!-- SEO head: paste in Rank Math fields or theme head -->\n<title>"+title+"</title>\n<meta name=\"description\" content=\""+meta+"\">\n<link rel=\"canonical\" href=\"https://YOURSITE.com/"+slug+"/\">\n<meta property=\"og:title\" content=\""+title+"\">\n<meta property=\"og:description\" content=\""+meta+"\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\",\"headline\":\""+title+"\",\"description\":\""+meta+"\"}</scr"+"ipt>\n\n<!-- Page body -->\n<h1>"+title.split("|")[0].trim()+"</h1>\n"+bodyHtml+"\n<h2>What is "+kw+"?</h2>\n<h2>Benefits of "+kw+"</h2>\n<h2>How "+kw+" works step by step</h2>\n<h2>"+kw+" cost</h2>\n<h2>FAQs about "+kw+"</h2>";
  o.innerHTML="<h3>Optimized package</h3><pre>Focus keyword: "+esc(kw)+"\nSEO title ("+title.length+" chars): "+esc(title)+
@@ -116,6 +120,8 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  "\nWord count: "+words+" | Keyword used: "+count+" times | Density: "+density+"% (target 0.5–2.5%)"+
  "\nInternal links: link this page to your services page and 2 related guides with anchor \""+esc(kw)+"\""+
  "\nImage alt: "+esc(kw)+" step by step guide</pre>"+
+ "<h3>Google Doc-এ copy করার মতো সাজানো লেখা</h3><pre id='docOut'>"+esc(docText)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('docOut').innerText)\">Copy Doc লেখা</button>"+
+ "<h3>Before / After</h3><pre>Before: plain text, heading/keyword structure ছিল না ("+words+" words)\nAfter: H1 + H2 heading, focus keyword ""+esc(kw)+"" স্বাভাবিকভাবে, related keyword বসানো, Rank Math field ready</pre>"+
  "<h3>Ready copy-paste HTML (agent coded for you)</h3><pre id='readyHtml'>"+esc(readyHtml)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('readyHtml').innerText)\">Copy ready HTML</button>"+
  "<h3>Rank Math steps</h3><ol><li>Edit page in WordPress, open Rank Math box.</li><li>Focus keyword: "+esc(kw)+"</li><li>Paste SEO title and meta description above.</li><li>Set slug, one H1, H2s above.</li><li>Add internal links + image alt, FAQ schema.</li><li>Publish, then Audit this URL in tab 2.</li></ol>";}
 function topicFromText(text){const stop=new Set("the a an and or for to of in on with is are we our your you this that from will can".split(" "));
@@ -125,8 +131,11 @@ async function agentFlow(){const o=document.getElementById("flowOut");const text
  let topic=document.getElementById("flowTopic").value.trim();if(!topic&&text)topic=topicFromText(text);
  if(!topic){o.innerHTML="<p class='bad'>Topic বা plain text দিন।</p>";return;}
  o.innerHTML="<p>Agent কাজ করছে: keyword research…</p>";
- try{const d=await call({mode:"webkeyword",niche:topic,intent:document.getElementById("flowIntent").value});
-  const kw=d.best.keyword;
+ const givenFocus=document.getElementById("flowFocus").value.trim().toLowerCase();
+ const related=document.getElementById("flowRelated").value.trim();
+ try{const d=await call({mode:"webkeyword",niche:givenFocus||topic,intent:document.getElementById("flowIntent").value});
+  const kw=givenFocus||d.best.keyword;
+  document.getElementById("optRelated").value=related||d.keywords.slice(1,6).map(k=>k.keyword).join(", ");
   document.getElementById("optKw").value=kw;
   document.getElementById("optText").value=text||("This page explains "+kw+" in simple steps. Learn what "+kw+" is, why it matters, how it works, cost, and common questions. Contact us for a free audit and clear next steps.");
   o.innerHTML="<h3>Best keyword: "+esc(kw)+"</h3><small>Score "+d.best.score+" • "+esc(d.best.competition)+" • Sources: "+esc(d.best.sources.join(", "))+"</small><div id='flowOpt'></div>";
