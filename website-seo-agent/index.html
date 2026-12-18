@@ -18,20 +18,26 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
 <div class="wrap">
-<div class="card" id="gate"><h2>Secret Code</h2>
+<div class="card" id="gate"><h2>Email Access</h2>
 <p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — everything runs on free sources (Google/Bing/DuckDuckGo autocomplete, Wikipedia) with fallback if one source stops. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
-<label>Secret code</label><input id="code" type="password" autocomplete="off">
+<label>Your email (owner / buyer email)</label><input id="email" type="email" placeholder="you@example.com"><label>Or secret code</label><input id="code" type="password" autocomplete="off">
 <button onclick="unlock()">Unlock</button><p id="gateMsg"></p></div>
 
 <div id="app" class="hide">
 <div class="tabs">
-<button id="t-kw" class="on" onclick="tab('kw')">1. Keyword Research</button>
+<button id="t-flow" class="on" onclick="tab('flow')">Agent Flow</button><button id="t-kw" onclick="tab('kw')">1. Keyword Research</button>
 <button id="t-audit" onclick="tab('audit')">2. On-Page + Technical Audit</button>
 <button id="t-opt" onclick="tab('opt')">3. Content Optimizer</button>
 <button id="t-wp" onclick="tab('wp')">4. Rank Math Checklist</button>
 </div>
 
-<section class="card" id="s-kw"><h2>Keyword Research</h2>
+<section class="card" id="s-flow"><h2>Agent Flow — একটানা কাজ</h2>
+<p><small>Plain text বা topic দিন। Agent নিজে topic বুঝে keyword research → best keyword → title/meta/heading → on-page optimized ready output দেবে। Google submit আপনি Rank Math দিয়ে করবেন।</small></p>
+<label>Topic / niche (plain text থাকলে খালি রাখা যায়)</label><input id="flowTopic" placeholder="e.g. local seo">
+<label>Intent (blank = infer)</label><input id="flowIntent" placeholder="client / sell / appointment / tutorial">
+<label>Buyer plain text (optional)</label><textarea id="flowText" rows="7" placeholder="Buyer-এর plain text paste করুন"></textarea>
+<button onclick="agentFlow()">Run Agent</button><div id="flowOut"></div></section>
+<section class="card hide" id="s-kw"><h2>Keyword Research</h2>
 <label>Niche / Topic</label><input id="niche" placeholder="e.g. local seo, dental clinic, wordpress website">
 <label>Intent (blank = tool will infer)</label><input id="intent" placeholder="e.g. client, sell, appointment, tutorial">
 <button onclick="research()">Research</button><div id="kwOut"></div></section>
@@ -63,12 +69,12 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 </div>
 <script>
 const API="https://youtube-seo-proxy.rojobali.workers.dev/";
-let CODE="";
-function tab(x){["kw","audit","opt","wp"].forEach(t=>{document.getElementById("s-"+t).classList.toggle("hide",t!==x);document.getElementById("t-"+t).classList.toggle("on",t===x);});}
-async function call(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":CODE},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Failed");return d;}
-async function unlock(){CODE=document.getElementById("code").value.trim();const m=document.getElementById("gateMsg");m.textContent="Checking…";
+let CODE="",EMAIL="";
+function tab(x){["flow","kw","audit","opt","wp"].forEach(t=>{document.getElementById("s-"+t).classList.toggle("hide",t!==x);document.getElementById("t-"+t).classList.toggle("on",t===x);});}
+async function call(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":CODE,"X-Access-Email":EMAIL},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Failed");return d;}
+async function unlock(){CODE=document.getElementById("code").value.trim();EMAIL=document.getElementById("email").value.trim().toLowerCase();const m=document.getElementById("gateMsg");m.textContent="Checking…";
  try{await call({mode:"verify"});document.getElementById("gate").classList.add("hide");document.getElementById("app").classList.remove("hide");}
- catch(e){m.textContent="Code ঠিক নেই, আবার চেষ্টা করুন।";}}
+ catch(e){m.textContent="Email/code ঠিক নেই। Owner-এর email বা buyer email দিন।";}}
 const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 async function research(){const o=document.getElementById("kwOut");o.innerHTML="<p>Researching free sources…</p>";
  try{const d=await call({mode:"webkeyword",niche:document.getElementById("niche").value,intent:document.getElementById("intent").value});
@@ -76,6 +82,12 @@ async function research(){const o=document.getElementById("kwOut");o.innerHTML="
  "<h3>Keywords ("+d.keywords.length+")</h3>"+d.keywords.map(k=>"<div class='kw'>"+esc(k.keyword)+"<span class='badge'>"+k.score+"</span><span class='badge'>"+esc(k.competition)+"</span><br><small>"+esc(k.sources.join(", "))+"</small></div>").join("")+
  (d.questions.length?"<h3>Question keywords</h3>"+d.questions.map(k=>"<div class='kw'>"+esc(k.keyword)+"</div>").join(""):"");}
  catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
+function readyFixes(d){const f=[];const all=[...d.checks,...d.technical.checks];
+ all.filter(c=>!c.ok).forEach(c=>f.push("• "+c.label+"\n  Fix: "+c.fix));
+ if(!d.canonical)f.push("• Canonical code:\n  <link rel=\"canonical\" href=\""+d.url+"\">");
+ if(!d.schemaTypes.length)f.push("• Schema code:\n  <script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"WebPage\",\"name\":\""+(d.title||"")+"\"}</scr"+"ipt>");
+ if(d.technical.robotsStatus!==200)f.push("• robots.txt ready:\n  User-agent: *\n  Allow: /\n  Sitemap: "+new URL(d.url).origin+"/sitemap.xml");
+ return f.length?f.join("\n\n"):"All checks passed. Rank Math-এ focus keyword বসিয়ে publish করুন।";}
 function checks(list){return "<ul>"+list.map(c=>"<li class='"+(c.ok?"ok":"bad")+"'>"+(c.ok?"✓ ":"✗ ")+esc(c.label)+(c.fix?"<br><small>Fix: "+esc(c.fix)+"</small>":"")+"</li>").join("")+"</ul>";}
 async function audit(){const o=document.getElementById("auditOut");o.innerHTML="<p>Auditing live page…</p>";
  try{const d=await call({mode:"webaudit",input:document.getElementById("url").value,focus:document.getElementById("focus").value});
@@ -85,7 +97,7 @@ async function audit(){const o=document.getElementById("auditOut");o.innerHTML="
  " • <b>Schema:</b> "+esc(d.schemaTypes.join(", ")||"none")+"</p>"+checks(d.checks)+
  "<h3>Technical SEO</h3><div class='score'>"+d.technical.score+"/100</div>"+checks(d.technical.checks)+
  (d.technical.brokenLinks.length?"<p class='bad'>Broken: "+esc(d.technical.brokenLinks.join(", "))+"</p>":"")+
- "<small>"+esc(d.note)+"</small>";}
+ "<h3>Ready fixes (copy-paste / Rank Math ধাপ)</h3><pre>"+esc(readyFixes(d))+"</pre><small>"+esc(d.note)+"</small>";}
  catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
 function optimize(){const kw=document.getElementById("optKw").value.trim().toLowerCase();const text=document.getElementById("optText").value.trim();
  const o=document.getElementById("optOut");if(!kw||!text){o.innerHTML="<p class='bad'>Focus keyword and plain text both needed.</p>";return;}
@@ -106,6 +118,21 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  "\nImage alt: "+esc(kw)+" step by step guide</pre>"+
  "<h3>Ready copy-paste HTML (agent coded for you)</h3><pre id='readyHtml'>"+esc(readyHtml)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('readyHtml').innerText)\">Copy ready HTML</button>"+
  "<h3>Rank Math steps</h3><ol><li>Edit page in WordPress, open Rank Math box.</li><li>Focus keyword: "+esc(kw)+"</li><li>Paste SEO title and meta description above.</li><li>Set slug, one H1, H2s above.</li><li>Add internal links + image alt, FAQ schema.</li><li>Publish, then Audit this URL in tab 2.</li></ol>";}
+function topicFromText(text){const stop=new Set("the a an and or for to of in on with is are we our your you this that from will can".split(" "));
+ const freq={};text.toLowerCase().replace(/[^a-z\s]/g," ").split(/\s+/).forEach(w=>{if(w.length>3&&!stop.has(w))freq[w]=(freq[w]||0)+1;});
+ return Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).join(" ");}
+async function agentFlow(){const o=document.getElementById("flowOut");const text=document.getElementById("flowText").value.trim();
+ let topic=document.getElementById("flowTopic").value.trim();if(!topic&&text)topic=topicFromText(text);
+ if(!topic){o.innerHTML="<p class='bad'>Topic বা plain text দিন।</p>";return;}
+ o.innerHTML="<p>Agent কাজ করছে: keyword research…</p>";
+ try{const d=await call({mode:"webkeyword",niche:topic,intent:document.getElementById("flowIntent").value});
+  const kw=d.best.keyword;
+  document.getElementById("optKw").value=kw;
+  document.getElementById("optText").value=text||("This page explains "+kw+" in simple steps. Learn what "+kw+" is, why it matters, how it works, cost, and common questions. Contact us for a free audit and clear next steps.");
+  o.innerHTML="<h3>Best keyword: "+esc(kw)+"</h3><small>Score "+d.best.score+" • "+esc(d.best.competition)+" • Sources: "+esc(d.best.sources.join(", "))+"</small><div id='flowOpt'></div>";
+  const keep=document.getElementById("optOut");optimize();
+  document.getElementById("flowOpt").innerHTML=keep.innerHTML;
+ }catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
 async function downloadPlugin(){
  if(!window.JSZip){await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});}
  const zip=new JSZip();zip.folder("rojob-seo-agent").file("rojob-seo-agent.php",PLUGIN_PHP);
