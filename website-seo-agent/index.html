@@ -70,12 +70,13 @@ ul.checks .fix{display:block;color:#5a6a5e;font-size:13px;margin-top:2px}
 .spin{width:20px;height:20px;flex:0 0 20px;border:3px solid #bcd8c4;border-top-color:#0b6b3a;border-radius:50%;animation:sp 0.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 button:disabled{opacity:.55}
+.kwGood{background:#e7f7ec}.kwGoodName{color:#0a7a33}
 </style></head><body>
 <header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
 <div class="wrap">
 <div class="card" id="gate"><h2>Email Access</h2>
-<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — সব API মিলে একটাই যাচাই করা keyword list (Keyword, MSV, KD, Allintitle, KGR, Competition, Note); একটি API limit শেষ হলে পরেরটি কাজ করে। Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
+<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — সব API মিলে একটাই যাচাই করা keyword list (Keyword, MSV, KD, DA, PA, Competition, Allintitle, KGR, Remark/Note); একটি API limit শেষ হলে পরেরটি কাজ করে। Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
 <label>Your email (owner / buyer email)</label><input id="email" type="email" placeholder="you@example.com"><label>Or secret code</label><input id="code" type="password" autocomplete="off">
 <button onclick="unlock()">Unlock</button><p id="gateMsg"></p></div>
 
@@ -102,7 +103,7 @@ button:disabled{opacity:.55}
 <section class="card hide" id="s-kw"><h2>Keyword Research</h2>
 <label>Niche / Topic</label><input id="niche" placeholder="e.g. local seo, dental clinic, wordpress website">
 <label>Intent (blank = tool will infer)</label><input id="intent" placeholder="e.g. client, sell, appointment, tutorial">
-<p><small>একটাই list: Keyword | MSV | KD | Allintitle | KGR | Competition | Note। Google allintitle count + Apify/Moz/KWFinder/Ahrefs/Keywords Everywhere chain দিয়ে যাচাই; source Note-এ।</small></p><button onclick="research()">Research</button><div id="kwOut"></div></section>
+<p><small>একটাই list: Keyword | MSV | KD | DA | PA | Competition | Allintitle | KGR | Remark/Note। Google allintitle count + Apify/Moz/KWFinder/Ahrefs/Keywords Everywhere chain দিয়ে যাচাই; source Note-এ।</small></p><button onclick="research()">Research</button><div id="kwOut"></div></section>
 
 <section class="card hide" id="s-audit"><h2>On-Page + Technical SEO Audit</h2>
 <label>Page URL</label><input id="url" placeholder="https://example.com/page">
@@ -158,26 +159,28 @@ function chainChips(d){const c=d.chainStatus||{};const label={apifyStatus:"Apify
  return items?"<div class='chips'>"+items+"</div>":"";}
 function sheetHtml(d,withFocus){
  SHEET_ROWS=d.kdTable||[];
- const rows=SHEET_ROWS.map(k=>"<tr><td><b>"+esc(k.keyword)+"</b>"+(withFocus?"<br><button class='ghost' onclick=\"useFocus('"+esc(k.keyword).replace(/'/g,"")+"')\">Focus হিসেবে নিন</button>":"")+"</td>"+
+ const rows=SHEET_ROWS.map(k=>"<tr"+(k.highlight?" class='kwGood'":"")+"><td><b"+(k.highlight?" class='kwGoodName'":"")+">"+esc(k.keyword)+(k.highlight?" ★":"")+"</b>"+(withFocus?"<br><button class='ghost' onclick=\"useFocus('"+esc(k.keyword).replace(/'/g,"")+"')\">Focus হিসেবে নিন</button>":"")+"</td>"+
  "<td class='num'>"+(k.msvSource==="estimate"?"≈":"")+esc(k.msvLabel||"—")+"</td>"+
  "<td class='num'>"+esc(k.kd||"—")+"</td>"+
+ "<td class='num'>"+esc(k.daSummary||"—")+"</td>"+
+ "<td class='num'>"+esc(k.paSummary||"—")+"</td>"+
+ "<td>"+compBadge(k.competition)+"</td>"+
  "<td class='num'>"+(k.allintitle==null?"পাওয়া যায়নি":Number(k.allintitle).toLocaleString())+"</td>"+
  "<td>"+kgrCell(k)+"</td>"+
- "<td>"+compBadge(k.competition)+"<br><small>"+esc(k.decision||"")+"</small></td>"+
- "<td class='note'>"+esc(k.note||"")+"</td></tr>").join("");
+ "<td class='note'><b>"+esc(k.remark||k.decision||"")+"</b><br>"+esc(k.note||"")+"</td></tr>").join("");
  return "<div class='sheetTools'><b>Keyword Research List</b><span class='spacer'></span>"+
  "<button class='ghost small' onclick='copySheet()'>Copy sheet</button>"+
  "<button class='ghost small' onclick='downloadCsv()'>Download CSV</button></div>"+
- "<div class='tableWrap'><table class='sheet'><tr><th>Keyword</th><th>MSV</th><th>KD</th><th>Allintitle</th><th>KGR</th><th>Competition</th><th>Note</th></tr>"+rows+"</table></div>"+
+ "<div class='tableWrap'><table class='sheet'><tr><th>Keyword</th><th>MSV</th><th>KD</th><th>DA</th><th>PA</th><th>Competition</th><th>Allintitle</th><th>KGR</th><th>Remark/Note</th></tr>"+rows+"</table></div>"+
  "<small>KGR = Allintitle ÷ MSV। <b>0.25-এর নিচে golden ★</b>, 1-এর নিচে ভালো। MSV-তে ≈ মানে estimate; কোন API থেকে এসেছে Note-এ লেখা। একটি API limit শেষ হলে পরেরটি দিয়ে যাচাই হয়।</small>";
 }
-function sheetTsv(){const head=["Keyword","MSV","KD","Allintitle","KGR","Competition","Note"];
- const lines=SHEET_ROWS.map(k=>[k.keyword,k.msv==null?"":k.msv,k.kd||"",k.allintitle==null?"":k.allintitle,k.kgr==null?"":Number(k.kgr).toFixed(3),k.competition||"",k.note||""].join("\t"));
+function sheetTsv(){const head=["Keyword","MSV","KD","DA","PA","Competition","Allintitle","KGR","Remark/Note"];
+ const lines=SHEET_ROWS.map(k=>[k.keyword,k.msv==null?"":k.msv,k.kd||"",k.daSummary||"",k.paSummary||"",k.competition||"",k.allintitle==null?"":k.allintitle,k.kgr==null?"":Number(k.kgr).toFixed(3),(k.remark?k.remark+" | ":"")+(k.note||"")].join("\t"));
  return head.join("\t")+"\n"+lines.join("\n");}
 async function copySheet(){try{await navigator.clipboard.writeText(sheetTsv());alert("Sheet copy হয়েছে — Google Sheet/Excel-এ paste করুন।");}catch(e){alert("Copy হয়নি, CSV download করুন।");}}
 function downloadCsv(){const escCsv=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
- const head=["Keyword","MSV","KD","Allintitle","KGR","Competition","Note"];
- const lines=SHEET_ROWS.map(k=>[k.keyword,k.msv==null?"":k.msv,k.kd||"",k.allintitle==null?"":k.allintitle,k.kgr==null?"":Number(k.kgr).toFixed(3),k.competition||"",k.note||""].map(escCsv).join(","));
+ const head=["Keyword","MSV","KD","DA","PA","Competition","Allintitle","KGR","Remark/Note"];
+ const lines=SHEET_ROWS.map(k=>[k.keyword,k.msv==null?"":k.msv,k.kd||"",k.daSummary||"",k.paSummary||"",k.competition||"",k.allintitle==null?"":k.allintitle,k.kgr==null?"":Number(k.kgr).toFixed(3),(k.remark?k.remark+" | ":"")+(k.note||"")].map(escCsv).join(","));
  const blob=new Blob(["\ufeff"+head.join(",")+"\n"+lines.join("\n")],{type:"text/csv"});
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="keyword-research.csv";a.click();URL.revokeObjectURL(a.href);}
 async function research(){const o=document.getElementById("kwOut");const niche=document.getElementById("niche").value.trim();
