@@ -19,7 +19,7 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
 <div class="wrap">
 <div class="card" id="gate"><h2>Email Access</h2>
-<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — everything runs on free real sources (Google/Bing/DuckDuckGo/Brave/YouTube autocomplete, Wikipedia, Bing allintitle, DNS, RDAP domain age, Wayback, urlscan, WordPress REST) with fallback if one source stops. Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
+<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — everything runs on free real sources (Google/Bing/DuckDuckGo/Brave autocomplete, Wikipedia, Bing allintitle, DNS, RDAP domain age, Wayback, urlscan, WordPress REST) with fallback if one source stops. Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
 <label>Your email (owner / buyer email)</label><input id="email" type="email" placeholder="you@example.com"><label>Or secret code</label><input id="code" type="password" autocomplete="off">
 <button onclick="unlock()">Unlock</button><p id="gateMsg"></p></div>
 
@@ -131,35 +131,43 @@ function parseLinks(id){return document.getElementById(id).value.split(/\n+/).ma
 function linkify(html,links,external){let used=[];links.forEach(L=>{const a=esc(L.anchor);const tag="<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+a+"</a>";
  if(html.toLowerCase().includes(a.toLowerCase())&&!used.includes(L.url)){html=html.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),tag);used.push(L.url);}});
  const rest=links.filter(L=>!used.includes(L.url));
- if(rest.length)html+="\n<p>"+(external?"Trusted source: ":"Related: ")+rest.map(L=>"<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+esc(L.anchor)+"</a>").join(" • ")+"</p>";
+ if(rest.length)html+="\n<p>"+rest.map(L=>(external?"Learn more from ":"See also our ")+"<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+esc(L.anchor)+"</a>"+(external?" for official guidance.":" for full details.")).join(" ")+"</p>";
  return html;}
 function docLinks(text,links){let out=text;links.forEach(L=>{if(out.toLowerCase().includes(L.anchor.toLowerCase()))out=out.replace(new RegExp(L.anchor.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),L.anchor+" ("+L.url+")");else out+="\n- "+L.anchor+": "+L.url;});return out;}
+let DOC_HTML="";
+async function copyDoc(){try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([DOC_HTML],{type:"text/html"}),"text/plain":new Blob([document.getElementById("docOut").innerText],{type:"text/plain"})})]);}catch(e){await navigator.clipboard.writeText(document.getElementById("docOut").innerText);}}
 function optimize(){const kw=document.getElementById("optKw").value.trim().toLowerCase();const text=document.getElementById("optText").value.trim();
  const o=document.getElementById("optOut");if(!kw||!text){o.innerHTML="<p class='bad'>Focus keyword and plain text both needed.</p>";return;}
  const words=text.split(/\s+/).length;const count=text.toLowerCase().split(kw).length-1;
  const density=Math.round(count*kw.split(/\s+/).length/words*1000)/10;
- const givenTitle=document.getElementById("optTitle").value.trim();
- const title=(givenTitle||kw.replace(/\b\w/g,c=>c.toUpperCase())+" | Complete Guide, Benefits & How to Start").slice(0,70);
+ const trimW=(t,n)=>t.length<=n?t:t.slice(0,n).replace(/\s+\S*$/,"");
+ const kwTitle=kw.replace(/\b\w/g,c=>c.toUpperCase());
+ let givenTitle=document.getElementById("optTitle").value.trim();
+ if(givenTitle&&!givenTitle.toLowerCase().includes(kw))givenTitle=kwTitle+" | "+givenTitle;
+ const title=trimW(givenTitle||kwTitle+" | Complete Guide, Benefits & How to Start",65);
  const first=text.replace(/\s+/g," ").slice(0,110);
- const givenDesc=document.getElementById("optDesc").value.trim();
- const meta=(givenDesc||kw.replace(/\b\w/g,c=>c.toUpperCase())+": "+first+"… Learn benefits, steps and get a free quote today.").slice(0,170);
+ let givenDesc=document.getElementById("optDesc").value.trim();
+ if(givenDesc&&!givenDesc.toLowerCase().includes(kw))givenDesc=kwTitle+": "+givenDesc;
+ const meta=trimW(givenDesc||kwTitle+": "+first+"… Learn benefits, steps and get a free quote today.",160);
  const slug=kw.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  const relatedList=(document.getElementById("optRelated")?document.getElementById("optRelated").value:"").split(",").map(x=>x.trim()).filter(Boolean);
  const paras=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ if(paras.length&&!paras[0].toLowerCase().includes(kw))paras.unshift(kwTitle+" helps you get found on Google and turn visitors into customers. Here is how it works, step by step.");
  const internalLinks=parseLinks("optInternal"),externalLinks=parseLinks("optExternal");
- let docText=title.split("|")[0].trim()+"\n\n"+paras.join("\n\n")+"\n\nWhat is "+kw+"?\n"+kw+" helps your business get found on Google and turn visitors into customers.\n\nBenefits of "+kw+"\n- More visibility on Google\n- More calls and enquiries\n- Clear, trusted online presence"+(relatedList.length?"\n\nRelated services\n"+relatedList.map(r=>"- "+r+": ask us how "+r+" works with "+kw+".").join("\n"):"")+"\n\nFAQs about "+kw+"\nQ: How long does "+kw+" take?\nA: It depends on competition; we start with quick fixes and report progress clearly.";
+ let docText="# "+title.split("|")[0].trim()+"\n\n"+paras.join("\n\n")+"\n\n## What is "+kw+"?\n"+kwTitle+" helps your business get found on Google and turn visitors into customers.\n\n## Benefits of "+kw+"\n- More visibility on Google\n- More calls and enquiries\n- Clear, trusted online presence"+(relatedList.length?"\n\n## Related services\n"+relatedList.map(r=>"- "+r+": ask us how "+r+" works with "+kw+".").join("\n"):"")+"\n\n## FAQs about "+kw+"\nQ: How long does "+kw+" take?\nA: It depends on competition; we start with quick fixes and report progress clearly.";
  docText=docLinks(docText,internalLinks);docText=docLinks(docText,externalLinks);
  let bodyHtml=paras.map((x,i)=>"<p>"+esc(x)+"</p>").join("\n");
  bodyHtml=linkify(bodyHtml,internalLinks,false);bodyHtml=linkify(bodyHtml,externalLinks,true);
- const readyHtml="<!-- SEO head: paste in Rank Math fields or theme head -->\n<title>"+title+"</title>\n<meta name=\"description\" content=\""+meta+"\">\n<link rel=\"canonical\" href=\"https://YOURSITE.com/"+slug+"/\">\n<meta property=\"og:title\" content=\""+title+"\">\n<meta property=\"og:description\" content=\""+meta+"\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\",\"headline\":\""+title+"\",\"description\":\""+meta+"\"}</scr"+"ipt>\n\n<!-- Page body -->\n<h1>"+title.split("|")[0].trim()+"</h1>\n"+bodyHtml+"\n<h2>What is "+kw+"?</h2>\n<h2>Benefits of "+kw+"</h2>\n<h2>How "+kw+" works step by step</h2>\n<h2>"+kw+" cost</h2>\n<h2>FAQs about "+kw+"</h2>";
+ DOC_HTML="<h1>"+esc(title.split("|")[0].trim())+"</h1>"+bodyHtml+"<h2>What is "+esc(kw)+"?</h2><p>"+esc(kwTitle)+" helps your business get found on Google and turn visitors into customers.</p><h2>Benefits of "+esc(kw)+"</h2><ul><li>More visibility on Google</li><li>More calls and enquiries</li><li>Clear, trusted online presence</li></ul><h2>FAQs about "+esc(kw)+"</h2><p><b>How long does "+esc(kw)+" take?</b> It depends on competition; we start with quick fixes and report progress clearly.</p>";
+ const readyHtml="<!-- SEO head: paste in Rank Math fields or theme head -->\n<title>"+title+"</title>\n<meta name=\"description\" content=\""+meta+"\">\n<link rel=\"canonical\" href=\"https://YOURSITE.com/"+slug+"/\">\n<meta property=\"og:title\" content=\""+title+"\">\n<meta property=\"og:description\" content=\""+meta+"\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"Article\",\"headline\":\""+title+"\",\"description\":\""+meta+"\"}</scr"+"ipt>\n\n<!-- Page body -->\n<h1>"+title.split("|")[0].trim()+"</h1>\n"+bodyHtml+"\n<h2>What is "+kw+"?</h2>\n<p>"+kwTitle+" helps your business get found on Google and turn visitors into customers.</p>\n<h2>Benefits of "+kw+"</h2>\n<ul><li>More visibility on Google</li><li>More calls and enquiries</li><li>Clear, trusted online presence</li></ul>\n<h2>How "+kw+" works step by step</h2>\n<ol><li>Audit your current presence</li><li>Fix keyword, title and headings</li><li>Add internal links and image alt text</li><li>Publish and monitor rankings</li></ol>\n<h2>"+kw+" cost</h2>\n<p>Cost depends on competition and scope. Ask for a free audit and a clear quote before you start.</p>\n<h2>FAQs about "+kw+"</h2>\n<p><b>How long does "+kw+" take?</b> It depends on competition; we start with quick fixes and report progress clearly.</p>";
  o.innerHTML="<h3>Optimized package</h3><pre>Focus keyword: "+esc(kw)+"\nSEO title ("+title.length+" chars): "+esc(title)+
  "\nMeta description ("+meta.length+" chars): "+esc(meta)+"\nSlug: /"+esc(slug)+"/\nH1: "+esc(title.split("|")[0].trim())+
  "\nH2 ideas: What is "+esc(kw)+"? | Benefits of "+esc(kw)+" | How "+esc(kw)+" works step by step | "+esc(kw)+" cost | FAQs about "+esc(kw)+
- "\nWord count: "+words+" | Keyword used: "+count+" times | Density: "+density+"% (target 0.5–2.5%)"+
+ "\nWord count: "+docText.split(/\s+/).length+" (optimized) | Keyword used: "+(docText.toLowerCase().split(kw).length-1)+" times | Density: "+(Math.round((docText.toLowerCase().split(kw).length-1)/docText.split(/\s+/).length*1000)/10)+"% (target 0.5–2.5%)"+
  "\nInternal links বসানো: "+(internalLinks.length?internalLinks.map(L=>L.anchor+" -> "+L.url).join("; "):"দেওয়া হয়নি")+
  "\nExternal links বসানো: "+(externalLinks.length?externalLinks.map(L=>L.anchor+" -> "+L.url).join("; "):"দেওয়া হয়নি")+
  "\nImage alt: "+esc(kw)+" step by step guide</pre>"+
- "<h3>Google Doc-এ copy করার মতো সাজানো লেখা</h3><pre id='docOut'>"+esc(docText)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('docOut').innerText)\">Copy Doc লেখা</button>"+
+ "<h3>Google Doc-এ copy করার মতো সাজানো লেখা</h3><pre id='docOut'>"+esc(docText)+"</pre><button onclick=\"copyDoc()\">Copy Doc লেখা (heading+linkসহ)</button>"+
  "<h3>Before / After</h3><pre>Before: plain text, heading/keyword structure ছিল না ("+words+" words)\nAfter: H1 + H2 heading, focus keyword "+esc(kw)+" স্বাভাবিকভাবে, related keyword বসানো, Rank Math field ready</pre>"+
  "<h3>Ready copy-paste HTML (agent coded for you)</h3><pre id='readyHtml'>"+esc(readyHtml)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('readyHtml').innerText)\">Copy ready HTML</button>"+
  "<h3>Rank Math steps</h3><ol><li>Edit page in WordPress, open Rank Math box.</li><li>Focus keyword: "+esc(kw)+"</li><li>Paste SEO title and meta description above.</li><li>Set slug, one H1, H2s above.</li><li>Add internal links + image alt, FAQ schema.</li><li>Publish, then Audit this URL in tab 2.</li></ol>";}
