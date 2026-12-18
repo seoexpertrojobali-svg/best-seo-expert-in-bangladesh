@@ -19,7 +19,7 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
 <div class="wrap">
 <div class="card" id="gate"><h2>Email Access</h2>
-<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — everything runs on free real sources (Google/Bing/DuckDuckGo/Brave/YouTube autocomplete, Wikipedia, Bing allintitle, DNS, RDAP domain age, Wayback, W3C validator, urlscan, WordPress REST) with fallback if one source stops. Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
+<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — everything runs on free real sources (Google/Bing/DuckDuckGo/Brave/YouTube autocomplete, Wikipedia, Bing allintitle, DNS, RDAP domain age, Wayback, urlscan, WordPress REST) with fallback if one source stops. Every source is labelled; unavailable data is shown as unavailable, never invented. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
 <label>Your email (owner / buyer email)</label><input id="email" type="email" placeholder="you@example.com"><label>Or secret code</label><input id="code" type="password" autocomplete="off">
 <button onclick="unlock()">Unlock</button><p id="gateMsg"></p></div>
 
@@ -108,7 +108,6 @@ function extraHtml(x){if(!x)return"";const na="পাওয়া যায়�
  row("Email SPF / DMARC",(x.dns.spf?"SPF আছে":"SPF নেই")+" • "+(x.dns.dmarc?"DMARC আছে":"DMARC নেই"),x.dns.source)+
  row("Domain age",x.domain.ageDays==null?null:x.domain.ageDays+" দিন ("+x.domain.domain+(x.domain.expires?", expires "+x.domain.expires:"")+")",x.domain.source)+
  row("Wayback first snapshot",x.wayback.firstSnapshot,x.wayback.source)+
- row("HTML validation",x.htmlValidation.errors==null?null:x.htmlValidation.errors+" errors, "+x.htmlValidation.warnings+" warnings",x.htmlValidation.source)+
  row("urlscan public scans",x.urlscan.totalScans,x.urlscan.source)+
  row("WordPress detected",x.wordpress.detected?"হ্যাঁ"+(x.wordpress.siteName?" — "+x.wordpress.siteName:""):"না / REST বন্ধ",x.wordpress.source)+
  "</ul>";}
