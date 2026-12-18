@@ -42,7 +42,7 @@ pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{ma
 <section class="card hide" id="s-kw"><h2>Keyword Research</h2>
 <label>Niche / Topic</label><input id="niche" placeholder="e.g. local seo, dental clinic, wordpress website">
 <label>Intent (blank = tool will infer)</label><input id="intent" placeholder="e.g. client, sell, appointment, tutorial">
-<button onclick="research()">Research</button><div id="kwOut"></div></section>
+<p><small>Real data: Google autocomplete, Bing, DuckDuckGo, Wikipedia — source label প্রতিটা keyword-এ। Ubersuggest API যাচাই করা হয়েছে: authentication token লাগে (paid), তাই lifetime free রাখতে বাদ দেওয়া হয়েছে।</small></p><button onclick="research()">Research</button><div id="kwOut"></div></section>
 
 <section class="card hide" id="s-audit"><h2>On-Page + Technical SEO Audit</h2>
 <label>Page URL</label><input id="url" placeholder="https://example.com/page">
@@ -121,7 +121,7 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  "\nInternal links: link this page to your services page and 2 related guides with anchor \""+esc(kw)+"\""+
  "\nImage alt: "+esc(kw)+" step by step guide</pre>"+
  "<h3>Google Doc-এ copy করার মতো সাজানো লেখা</h3><pre id='docOut'>"+esc(docText)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('docOut').innerText)\">Copy Doc লেখা</button>"+
- "<h3>Before / After</h3><pre>Before: plain text, heading/keyword structure ছিল না ("+words+" words)\nAfter: H1 + H2 heading, focus keyword ""+esc(kw)+"" স্বাভাবিকভাবে, related keyword বসানো, Rank Math field ready</pre>"+
+ "<h3>Before / After</h3><pre>Before: plain text, heading/keyword structure ছিল না ("+words+" words)\nAfter: H1 + H2 heading, focus keyword "+esc(kw)+" স্বাভাবিকভাবে, related keyword বসানো, Rank Math field ready</pre>"+
  "<h3>Ready copy-paste HTML (agent coded for you)</h3><pre id='readyHtml'>"+esc(readyHtml)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('readyHtml').innerText)\">Copy ready HTML</button>"+
  "<h3>Rank Math steps</h3><ol><li>Edit page in WordPress, open Rank Math box.</li><li>Focus keyword: "+esc(kw)+"</li><li>Paste SEO title and meta description above.</li><li>Set slug, one H1, H2s above.</li><li>Add internal links + image alt, FAQ schema.</li><li>Publish, then Audit this URL in tab 2.</li></ol>";}
 function topicFromText(text){const stop=new Set("the a an and or for to of in on with is are we our your you this that from will can".split(" "));
