@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Website / WordPress SEO Agent — Rojob Ali</title>
+<meta name="description" content="Free Website and WordPress SEO Agent: keyword research, on-page SEO audit, technical SEO audit and Rank Math checklist. Lifetime free sources, no paid tool needed.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f8f6;color:#17211a}
+.wrap{max-width:860px;margin:0 auto;padding:16px}header{background:#0b6b3a;color:#fff;padding:22px 16px}
+header .wrap{padding:0}h1{margin:0;font-size:26px}header p{margin:6px 0 0;opacity:.92}
+.card{background:#fff;border:1px solid #dde7de;border-radius:14px;padding:16px;margin:14px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+label{display:block;font-weight:600;margin:10px 0 4px}input,textarea{width:100%;padding:11px;border:1px solid #c9d6cb;border-radius:9px;font-size:16px}
+button{background:#0b6b3a;color:#fff;border:0;border-radius:9px;padding:11px 18px;font-size:16px;font-weight:700;cursor:pointer;margin-top:12px}
+button.ghost{background:#e7f2ea;color:#0b6b3a}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{background:#e7f2ea;color:#0b6b3a;margin:0}
+.tabs button.on{background:#0b6b3a;color:#fff}.hide{display:none}.kw{padding:8px 0;border-bottom:1px solid #eef2ee}
+.badge{display:inline-block;background:#e7f2ea;color:#0b6b3a;border-radius:20px;padding:2px 9px;font-size:12px;margin-left:6px}
+.score{font-size:34px;font-weight:800;color:#0b6b3a}.ok{color:#0b6b3a}.bad{color:#b3261e}small{color:#5a6a5e}
+pre{white-space:pre-wrap;background:#f6f8f6;padding:12px;border-radius:9px}li{margin:6px 0}
+</style></head><body>
+<header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
+<p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
+<div class="wrap">
+<div class="card" id="gate"><h2>Secret Code</h2>
+<p><small>Same secret code as your YouTube SEO Agent. No API key to copy or paste — everything runs on free sources (Google/Bing/DuckDuckGo autocomplete, Wikipedia) with fallback if one source stops. Hosting: GitHub Pages + Cloudflare Worker free tier.</small></p>
+<label>Secret code</label><input id="code" type="password" autocomplete="off">
+<button onclick="unlock()">Unlock</button><p id="gateMsg"></p></div>
+
+<div id="app" class="hide">
+<div class="tabs">
+<button id="t-kw" class="on" onclick="tab('kw')">1. Keyword Research</button>
+<button id="t-audit" onclick="tab('audit')">2. On-Page + Technical Audit</button>
+<button id="t-opt" onclick="tab('opt')">3. Content Optimizer</button>
+<button id="t-wp" onclick="tab('wp')">4. Rank Math Checklist</button>
+</div>
+
+<section class="card" id="s-kw"><h2>Keyword Research</h2>
+<label>Niche / Topic</label><input id="niche" placeholder="e.g. local seo, dental clinic, wordpress website">
+<label>Intent (blank = tool will infer)</label><input id="intent" placeholder="e.g. client, sell, appointment, tutorial">
+<button onclick="research()">Research</button><div id="kwOut"></div></section>
+
+<section class="card hide" id="s-audit"><h2>On-Page + Technical SEO Audit</h2>
+<label>Page URL</label><input id="url" placeholder="https://example.com/page">
+<label>Focus keyword (optional)</label><input id="focus" placeholder="e.g. local seo services">
+<button onclick="audit()">Audit</button><div id="auditOut"></div></section>
+
+<section class="card hide" id="s-opt"><h2>Content Optimizer</h2>
+<label>Focus keyword</label><input id="optKw" placeholder="e.g. on page seo services">
+<label>Plain text from buyer</label><textarea id="optText" rows="8" placeholder="Paste the plain text here"></textarea>
+<button onclick="optimize()">Optimize</button><div id="optOut"></div></section>
+
+<section class="card hide" id="s-wp"><h2>WordPress + Rank Math Checklist</h2><ol>
+<li>Install Rank Math SEO plugin, run Setup Wizard, connect Search Console.</li>
+<li>Settings &gt; Permalinks: Post name. Settings &gt; Reading: uncheck “Discourage search engines”.</li>
+<li>Rank Math &gt; Sitemap Settings: enable, submit sitemap.xml in Search Console.</li>
+<li>Each page: focus keyword, SEO title (keyword first, 30–65 chars), meta description 120–160 chars, slug with keyword.</li>
+<li>One H1, H2 for related keywords/questions, keyword in first 100 words, natural density.</li>
+<li>Internal links to related pages with keyword anchors; external link to one trusted source.</li>
+<li>Images: WebP, compressed, keyword alt text, file name with keyword.</li>
+<li>Schema: LocalBusiness for business, FAQ for questions, Article for blog (Rank Math Schema Generator).</li>
+<li>Technical: HTTPS/SSL on, cache plugin (LiteSpeed Cache), free Cloudflare CDN, fix broken links with Redirection Manager.</li>
+<li>Check with this tool's Audit, fix red items, request indexing in Search Console.</li></ol>
+<p><small>All steps use free plugins/tools. No paid SEO tool required.</small></p></section>
+</div>
+<p><small>Scores and competition are estimates — Google does not publish search volume. Keyword phrases are real autocomplete data from free sources. No ranking guarantee.</small></p>
+</div>
+<script>
+const API="https://youtube-seo-proxy.rojobali.workers.dev/";
+let CODE="";
+function tab(x){["kw","audit","opt","wp"].forEach(t=>{document.getElementById("s-"+t).classList.toggle("hide",t!==x);document.getElementById("t-"+t).classList.toggle("on",t===x);});}
+async function call(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":CODE},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Failed");return d;}
+async function unlock(){CODE=document.getElementById("code").value.trim();const m=document.getElementById("gateMsg");m.textContent="Checking…";
+ try{await call({mode:"verify"});document.getElementById("gate").classList.add("hide");document.getElementById("app").classList.remove("hide");}
+ catch(e){m.textContent="Code ঠিক নেই, আবার চেষ্টা করুন।";}}
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function research(){const o=document.getElementById("kwOut");o.innerHTML="<p>Researching free sources…</p>";
+ try{const d=await call({mode:"webkeyword",niche:document.getElementById("niche").value,intent:document.getElementById("intent").value});
+ o.innerHTML="<h3>Best keyword</h3><p><b>"+esc(d.best.keyword)+"</b><span class='badge'>score "+d.best.score+"</span><span class='badge'>"+esc(d.best.competition)+"</span></p><small>"+esc(d.note)+"</small>"+
+ "<h3>Keywords ("+d.keywords.length+")</h3>"+d.keywords.map(k=>"<div class='kw'>"+esc(k.keyword)+"<span class='badge'>"+k.score+"</span><span class='badge'>"+esc(k.competition)+"</span><br><small>"+esc(k.sources.join(", "))+"</small></div>").join("")+
+ (d.questions.length?"<h3>Question keywords</h3>"+d.questions.map(k=>"<div class='kw'>"+esc(k.keyword)+"</div>").join(""):"");}
+ catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
+function checks(list){return "<ul>"+list.map(c=>"<li class='"+(c.ok?"ok":"bad")+"'>"+(c.ok?"✓ ":"✗ ")+esc(c.label)+(c.fix?"<br><small>Fix: "+esc(c.fix)+"</small>":"")+"</li>").join("")+"</ul>";}
+async function audit(){const o=document.getElementById("auditOut");o.innerHTML="<p>Auditing live page…</p>";
+ try{const d=await call({mode:"webaudit",input:document.getElementById("url").value,focus:document.getElementById("focus").value});
+ o.innerHTML="<p>On-Page Score</p><div class='score'>"+d.score+"/100</div>"+
+ "<p><b>Title:</b> "+esc(d.title)+"<br><b>Meta:</b> "+esc(d.metaDescription)+"<br><b>H1:</b> "+esc(d.headings.h1.join(" | "))+
+ "<br><b>Words:</b> "+d.wordCount+" • <b>Images:</b> "+d.images+" ("+d.imagesMissingAlt+" missing alt) • <b>Internal links:</b> "+d.internalLinks+
+ " • <b>Schema:</b> "+esc(d.schemaTypes.join(", ")||"none")+"</p>"+checks(d.checks)+
+ "<h3>Technical SEO</h3><div class='score'>"+d.technical.score+"/100</div>"+checks(d.technical.checks)+
+ (d.technical.brokenLinks.length?"<p class='bad'>Broken: "+esc(d.technical.brokenLinks.join(", "))+"</p>":"")+
+ "<small>"+esc(d.note)+"</small>";}
+ catch(e){o.innerHTML="<p class='bad'>"+esc(e.message)+"</p>";}}
+function optimize(){const kw=document.getElementById("optKw").value.trim().toLowerCase();const text=document.getElementById("optText").value.trim();
+ const o=document.getElementById("optOut");if(!kw||!text){o.innerHTML="<p class='bad'>Focus keyword and plain text both needed.</p>";return;}
+ const words=text.split(/\s+/).length;const count=text.toLowerCase().split(kw).length-1;
+ const density=Math.round(count*kw.split(/\s+/).length/words*1000)/10;
+ const title=(kw.replace(/\b\w/g,c=>c.toUpperCase())+" | Complete Guide, Benefits & How to Start").slice(0,65);
+ const first=text.replace(/\s+/g," ").slice(0,110);
+ const meta=(kw.replace(/\b\w/g,c=>c.toUpperCase())+": "+first+"… Learn benefits, steps and get a free quote today.").slice(0,160);
+ const slug=kw.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ o.innerHTML="<h3>Optimized package</h3><pre>Focus keyword: "+esc(kw)+"\nSEO title ("+title.length+" chars): "+esc(title)+
+ "\nMeta description ("+meta.length+" chars): "+esc(meta)+"\nSlug: /"+esc(slug)+"/\nH1: "+esc(title.split("|")[0].trim())+
+ "\nH2 ideas: What is "+esc(kw)+"? | Benefits of "+esc(kw)+" | How "+esc(kw)+" works step by step | "+esc(kw)+" cost | FAQs about "+esc(kw)+
+ "\nWord count: "+words+" | Keyword used: "+count+" times | Density: "+density+"% (target 0.5–2.5%)"+
+ "\nInternal links: link this page to your services page and 2 related guides with anchor \""+esc(kw)+"\""+
+ "\nImage alt: "+esc(kw)+" step by step guide</pre>"+
+ "<h3>Rank Math steps</h3><ol><li>Edit page in WordPress, open Rank Math box.</li><li>Focus keyword: "+esc(kw)+"</li><li>Paste SEO title and meta description above.</li><li>Set slug, one H1, H2s above.</li><li>Add internal links + image alt, FAQ schema.</li><li>Publish, then Audit this URL in tab 2.</li></ol>";}
+</script></body></html>
