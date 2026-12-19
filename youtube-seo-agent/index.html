@@ -384,7 +384,8 @@ function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");setTi
 function setStatus(c,m){var s=$("status");s.className="status "+c;s.innerHTML=m}
 function bnNum(n){return String(n).replace(/[0-9]/g,function(d){return "০১২৩৪৫৬৭৮৯"[d]})}
 function titleCase(s){return s.replace(/\b\w/g,function(c){return c.toUpperCase()})
-  .replace(/\bSeo\b/g,"SEO").replace(/\bAi\b/g,"AI").replace(/\bBd\b/g,"BD")}
+  .replace(/\bSeo\b/g,"SEO").replace(/\bAi\b/g,"AI").replace(/\bBd\b/g,"BD")
+  .replace(/\bXml\b/g,"XML").replace(/\bUrl\b/g,"URL").replace(/\bTxt\b/g,".txt").replace(/Robots \.txt/g,"Robots.txt")}
 var suggestCache={};
 function suggest(q){
   if(suggestCache[q])return suggestCache[q];
@@ -598,6 +599,101 @@ var CTYPE={
  news:{seed:["news","today news","bangla news","breaking news"],tag:"bangla news",title:"আজকের খবর | Bangla News",desc:"আজকের সর্বশেষ খবর জানুন"}
 };
 function ctype(){return CTYPE[($("ctype")||{}).value]||CTYPE.tutorial}
+
+/* ===== Creator-এর Bridge Doc শিক্ষা (2026-12-19) =====
+   Title/description/tags ভিডিওর আসল practical বিষয় থেকে হবে,
+   off-topic phrase নয় (Technical SEO title-এ Keyword Research ভুল)।
+   Description-এ exact step list, tags সব topic-related, hashtag
+   validation (typo/double # ঠিক), tripled meaningful ৫টা। */
+function topicProfile(best,base){
+  var t=(best+" "+base).toLowerCase();
+  var P=[
+   [/technical seo/,{key:"technical-seo",
+     secondary:["seo audit","search console","robots txt","xml sitemap","site speed","indexing issues","canonical tags","schema markup","website seo","seo checklist"],
+     banned:["keyword research","on page seo","backlink strategy","local seo","youtube seo"],
+     steps:["Google-এ site: search করে index অবস্থা দেখা","Search Console-এ Coverage/URL Inspection check","robots.txt-এ Disallow ভুল আছে কিনা দেখা","XML sitemap submit ও canonical ঠিক করা","noindex tag সরানো","Page speed ও mobile-friendly check","Schema markup যোগ করা","Internal link ঠিক করে Request Indexing"],
+     related:"technical seo audit search console robots txt xml sitemap site speed indexing canonical schema markup website google crawl wordpress marketing traffic checklist"}],
+   [/on page seo|on-page seo/,{key:"on-page-seo",
+     secondary:["seo title","meta description","focus keyword","internal links","image alt text","rank math","wordpress seo","heading structure","url slug","content optimization"],
+     banned:["technical seo","keyword research","backlink strategy","local seo","youtube seo"],
+     steps:["Buyer-এর plain text-এর সমস্যা বের করা","Google Doc-এ before/after optimization","Focus keyword বসানো","SEO title ও meta description লেখা","Heading structure (H1/H2/H3) সাজানো","Internal ও external link anchorসহ যোগ","Image alt text ও URL slug ঠিক করা","WordPress Rank Math-এ সব বসিয়ে checklist মেলানো"],
+     related:"on page seo title meta description focus keyword internal links image alt text rank math wordpress heading slug content optimization google doc checklist"}],
+   [/keyword research/,{key:"keyword-research",
+     secondary:["search volume","keyword difficulty","search intent","long tail keywords","keyword tools","competitor keywords","keyword planner","allintitle check"],
+     banned:["technical seo","on page seo","local seo"],
+     steps:["Niche ও intent ঠিক করা","Autocomplete থেকে keyword বের করা","Search volume ও difficulty যাচাই","allintitle দিয়ে competition দেখা","Search intent অনুযায়ী keyword বাছা","Keyword sheet-এ সাজিয়ে focus keyword নেওয়া"],
+     related:"keyword research search volume difficulty intent long tail tools competitor planner allintitle google seo"}],
+   [/local seo|google maps|business profile/,{key:"local-seo",
+     secondary:["local seo tips","google maps ranking","map ranking","google reviews","google business profile","seo audit","website seo"],
+     banned:["youtube seo","keyword research"],
+     steps:["Google Business Profile সম্পূর্ণ করা","Category ও service area ঠিক করা","Photo ও post নিয়মিত দেওয়া","Review চাওয়া ও reply দেওয়া","Name-address-phone সব জায়গায় এক রাখা","Maps ranking check করা"],
+     related:"local seo google maps ranking business profile reviews website audit near me"}],
+   [/youtube|channel|subscriber/,{key:"youtube-seo",
+     secondary:["youtube seo","video ranking","channel growth","youtube tags","subscriber growth","thumbnail design","video seo","seo tips"],
+     banned:["keyword research","local seo","technical seo"],
+     steps:["Video keyword research করা","Title-এ keyword ও curiosity রাখা","Description-এর প্রথম লাইনে keyword","Related tag সাজানো","Thumbnail ও pinned comment দেওয়া","Analytics দেখে পরের video ঠিক করা"],
+     related:"youtube seo video ranking channel growth tags subscriber thumbnail views"}],
+   [/facebook|instagram|social media|meta ads/,{key:"social-ads",
+     secondary:["content marketing","audience targeting","ad campaign","instagram ads","social media marketing","facebook marketing","facebook ads","brand growth","meta ads"],
+     banned:["keyword research","technical seo","youtube seo"],
+     steps:["Page/profile ঠিক করা","Audience targeting বাছা","Ad creative বানানো","Campaign চালু করে budget ঠিক করা","Result দেখে ad optimize করা"],
+     related:"facebook instagram social media meta ads content marketing audience targeting campaign brand growth"}],
+   [/email marketing/,{key:"email-marketing",
+     secondary:["email list building","newsletter marketing","marketing automation","email campaign","sales funnel","landing page","email list","lead magnet"],
+     banned:["keyword research","technical seo"],
+     steps:["Email list তৈরি করা","Lead magnet বানানো","Welcome email সাজানো","Campaign পাঠানো","Open/click rate দেখে ঠিক করা"],
+     related:"email marketing list newsletter automation campaign sales funnel landing page lead magnet"}],
+   [/lead generation/,{key:"lead-generation",
+     secondary:["landing page","sales funnel","client acquisition","email marketing","lead magnet","content marketing","brand growth"],
+     banned:["keyword research","technical seo"],
+     steps:["Target client ঠিক করা","Lead magnet/landing page বানানো","Public contact সংগ্রহ করা","Personalized outreach পাঠানো","Reply track করে follow-up"],
+     related:"lead generation landing page sales funnel client acquisition email magnet content brand"}],
+   [/freelanc|fiverr|upwork/,{key:"freelancing",
+     secondary:["fiverr gig ranking","client hunting","freelancing tips","upwork profile","gig seo","gig ranking","client acquisition","fiverr gig","upwork tips"],
+     banned:["keyword research","technical seo","local seo"],
+     steps:["Gig/profile optimize করা","সঠিক buyer খোঁজা","Custom proposal লেখা","কাজ deliver করে review নেওয়া"],
+     related:"freelancing fiverr upwork gig ranking client hunting profile proposal"}],
+   [/\bseo\b|search engine|backlink/,{key:"seo",
+     secondary:["website seo","seo audit","seo tips","seo checklist","google ranking","search console","backlink strategy"],
+     banned:["youtube seo","local seo"],
+     steps:["Website audit করা","সমস্যার list বানানো","Title/meta ঠিক করা","Internal link সাজানো","Search Console-এ index request"],
+     related:"seo website audit tips checklist google ranking search console backlink wordpress marketing traffic"}],
+   [/marketing/,{key:"marketing",
+     secondary:["digital marketing","marketing strategy","content marketing","lead generation","social media marketing","brand growth","email marketing"],
+     banned:["keyword research","technical seo"],
+     steps:["Target audience ঠিক করা","Content plan বানানো","Campaign চালানো","Result মেপে optimize করা"],
+     related:"digital marketing strategy content lead generation social media brand email"}]
+  ];
+  for(var i=0;i<P.length;i++)if(P[i][0].test(t))return P[i][1];
+  var core=best.replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/,"");
+  var cw=core.split(" "),short=(cw.length===2&&cw[1].length>=5)?cw[1]:core;
+  return {key:"generic",
+    secondary:[short+" tips",short+" checklist",short+" guide",short+" examples",core+" mistakes",core+" strategy",short+" basics",short+" ideas"],
+    banned:[],
+    steps:["শুরু করার সঠিক উপায় দেখানো","ধাপে ধাপে practical কাজ","সাধারণ ভুলগুলো ঠিক করা","শেষে checklist মিলিয়ে দেখা"],
+    related:(core+" "+short+" tips checklist guide examples mistakes strategy basics ideas").toLowerCase()};
+}
+function cleanHashtags(list){
+  var out=[],seen={};
+  (list||[]).forEach(function(h){
+    /* double # / typo / space / punctuation ঠিক করো: শুধু অক্ষর-সংখ্যা */
+    var body=String(h||"").replace(/^#+/,"").replace(/[^a-zA-Z0-9\u0980-\u09FF]+/g,"");
+    if(body.length<2)return;
+    var tag="#"+body,key=tag.toLowerCase();
+    if(seen[key])return;
+    seen[key]=1;out.push(tag);
+  });
+  return out.slice(0,5);
+}
+function tagTopicRelated(t,profile,coreKw){
+  var generic={tutorial:1,course:1,tips:1,guide:1,checklist:1,bangla:1,beginners:1,step:1,by:1,online:1,learn:1,examples:1,mistakes:1,strategy:1,tools:1,problem:1,solve:1,full:1,complete:1,easy:1,best:1,how:1,to:1,for:1,"2026":1,video:1,new:1};
+  var related={};
+  (profile.related+" "+coreKw).split(/\s+/).forEach(function(w){related[w]=1});
+  var words=String(t).toLowerCase().split(/\s+/);
+  return words.some(function(w){return related[w]&&!generic[w]})||
+         words.every(function(w){return generic[w]||related[w]});
+}
+
 function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   var lang=$("lang").value,type=$("vtype").value,goal=$("goal").value;
   var aud=AUD[$("audience").value]||AUD.beginner;
@@ -617,9 +713,16 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      title সাজায় free AI — Keyword - Power Word + Curiosity hook |
      secondary phrase Year। AI title valid হলেই সেটা ★ title; না হলে
      নিচের template fallback। Tripled/desc/tag logic একই থাকবে। */
+  var profile=topicProfile(best,base);state.topicProfile=profile;
   var aiPkg=(state.aiPackage&&state.aiPackage.best===best&&state.aiPackage.title
     &&state.aiPackage.title.length>=85&&state.aiPackage.title.length<=98
-    &&normKw(state.aiPackage.title).indexOf(normKw(best))===0)?state.aiPackage:null;
+    &&normKw(state.aiPackage.title).indexOf(normKw(best))===0
+    &&!(state.aiPackage.secondaryPhrases||[]).some(function(ph){
+        return profile.banned.indexOf(normKw(ph))>-1})
+    &&!profile.banned.some(function(bp){
+        return (" "+normKw(state.aiPackage.title)+" ").indexOf(" "+bp+" ")>-1
+          &&(" "+normKw(best)+" ").indexOf(" "+bp+" ")<0})
+    )?state.aiPackage:null;
   if(aiPkg){
     state.powerWord=aiPkg.powerWord||"Complete Guide";
     state.secondaryPhrases=(aiPkg.secondaryPhrases||[]).slice();
@@ -653,27 +756,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     var core0=best.replace(/\s+(tutorial|bangla|2026|tips|full course|course)$/,"").replace(/\s+(tutorial|bangla|2026|tips|full course|course)$/,"");
     var topic=(best+" "+base).toLowerCase();
     var banglaTitle=/bangla/.test(topic);
-    var bank=/local seo|google maps|business profile/.test(topic)
-        ?["local seo tips","google maps ranking","map ranking","google reviews","google business profile","keyword research","seo audit","website seo"]
-      :/youtube|channel|subscriber/.test(topic)
-        ?["youtube seo","video ranking","channel growth","youtube tags","subscriber growth","thumbnail design","video seo","seo tips"]
-      :/facebook|instagram|social media|meta ads/.test(topic)
-        ?["content marketing","audience targeting","ad campaign","instagram ads","social media marketing","facebook marketing","facebook ads","brand growth","meta ads","social media"]
-      :/email marketing/.test(topic)
-        ?["email marketing","lead generation","email list building","newsletter marketing","marketing automation","email campaign","sales funnel","landing page","email list","lead magnet"]
-      :/lead generation/.test(topic)
-        ?["lead generation","landing page","sales funnel","client acquisition","email marketing","lead magnet","content marketing","brand growth"]
-      :/freelanc|fiverr|upwork/.test(topic)
-        ?["fiverr gig ranking","client hunting","freelancing tips","upwork profile","digital marketing","gig seo","gig ranking","client acquisition","fiverr gig","upwork tips"]
-      :/\bseo\b|search engine|keyword|backlink|on page|technical seo/.test(topic)
-        ?["keyword research","website seo","seo audit","seo tips","on page seo","seo checklist","backlink strategy","google ranking"]
-      :/marketing/.test(topic)
-        ?["digital marketing","marketing strategy","content marketing","lead generation","social media marketing","brand growth","seo tips","email marketing"]
-      :(function(){var cw=core0.split(" ");
-          var short=(cw.length===2&&cw[1].length>=5)?cw[1]:core0;
-          return [short+" tips",short+" checklist",short+" guide",
-                  short+" examples",core0+" mistakes",core0+" strategy",
-                  short+" basics",short+" ideas",short+" mistakes",short+" strategy"]})();
+    /* Secondary phrase আসল practical বিষয় থেকে (Creator শিক্ষা):
+       Technical SEO-তে Keyword Research জাতীয় off-topic নয়। */
+    var bank=profile.secondary.slice();
     /* best keyword-এর ভেতরে থাকা phrase (nested) secondary হবে না */
     bank=bank.filter(function(x){
       return isRealTriplePhrase(x)&&
@@ -819,6 +904,10 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }else{
     L.push(best+" — "+ctype().desc+"। সহজ বাংলায় practical ভাবে সাজানো, শুধু theory নয়।","","✅ এই ভিডিওতে যা শিখবেন:","• "+best+" শুরু করার সঠিক উপায়","• যে ভুলগুলোতে result আসে না","• আজই কাজে লাগানোর মতো checklist");
   }
+  if(teach&&profile.steps&&profile.steps.length){
+    L.push("",lang==="en"?"📌 Exact steps shown in this video:":"📌 এই ভিডিওতে ঠিক যে ধাপগুলো দেখানো হয়েছে:");
+    profile.steps.forEach(function(st,i){L.push((i+1)+". "+st)});
+  }
   L.push("",teach?(lang==="en"
     ?"In this video: "+exactPhrases.join(", ")+" — with a practical example you can copy."
     :"এই ভিডিওতে আছে: "+exactPhrases.join(", ")+" — practical উদাহরণসহ, যাতে নিজে apply করতে পারেন।")
@@ -836,10 +925,13 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     news:["#BanglaNews","#BreakingNews","#TodayNews"],funny:["#FunnyVideo","#BanglaComedy","#HasirVideo"],
     blog:["#BanglaVlog","#Vlog","#DailyLife"],sell:["#PriceInBangladesh","#ProductReview","#OnlineShopping"],
     tips:["#Tips","#BanglaTutorial","#HowTo"],tutorial:["#SEO","#DigitalMarketing","#BanglaTutorial"]};
-  state.hashtags=["#"+best.replace(/[^a-z0-9\u0980-\u09FF]+/gi,"")].concat(
+  state.hashtags=cleanHashtags(["#"+best.replace(/[^a-z0-9\u0980-\u09FF]+/gi,"")].concat(
+    teach?profile.secondary.slice(0,2).map(function(ph){return "#"+ph.replace(/[^a-z0-9]+/gi,"")})
+      .concat(lang==="bn"?["#BanglaTutorial"]:[])
+    :
     tk==="sell"&&sellNat==="recipe"?["#Recipe","#BanglaRecipe","#FoodVideo"]
     :sellService?["#NearMe","#Bangladesh","#ServiceReview"]
-    :sellContent?["#BanglaVideo","#ViralVideo","#NewVideo"]:(typeTags[tk]||typeTags.tutorial));
+    :sellContent?["#BanglaVideo","#ViralVideo","#NewVideo"]:(typeTags[tk]||typeTags.tutorial)));
   L.push("",state.hashtags.join(" "));
   state.desc=L.join("\n");
   /* Description নিয়ম (স্যার 2026-12-19): প্রথম লাইনেই best keyword,
@@ -888,6 +980,10 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     if(teach&&lang!=="bn"&&!/bangla/.test((best+" "+base).toLowerCase())&&/\bbangla\b/.test(t))return;
     if(teach&&!/\bvideo\b/.test((best+" "+base).toLowerCase())&&/\bvideo\b/.test(t)&&t!==best)return;
     if(!marketingOk&&marketingTag.test(t))return;
+    /* Tags সব topic-related (Creator শিক্ষা): competitor/autocomplete/
+       high-volume tag-ও বিষয়ের বাইরে হলে ঢুকবে না। */
+    if(teach&&tier>=1&&!tagTopicRelated(t,profile,coreKw))return;
+    if(teach&&profile.banned.some(function(bp){return t===bp||t.indexOf(bp+" ")===0}))return;
     if(!teach&&tier>=3&&/\b(tips|guide|how to|online learning|tutorial|course|step by step|for beginners)\b/.test(t))return;
     var ita=INTENT[tk]||INTENT.tutorial;
     if(tier>0&&ita.avoid.test(t)&&!ita.want.test(t))return;
@@ -920,7 +1016,8 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     if(!/beginners/.test(best)&&(best+" for beginners").length<=45)pat.push(best+" for beginners");
     if(!/step by step/.test(best)&&(best+" step by step").length<=45)pat.push(best+" step by step");
     pat.push(coreKw);
-    if(seoTopic)pat.push(coreKw+" audit");
+    if(profile.key==="technical-seo"||profile.key==="local-seo"||profile.key==="seo")pat.push(coreKw+" audit");
+    if(profile.key==="on-page-seo")pat.push("wordpress seo","rank math","meta description","seo title","focus keyword","internal links");
     pat.push(coreKw+" checklist",coreKw+" problem solve",
       headKw+" tutorial",headKw+" course",
       "beginner tutorial","course","online course");
@@ -932,7 +1029,8 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     if(lastWord.length>=5&&lastWord!==headKw)pat.push(lastWord+" tips");
     if(lang==="bn"||banglaIntent)
       pat.push(headKw+" bangla",headKw+" bangla tutorial");
-    if(seoTopic)pat.push("google search console","website seo","seo checklist");
+    if(profile.key==="technical-seo"||profile.key==="seo")pat.push("google search console","website seo","seo checklist");
+    else if(profile.key==="local-seo")pat.push("google business profile","google maps","local business");
     if(/marketing/.test(coreKw)&&coreKw.length>=17)
       pat.push("digital marketing","online marketing","social media marketing","content marketing","marketing");
     pat.forEach(function(t){
@@ -1005,7 +1103,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      .forEach(function(t){add(3,t)});
   if(teach){
     var cw2=coreKw.split(" ");
-    if(cw2.length===2&&cw2[1].length>=5)
+    if(profile.key==="generic"&&cw2.length===2&&cw2[1].length>=5)
       [cw2[1]+" software",cw2[1]+" apps",cw2[1]+" tricks",cw2[1]+" hacks",
        cw2[1]+" skills",cw2[1]+" course",cw2[1]+" tutorial"]
        .forEach(function(t){add(3,t)});
@@ -1172,7 +1270,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     (state.patternTags||[]).forEach(function(t){ensureTag(t)});
     /* Short generic tag-ও pattern-এর অংশ (seo, marketing, wordpress,
        google seo, website traffic) — SEO topic-এ এগুলোও থাকবে। */
-    if(teach&&/\bseo\b|search engine|keyword|backlink|on page|technical seo/.test((best+" "+base).toLowerCase()))
+    if(teach&&(profile.key==="technical-seo"||profile.key==="seo"||profile.key==="on-page-seo"))
       ["seo","marketing","wordpress","google seo","website traffic"]
         .forEach(function(t){
           if(state.highVolume.indexOf(t)>-1)ensureTag(t)});
@@ -1272,6 +1370,11 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     var rest2=state.tags.filter(function(t){return t!==best&&tp2.indexOf(t)<0&&pat2.indexOf(t)<0&&hv2.indexOf(t)<0});
     state.tags=[best].concat(tp2).concat(pat2).concat(hv2).concat(rest2).slice(0,30);
   })();
+  /* Hashtag final validation: description-এর hashtag line হুবহু
+     cleaned list, কোথাও double # থাকবে না। */
+  state.hashtags=cleanHashtags(state.hashtags);
+  state.desc=state.desc.replace(/##+/g,"#")
+    .replace(/(^|\n)(#[^\n]*)$/,function(m,p1){return p1+state.hashtags.join(" ")});
   state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
     autocomplete:state.tags.filter(function(t){return tiers[2].indexOf(t)>-1}).length,
     supplement:state.tags.filter(function(t){return tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1}).length};
@@ -2216,6 +2319,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 -->
 </body>
 </html>
