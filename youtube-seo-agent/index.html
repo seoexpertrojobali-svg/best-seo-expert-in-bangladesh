@@ -345,7 +345,7 @@ function proxyFetch(code,payload,timeoutMs){
   }
   return once();
 }
-var state={planText:"",best:"",forceBest:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",thumbOptions:[],chapters:"",growth:"",hook:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false,copied:{},scoreShown:false,kwInfo:null,candidates:[]};
+var state={planText:"",best:"",forceBest:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",thumbOptions:[],chapters:"",growth:"",hook:"",backendAnalysis:null,analysisText:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false,copied:{},scoreShown:false,kwInfo:null,candidates:[]};
 function highVolumeTags(best,base){
   var t=(best+" "+base).toLowerCase(),out=[],tk=typeKey();
   function push0(a){a.forEach(function(x){if(out.indexOf(x)<0)out.push(x)})}
@@ -591,7 +591,9 @@ function competitorQueries(best,base){
   return out.slice(0,5);
 }
 function fetchCompetitors(kw,lang,code,fallbacks,skipVidiq){
-  return proxyFetch(code,{keyword:kw,lang:lang,order:"relevance",fallbacks:fallbacks||[],skipVidiq:!!skipVidiq});
+  return proxyFetch(code,{keyword:kw,lang:lang,order:"relevance",fallbacks:fallbacks||[],skipVidiq:!!skipVidiq,
+    intent:($("intent")?$("intent").value:""),type:(typeof typeKey==="function"?typeKey():""),
+    base:($("keyword")?$("keyword").value:"")});
 }
 var CTYPE={
  tutorial:{seed:["tutorial","course","for beginners","step by step"],tag:"tutorial",title:"Step by Step 2026",desc:"ধাপে ধাপে শেখানো হয়েছে"},
@@ -1458,6 +1460,20 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     state.related={playlist:titleCase(coreKw)+" Series",
       seriesPhrase:coreKw+" series",
       nextIdeas:(state.secondaryPhrases||[]).slice(0,4)};
+    var ba=state.backendAnalysis;
+    if(ba&&ba.series){state.related.playlist=ba.series.playlistName||state.related.playlist;
+      state.related.seriesPhrase=ba.series.seriesPhrase||state.related.seriesPhrase;
+      if((ba.series.nextEpisodeTopics||[]).length)state.related.nextIdeas=ba.series.nextEpisodeTopics;}
+    state.analysisText=ba?[
+      "🧠 Backend Ahrefs Analysis (আসল competitor data থেকে):",
+      "• Search intent: "+(ba.searchIntent?ba.searchIntent.label+" ("+ba.searchIntent.confidence+"% estimate)":"")+" — format: "+(ba.searchIntent?ba.searchIntent.format:""),
+      "• Competitor: "+(ba.competitor?ba.competitor.count:0)+"টি · median views "+(ba.competitor?ba.competitor.medianViews:0)+" · median duration "+(ba.competitor?Math.round(ba.competitor.medianDurationSec/60):0)+" min · exact keyword title-এ "+(ba.competitor?ba.competitor.exactKeywordInTitle:0)+"/"+(ba.competitor?ba.competitor.count:0),
+      "• Title pattern: number "+(ba.competitor?ba.competitor.titlePatterns.withNumber:0)+"টি, question "+(ba.competitor?ba.competitor.titlePatterns.withQuestion:0)+"টি, mistakes "+(ba.competitor?ba.competitor.titlePatterns.mistakes:0)+"টি",
+      "• সুযোগ (gap): "+(ba.competitor?(ba.competitor.gaps||[]).join(" "):""),
+      "• RIP hook: "+(ba.hook?ba.hook.script:""),
+      "• Series/Playlist: "+(ba.series?ba.series.playlistName:"")+" · পরের episode: "+(ba.series?(ba.series.nextEpisodeTopics||[]).join(", "):""),
+      "• Session: "+(ba.retentionSession?ba.retentionSession.session:"")
+    ].join("\n"):"";
   })();
   state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
     autocomplete:state.tags.filter(function(t){return tiers[2].indexOf(t)>-1}).length,
@@ -1499,6 +1515,8 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     :goal==="client"
     ?(lang==="en"?"What is your biggest challenge with "+best+"? Comment below — or message me on LinkedIn for help with your business.":"আপনার ব্যবসায় "+best+" নিয়ে সবচেয়ে বড় সমস্যা কোনটা? Comment-এ লিখুন — সাহায্য লাগলে LinkedIn-এ message করুন।")
     :(lang==="en"?"Which part of "+best+" was most useful for you? Comment below — next video will cover your questions.":best+"-এর কোন অংশটা সবচেয়ে কাজে লাগল? Comment-এ লিখুন — পরের ভিডিওতে আপনার প্রশ্নের উত্তর দেব।");
+  if(teach&&type!=="shorts"&&state.backendAnalysis&&state.backendAnalysis.hook&&state.backendAnalysis.hook.script)
+    state.hook=state.backendAnalysis.hook.script;
   if(aiPkg){
     if(aiPkg.hook)state.hook=aiPkg.hook;
     if(aiPkg.pinnedQuestion)state.pinned=aiPkg.pinnedQuestion;
@@ -1520,6 +1538,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   /* CTR + Retention + Review checklist (Creator trusted note,
      official YouTube signal অনুযায়ী; guarantee নয়)। */
   state.growth=[
+   state.analysisText,"",
    "🎯 CTR (click পাওয়া):",
    "• Thumbnail লেখা ৩–৪ শব্দ, high contrast, mobile-এ পড়া যায়; title হুবহু thumbnail-এ আবার নয়",
    "• Title accurate, keyword শুরুতে, curiosity সত্যি-ভিত্তিক (clickbait নয়)",
@@ -1544,6 +1563,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
    "• Tag volume estimate (আমাদের হিসাব): "+(state.tagVolume?state.tagVolume.score+"/৫":"")+" — high-volume short tag "+(state.tagVolume?state.tagVolume.hv:0)+"টি; vidIQ-র আসল grade extension-এই দেখা যাবে",
    "",
    "📊 48 ঘণ্টা review: CTR, average view duration, impressions, traffic source (Search/Browse/Suggested) দেখো। CTR কম = packaging, AVD কম = hook/content ঠিক করো।",
+   "🧲 Retention/Session checklist (backend):",
+   ((state.backendAnalysis&&state.backendAnalysis.retentionSession)?state.backendAnalysis.retentionSession.checklist.map(function(x){return "• "+x}).join("\n"):""),
+   "",
    "📊 ৭ দিন review: CTR + AVD + likes/comments + subscriber gain মিলিয়ে সিদ্ধান্ত; retention ৫০%+ ভালো। যেই angle চলছে সেটায় পরের video, ranking/views-এর guarantee নেই।"
   ].join("\n");
 }
@@ -2100,6 +2122,7 @@ function run(){
       }
       free[1]=wikiRelevant(free[1],core+" "+state.best+" "+base);
       var comp=res.ok?res.data:{videos:[],topTags:[],highVolumeTags:[]};
+      state.backendAnalysis=comp.analysis||null;
       state.dataVersion=comp.dataVersion||"";
       buildPackage(state.best,base,pool.slice(0,14),
         (comp.topTags||[]).map(function(t){return t.tag}),comp.highVolumeTags||[],
@@ -2114,6 +2137,7 @@ function run(){
       return proxyFetch(code,{mode:"aipackage",best:state.best,base:base,
         intent:($("intent")?$("intent").value:""),type:typeKey(),lang:$("lang").value,
         audience:$("audience").value,candidates:pool.slice(0,12),secondaryCandidates:(state.secondaryPhrases||[]).concat(state.titlePhrases||[]),
+        analysis:comp.analysis||null,
         competitors:(comp.videos||[]).slice(0,8).map(function(v){
           return{title:v.title,views:v.views,subs:v.subscribers}})},60000)
       .then(function(aiRes){
@@ -2448,13 +2472,13 @@ $("copyAllBtn").addEventListener("click",function(){
     "TITLE: "+state.titles[state.selTitle],"","THUMBNAIL TEXT (৩–৪ শব্দ, একটা বেছে নাও):",(state.thumbOptions||[]).join(" | "),"",
     state.chapters?("CHAPTERS (আসল সময় মিলিয়ে নাও):\n"+state.chapters+"\n"):"",
     "DESCRIPTION:",state.desc,"","","HOOK:",state.hook,"","TAGS: "+state.tags.join(", "),"","HASHTAGS: "+state.hashtags.join(" "),"",
-    "PINNED COMMENT: "+state.pinned,"","TAG VOLUME ESTIMATE: "+((state.tagVolume||{}).score||0)+"/5 (আমাদের হিসাব, vidIQ আসল grade extension-এ)","PLAYLIST/SERIES: "+((state.related||{}).playlist||""),"","CTR + RETENTION + SUGGESTED/RELATED + REVIEW CHECKLIST:",state.growth].join("\n"),"all");
+    "PINNED COMMENT: "+state.pinned,"","TAG VOLUME ESTIMATE: "+((state.tagVolume||{}).score||0)+"/5 (আমাদের হিসাব, vidIQ আসল grade extension-এ)","PLAYLIST/SERIES: "+((state.related||{}).playlist||""),"","BACKEND AHREFS ANALYSIS:",state.analysisText||"",,"CTR + RETENTION + SUGGESTED/RELATED + REVIEW CHECKLIST:",state.growth].join("\n"),"all");
 });
 $("goBtn").addEventListener("click",run);
 $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 -->
 </body>
 </html>
