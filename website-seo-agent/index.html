@@ -97,7 +97,7 @@ table.sheet tr.kwGood td:first-child{box-shadow:inset 4px 0 0 #0a7a33}
 }
 
 </style></head><body>
-<!-- onpage-h1h6-rankmath-2026-12-19 comma-auto-links-2026-12-19 --><header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
+<!-- onpage-h1h6-rankmath-2026-12-19 comma-auto-links-2026-12-19 readability-auto-2026-12-19 --><header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
 <div class="wrap">
 <div class="card" id="gate"><h2>Email Access</h2>
@@ -322,6 +322,70 @@ function docLinks(text,links){let out=text;links.forEach(L=>{if(out.toLowerCase(
 let DOC_HTML="";
 async function copyDoc(){try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([DOC_HTML],{type:"text/html"}),"text/plain":new Blob([document.getElementById("docOut").innerText],{type:"text/plain"})})]);}catch(e){await navigator.clipboard.writeText(document.getElementById("docOut").innerText);}}
 function ytId(u){const m=String(u||"").match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);return m?m[1]:"";}
+// ---- Readability auto-best: short sentences, short paragraphs, easy words, transitions, less passive ----
+function splitSentences(t){const m=String(t||"").replace(/\s+/g," ").trim().match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g);return (m||[]).map(x=>x.trim()).filter(Boolean);}
+function simplifyWords(t){
+ const map=[["in order to","to"],["due to the fact that","because"],["a large number of","many"],["a lot of","many"],["utilize","use"],["utilise","use"],["approximately","about"],["purchase","buy"],["assistance","help"],["numerous","many"],["sufficient","enough"],["demonstrate","show"],["additional","more"],["therefore","so"],["consequently","so"],["furthermore","also"],["moreover","also"],["nevertheless","still"],["individuals","people"],["commence","start"],["terminate","end"],["require","need"],["obtain","get"],["provide","give"],["regarding","about"],["prior to","before"],["subsequent to","after"]];
+ let out=t;map.forEach(pair=>{out=out.replace(new RegExp("\\b"+pair[0]+"\\b","gi"),m=>m[0]===m[0].toUpperCase()?pair[1][0].toUpperCase()+pair[1].slice(1):pair[1]);});
+ return out;}
+function shortenSentence(sent){
+ const clean=simplifyWords(sent.trim());
+ const words=clean.split(/\s+/).filter(Boolean);
+ if(words.length<=20)return[clean];
+ const tries=[["; ",""],[" , and ","Also, "],[", and ","Also, "],[", but ","However, "],[", so ","So, "],[" because ","This happens because "],[", which ","This "],[" while ","At the same time, "],[" — ",""]];
+ for(const t of tries){const at=clean.toLowerCase().indexOf(t[0]);
+  if(at>0){const left=clean.slice(0,at).trim();let right=clean.slice(at+t[0].length).trim();
+   if(left.split(/\s+/).length>=6&&right.split(/\s+/).length>=5){
+    right=t[1]+right.charAt(0).toLowerCase()+right.slice(1);
+    const leftFixed=/[.!?]$/.test(left)?left:left+".";
+    if(!/[.!?]$/.test(right))right+=".";
+    return[...shortenSentence(leftFixed),...shortenSentence(right.charAt(0).toUpperCase()+right.slice(1))];}}}
+ return[clean];}
+function easyParasHtml(text){
+ const chunks=[];
+ String(text||"").split(/\n+/).map(x=>x.trim()).filter(Boolean).forEach(para=>{
+  let sents=[];splitSentences(para).forEach(sent=>{sents.push(...shortenSentence(sent));});
+  let cur=[];
+  sents.forEach(sent=>{const curWords=cur.join(" ").split(/\s+/).filter(Boolean).length;
+   if(cur.length&&(cur.length>=2||curWords+sent.split(/\s+/).length>45)){chunks.push(cur.join(" "));cur=[];}
+   cur.push(sent);});
+  if(cur.length)chunks.push(cur.join(" "));});
+ return chunks.map(x=>"<p>"+esc(x)+"</p>").join("\n");}
+function syllables(w){w=w.toLowerCase().replace(/[^a-z]/g,"");if(!w)return 0;if(w.length<=3)return 1;
+ w=w.replace(/(?:[^laeiouy]e|ed|es)$/,"").replace(/^y/,"");const m=w.match(/[aeiouy]{1,2}/g);return Math.max(1,m?m.length:1);}
+function readability(article){
+ const paras=[...article.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m=>m[1].replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()).filter(x=>x.length>2);
+ const text=paras.join(" ");
+ const sents=splitSentences(text);
+ const words=text.split(/\s+/).filter(Boolean);
+ const wc=words.length||1,sc=sents.length||1;
+ const avgSent=Math.round(wc/sc*10)/10;
+ const longPct=Math.round(sents.filter(x=>x.split(/\s+/).length>20).length/sc*100);
+ const paraWords=paras.map(x=>x.split(/\s+/).filter(Boolean).length);
+ const maxPara=paraWords.length?Math.max(...paraWords):0;
+ const avgPara=paraWords.length?Math.round(paraWords.reduce((a,b)=>a+b,0)/paraWords.length):0;
+ const transitions=["first","second","next","then","finally","also","however","but","so","because","for example","in addition","as a result","therefore","in short","after that","still","instead","overall","in fact","for instance","meanwhile"];
+ const transPct=Math.round(sents.filter(x=>{const l=" "+x.toLowerCase()+" ";return transitions.some(t=>l.includes(" "+t+" ")||l.includes(" "+t+","));}).length/sc*100);
+ const passiveRe=/\b(am|is|are|was|were|be|been|being)\s+(\w+ly\s+)?(\w+(ed|en)|done|made|given|taken|shown|known|built|sent|kept|held|found|told|written|chosen|brought)\b/i;
+ const passivePct=Math.round(sents.filter(x=>passiveRe.test(x)).length/sc*100);
+ const syll=words.reduce((a,w)=>a+syllables(w),0);
+ const flesch=Math.max(0,Math.min(100,Math.round(206.835-1.015*(wc/sc)-84.6*(syll/wc))));
+ const grade=Math.max(1,Math.round((0.39*(wc/sc)+11.8*(syll/wc)-15.59)*10)/10);
+ let score=0;
+ score+=flesch>=70?30:flesch>=60?26:flesch>=50?20:flesch>=40?14:8;
+ score+=avgSent<=15?20:avgSent<=18?16:avgSent<=20?12:6;
+ score+=longPct<=10?15:longPct<=20?11:longPct<=30?7:3;
+ score+=transPct>=30?15:transPct>=20?11:transPct>=10?7:3;
+ score+=passivePct<=10?10:passivePct<=20?7:3;
+ score+=maxPara<=80?10:maxPara<=120?7:3;
+ const checks=[
+  ["ছোট sentence (গড় "+avgSent+" শব্দ, target ≤20)",avgSent<=20],
+  ["লম্বা sentence কম ("+longPct+"%, target ≤10%)",longPct<=10],
+  ["ছোট paragraph (সবচেয়ে বড় "+maxPara+" শব্দ, target ≤120)",maxPara<=120],
+  ["Transition word আছে ("+transPct+"% sentence-এ, target ≥30%)",transPct>=30],
+  ["Passive voice কম ("+passivePct+"%, target ≤10%)",passivePct<=10],
+  ["সহজ পড়া (Flesch "+flesch+"/100, Grade "+grade+")",flesch>=60]];
+ return{score:score,flesch:flesch,grade:grade,avgSent:avgSent,longPct:longPct,maxPara:maxPara,avgPara:avgPara,transPct:transPct,passivePct:passivePct,checks:checks};}
 function optimize(){const kw=document.getElementById("optKw").value.trim().toLowerCase();const text=document.getElementById("optText").value.trim();
  const o=document.getElementById("optOut");if(!kw||!text){o.innerHTML="<p class='bad'>Focus keyword and plain text both needed.</p>";return;}
  const trimW=(t,n)=>t.length<=n?t:t.slice(0,n).replace(/\s+\S*$/,"");
@@ -336,7 +400,7 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  if(meta.length<120)meta=trimW(meta.replace(/\.?$/,"")+" Learn benefits, step by step process, cost and FAQs, then get a free quote today.",160);
  const slug=kw.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  const relatedList=(document.getElementById("optRelated")?document.getElementById("optRelated").value:"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5);
- const paras=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const buyerHtml=easyParasHtml(text);
  const internalLinks=parseLinks("optInternal",kw,relatedList,false),externalLinks=parseLinks("optExternal",kw,relatedList,true);
  const videoUrl=(document.getElementById("optVideo")||{}).value||"";const vid=ytId(videoUrl);
  const imageUrl=((document.getElementById("optImage")||{}).value||"").trim();
@@ -344,34 +408,34 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  const h1=kwTitle+" — Complete Guide, Benefits & How to Start";
  // Article sections: H1>H2>H3>H4>H5>H6 hierarchy, kw in intro/subheading/alt
  const faqs=[
-  ["What is "+kw+" and who is it for?","This service is made for anyone who wants a clear, practical result without guesswork. It explains the process in simple steps, shows the cost factors, and helps you decide before you start."],
-  ["How long does "+kw+" take?","It depends on scope and competition. Small fixes can show early movement in weeks, while full results usually need consistent work and monitoring over a few months."],
-  ["How much does "+kw+" cost?","Cost depends on scope, competition and how much work is needed. Ask for a free audit first, then a clear written quote, so there are no surprises later."],
-  ["Can I do "+kw+" myself?","Yes, you can start yourself with the steps in this guide. If time is short or the result matters for business, expert help usually saves time and avoids costly mistakes."],
-  ["What should I check before starting "+kw+"?","Check your goal, budget, current website or profile, and the exact result you want. A short audit before starting prevents wasted work and makes progress easy to measure."]];
- const relH3=relatedList.length?relatedList.map(r=>"<h3>"+esc(r.replace(/\b\w/g,c=>c.toUpperCase()))+"</h3><p>"+esc(r.replace(/\b\w/g,c=>c.toUpperCase()))+" works together with this service. When both are done properly, visitors understand your offer faster, trust grows, and enquiries become easier to convert into customers.</p>").join("\n"):"<h3>Related topics to cover next</h3><p>Cover the questions your customers ask most, link them to this page, and keep every page focused on one clear topic.</p>";
+  ["What is "+kw+" and who is it for?","This guide helps anyone who wants a clear result. First, it shows the simple steps. Then, it explains the cost. So, you can decide with confidence."],
+  ["How long does "+kw+" take?","It depends on scope and competition. Small fixes may help in a few weeks. However, full results need steady work. So, check progress every month."],
+  ["How much does "+kw+" cost?","Cost depends on scope and competition. First, ask for a free audit. Then, ask for a clear written quote. As a result, you avoid surprise costs."],
+  ["Can I do "+kw+" myself?","Yes, you can start on your own. Follow the steps in this guide. However, expert help saves time. It also helps you avoid costly mistakes."],
+  ["What should I check before starting "+kw+"?","First, check your goal and budget. Next, check your website or profile. Then, run a short audit. As a result, you waste less time and money."]];
+ const relH3=relatedList.length?relatedList.map(r=>"<h3>"+esc(r.replace(/\b\w/g,c=>c.toUpperCase()))+"</h3><p>"+esc(r.replace(/\b\w/g,c=>c.toUpperCase()))+" works well with this service. Together, they help visitors trust you faster. As a result, more visitors become customers.</p>").join("\n"):"<h3>Related topics to cover next</h3><p>First, cover common customer questions. Then, link those pages here. Finally, keep each page on one clear topic.</p>";
  let article=
  "<h1>"+esc(h1)+"</h1>\n"+
- "<p>Looking for <strong>"+esc(kw)+"</strong>? This complete guide explains it in simple steps: what it is, why it matters, how it works, what it costs, and the questions people ask most. Read it fully, follow the checklist, and you will know exactly what to do next.</p>\n"+
+ "<p>Looking for <strong>"+esc(kw)+"</strong>? This guide explains it in simple steps. First, learn what it is. Next, see how it works. Finally, check the cost and FAQs.</p>\n"+
  (imageUrl?"<figure><img src=\""+esc(imageUrl)+"\" alt=\""+esc(imgAlt)+"\" title=\""+esc(kwTitle)+"\" loading=\"lazy\" width=\"1200\" height=\"630\"><figcaption>"+esc(kwTitle)+" — step by step guide</figcaption></figure>\n":"<p><em>[Image এখানে বসান — file name: "+esc(slug)+".jpg | Alt text: "+esc(imgAlt)+"]</em></p>\n")+
- paras.map(x=>"<p>"+esc(x)+"</p>").join("\n")+"\n"+
- "<h2>What Is "+esc(kwTitle)+"?</h2>\n<p>"+esc(kwTitle)+" means doing the right work in the right order so people can find you, understand you, and contact you with confidence. It is not a trick. It is a clear structure: the right keyword, helpful content, clean headings, trusted links, and regular checking.</p>\n"+
- "<h3>Why "+esc(kw)+" matters now</h3>\n<p>Customers search before they buy. If your page answers their exact question better than others, you get the call, the message, or the order. That is why this should be planned, not guessed.</p>\n"+
- "<h4>Who should use "+esc(kw)+"?</h4>\n<p>Service businesses, clinics, shops, restaurants, agencies, freelancers and online sellers can all use it. The method stays the same; only the examples and offers change by business type.</p>\n"+
+ buyerHtml+"\n"+
+ "<h2>What Is "+esc(kwTitle)+"?</h2>\n<p>"+esc(kwTitle)+" means doing the right work in order. As a result, people find you on Google. Then, they understand your offer. Finally, they contact you with confidence.</p>\n"+
+ "<h3>Why "+esc(kw)+" matters now</h3>\n<p>Customers search before they buy. So, your page must answer their question well. Then, you get the call or order.</p>\n"+
+ "<h4>Who should use "+esc(kw)+"?</h4>\n<p>Clinics, shops and restaurants can use it. Agencies and freelancers can also use it. However, examples change by business type.</p>\n"+
  "<h5>Quick check before you start</h5>\n<ul><li>One clear focus keyword for this page</li><li>Helpful, original content that answers real questions</li><li>Internal links to related pages</li><li>One trusted external reference</li><li>Image with keyword alt text</li></ul>\n"+
- "<h6>Note for beginners</h6>\n<p>Start small, publish, measure, then improve. A finished helpful page beats a perfect page that never gets published.</p>\n"+
- "<h2>Benefits of "+esc(kwTitle)+"</h2>\n<ul><li><strong>More visibility:</strong> the right people find you on Google.</li><li><strong>More enquiries:</strong> clear content turns visitors into calls and messages.</li><li><strong>More trust:</strong> structured headings, FAQs and references look professional.</li><li><strong>Better value:</strong> one strong page keeps working without daily ad spend.</li></ul>\n"+
+ "<h6>Note for beginners</h6>\n<p>First, start small. Next, publish the page. Then, measure the result. Finally, improve it step by step.</p>\n"+
+ "<h2>Benefits of "+esc(kwTitle)+"</h2>\n<p>First, more people find you on Google. Next, clear content brings more calls. Also, FAQs build trust fast. As a result, one page keeps working daily.</p>\n<ul><li><strong>More visibility</strong> on Google</li><li><strong>More enquiries</strong> from visitors</li><li><strong>More trust</strong> from clear FAQs</li><li><strong>Better value</strong> without daily ad spend</li></ul>\n"+
  relH3+"\n"+
  "<h2>How "+esc(kwTitle)+" Works Step by Step</h2>\n"+
- "<h3>Step 1: Research the exact keyword</h3>\n<p>Find what people actually search, check competition, and pick one focus keyword for this page. Do not target five keywords on one page.</p>\n"+
- "<h3>Step 2: Write helpful content with clear headings</h3>\n<p>Use one H1, H2 for main sections, and H3 to H6 only where the topic truly goes deeper. Put the keyword naturally in the title, first paragraph, one subheading, image alt text and slug.</p>\n"+
- "<h4>Heading structure that works</h4>\n<p>H1 is the page promise. H2 sections answer the main questions. H3 to H6 break big sections into easy parts, so both readers and Google understand the page quickly.</p>\n"+
- "<h3>Step 3: Add internal and external links</h3>\n<p>Link to your related pages with natural anchor text, and link out to one trusted source for proof. Links help readers and show Google how your pages connect.</p>\n"+
- "<h3>Step 4: Publish, then measure and improve</h3>\n<p>Publish the page, request indexing, then check impressions, clicks and position. Improve the title or content based on real data, not guesswork.</p>\n"+
+ "<h3>Step 1: Research the exact keyword</h3>\n<p>First, find what people search. Next, check the competition. Then, pick one focus keyword. However, do not target five keywords.</p>\n"+
+ "<h3>Step 2: Write helpful content with clear headings</h3>\n<p>First, use one H1 heading. Next, use H2 for main sections. Also, put the keyword in the title. Finally, add it to the slug and alt text.</p>\n"+
+ "<h4>Heading structure that works</h4>\n<p>H1 shows the page promise. H2 sections answer main questions. Then, H3 to H6 break topics into easy parts.</p>\n"+
+ "<h3>Step 3: Add internal and external links</h3>\n<p>First, link to related pages. Use natural anchor text. Also, link to one trusted source. As a result, Google sees how pages connect.</p>\n"+
+ "<h3>Step 4: Publish, then measure and improve</h3>\n<p>First, publish the page. Next, request indexing. Then, check clicks and position. Finally, improve with real data.</p>\n"+
  (vid?"<h2>Watch: "+esc(kwTitle)+" Video Guide</h2>\n<p>Watch this short video to see the process clearly before you start.</p>\n<div style=\"position:relative;padding-bottom:56.25%;height:0;overflow:hidden\"><iframe src=\"https://www.youtube.com/embed/"+vid+"\" title=\""+esc(kwTitle)+" video\" loading=\"lazy\" allowfullscreen style=\"position:absolute;top:0;left:0;width:100%;height:100%;border:0\"></iframe></div>\n<p><a href=\"https://www.youtube.com/watch?v="+vid+"\" target=\"_blank\" rel=\"noopener\">Watch "+esc(kw)+" on YouTube</a></p>\n":"")+
- "<h2>"+esc(kwTitle)+" Cost</h2>\n<p>Cost depends on competition, scope and how much work your current page needs. A free audit first, then a clear quote, is the safest way. Avoid anyone who guarantees number one ranking; no honest expert can promise that.</p>\n"+
+ "<h2>"+esc(kwTitle)+" Cost</h2>\n<p>Cost depends on scope and competition. First, get a free audit. Then, ask for a clear quote. However, avoid ranking guarantees. No honest expert can promise that.</p>\n"+
  "<h2>FAQs About "+esc(kwTitle)+"</h2>\n"+faqs.map(f=>"<h3>"+esc(f[0])+"</h3>\n<p>"+esc(f[1])+"</p>").join("\n")+"\n"+
- "<h2>Conclusion: Start "+esc(kwTitle)+" the Right Way</h2>\n<p>"+esc(kwTitle)+" works when the keyword, content, headings, links, image and FAQ all support one clear goal. Follow the steps above, publish with confidence, and improve from real search data. Need help? Contact us for a free audit and a clear next step.</p>";
+ "<h2>Conclusion: Start "+esc(kwTitle)+" the Right Way</h2>\n<p>In short, "+esc(kwTitle)+" needs one clear goal. First, follow the steps above. Next, publish with confidence. Finally, improve from real data. Need help? Contact us for a free audit.</p>";
  article=placeLinks(article,internalLinks,externalLinks,kwTitle);
  const faqSchema={"@context":"https://schema.org","@type":"FAQPage","mainEntity":faqs.map(f=>({"@type":"Question","name":f[0],"acceptedAnswer":{"@type":"Answer","text":f[1]}}))};
  const artSchema={"@context":"https://schema.org","@type":"Article","headline":h1,"description":meta,"mainEntityOfPage":"https://YOURSITE.com/"+slug+"/"};
@@ -399,6 +463,7 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
   ["FAQ section + FAQ schema",article.includes("FAQs About")&&readyHtml.includes("FAQPage")],
   ["Article schema",readyHtml.includes('"@type":"Article"')]];
  const passed=checks.filter(c=>c[1]).length;
+ const read=readability(article);
  const docText=plain;
  o.innerHTML="<h3>Optimized package — Rank Math 100-score elements</h3><pre>Focus keyword: "+esc(kw)+"\nSEO title ("+title.length+" chars): "+esc(title)+
  "\nMeta description ("+meta.length+" chars): "+esc(meta)+"\nSlug: /"+esc(slug)+"/\nH1: "+esc(h1)+
@@ -407,7 +472,12 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  "\nInternal links: "+(internalLinks.length?internalLinks.map(L=>L.anchor+" -> "+L.url).join("; "):"দেওয়া হয়নি — দিলে score বাড়বে")+
  "\nExternal links: "+(externalLinks.length?externalLinks.map(L=>L.anchor+" -> "+L.url).join("; "):"দেওয়া হয়নি — দিলে score বাড়বে")+
  "\n\nRank Math element check (tool-এর নিজের হিসাব): "+passed+"/"+checks.length+"\n"+checks.map(c=>(c[1]?"✓ ":"✗ ")+c[0]).join("\n")+
- "\nসব ✓ হলে Rank Math-এ 100 পাওয়ার সব element থাকে; আসল score Rank Math-ই দেখাবে।</pre>"+
+ "\nসব ✓ হলে Rank Math-এ 100 পাওয়ার সব element থাকে; আসল score Rank Math-ই দেখাবে।"+
+ "\n\nReadability score (tool-এর নিজের হিসাব): "+read.score+"/100 | Flesch "+read.flesch+"/100 | Grade "+read.grade+
+ "\nগড় sentence "+read.avgSent+" শব্দ | লম্বা sentence "+read.longPct+"% | গড় paragraph "+read.avgPara+" শব্দ | সবচেয়ে বড় paragraph "+read.maxPara+" শব্দ"+
+ "\nTransition word "+read.transPct+"% sentence-এ | Passive voice "+read.passivePct+"%"+
+ "\n"+read.checks.map(c=>(c[1]?"✓ ":"✗ ")+c[0]).join("\n")+
+ "\nBuyer text auto ছোট sentence/paragraph করা হয়েছে; অর্থ বদলানো হয়নি, publish-এর আগে একবার পড়ে নিন।</pre>"+
  "<h3>Copy-যোগ্য SEO Optimized Article (H1-H6, link, video, image, FAQসহ)</h3><div id='docOut' style='border:1px solid #ddd;padding:12px;border-radius:8px;overflow:auto'>"+article+"</div><button onclick=\"copyDoc()\">Copy Article (WordPress-এ paste করুন)</button>"+
  "<h3>Ready copy-paste HTML + Schema</h3><pre id='readyHtml'>"+esc(readyHtml)+"</pre><button onclick=\"navigator.clipboard.writeText(document.getElementById('readyHtml').innerText)\">Copy ready HTML</button>"+
  "<h3>Rank Math steps</h3><ol><li>WordPress-এ Rank Math install + activate করুন।</li><li>নতুন page/post খুলে উপরের Copy Article paste করুন (heading/link/video/FAQসহ আসবে)।</li><li>Rank Math box-এ Focus Keyword: <b>"+esc(kw)+"</b></li><li>SEO Title ও Meta Description উপরেরটা বসান, Slug: "+esc(slug)+"</li><li>Image বসিয়ে alt text দিন: "+esc(imgAlt)+"</li><li>FAQ schema Rank Math Schema Generator থেকে, অথবা ready HTML-এর schema অংশ।</li><li>Publish করে Search Console-এ indexing request দিন।</li></ol>";}
