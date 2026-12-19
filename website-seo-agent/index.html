@@ -97,7 +97,7 @@ table.sheet tr.kwGood td:first-child{box-shadow:inset 4px 0 0 #0a7a33}
 }
 
 </style></head><body>
-<!-- onpage-h1h6-rankmath-2026-12-19 --><header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
+<!-- onpage-h1h6-rankmath-2026-12-19 comma-auto-links-2026-12-19 --><header><div class="wrap"><h1>Website / WordPress SEO Agent</h1>
 <p>Keyword Research • On-Page SEO • Technical SEO — <b>lifetime free</b>, no paid tool needed.</p></div></header>
 <div class="wrap">
 <div class="card" id="gate"><h2>Email Access</h2>
@@ -122,8 +122,8 @@ table.sheet tr.kwGood td:first-child{box-shadow:inset 4px 0 0 #0a7a33}
 <label>Related keywords (optional, comma দিয়ে)</label><input id="flowRelated" placeholder="e.g. technical seo, local seo, keyword research">
 <label>Your Title (optional — আপনার নিজের title)</label><input id="flowTitle" placeholder="e.g. On Page SEO Services for Small Business">
 <label>Your Description (optional — আপনার নিজের description)</label><textarea id="flowDesc" rows="2" placeholder="Meta description লিখুন"></textarea>
-<label>Internal Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="flowInternal" rows="2" placeholder="local seo services | https://yoursite.com/local-seo/"></textarea>
-<label>External Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="flowExternal" rows="2" placeholder="Google Search Central | https://developers.google.com/search"></textarea>
+<label>Internal Links (optional — শুধু comma দিয়ে URL দিন, anchor auto হবে)</label><textarea id="flowInternal" rows="2" placeholder="https://yoursite.com/local-seo/, https://yoursite.com/technical-seo/"></textarea>
+<label>External / Off-page Links (optional — শুধু comma দিয়ে URL দিন, anchor auto হবে)</label><textarea id="flowExternal" rows="2" placeholder="https://developers.google.com/search, https://www.wikipedia.org/"></textarea>
 <label>YouTube Video URL (optional — article-এ embed হবে)</label><input id="flowVideo" placeholder="https://www.youtube.com/watch?v=...">
 <label>Image URL (optional — alt text auto keyword দিয়ে)</label><input id="flowImage" placeholder="https://yoursite.com/image.jpg">
 <label>Buyer plain text (optional)</label><textarea id="flowText" rows="7" placeholder="Buyer-এর plain text paste করুন"></textarea>
@@ -146,8 +146,8 @@ table.sheet tr.kwGood td:first-child{box-shadow:inset 4px 0 0 #0a7a33}
 <label>Focus keyword</label><input id="optKw" placeholder="e.g. on page seo services"><label>Related keywords (comma)</label><input id="optRelated" placeholder="technical seo, local seo">
 <label>Your Title (optional)</label><input id="optTitle" placeholder="Your own SEO title">
 <label>Your Description (optional)</label><textarea id="optDesc" rows="2" placeholder="Your own meta description"></textarea>
-<label>Internal Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="optInternal" rows="2" placeholder="local seo services | https://yoursite.com/local-seo/"></textarea>
-<label>External Links (optional, প্রতি লাইনে: Anchor text | URL)</label><textarea id="optExternal" rows="2" placeholder="Google Search Central | https://developers.google.com/search"></textarea>
+<label>Internal Links (optional — শুধু comma দিয়ে URL দিন, anchor auto হবে)</label><textarea id="optInternal" rows="2" placeholder="https://yoursite.com/local-seo/, https://yoursite.com/technical-seo/"></textarea>
+<label>External / Off-page Links (optional — শুধু comma দিয়ে URL দিন, anchor auto হবে)</label><textarea id="optExternal" rows="2" placeholder="https://developers.google.com/search, https://www.wikipedia.org/"></textarea>
 <label>YouTube Video URL (optional — embed হবে)</label><input id="optVideo" placeholder="https://www.youtube.com/watch?v=...">
 <label>Image URL (optional — alt auto)</label><input id="optImage" placeholder="https://yoursite.com/image.jpg">
 <label>Plain text from buyer</label><textarea id="optText" rows="8" placeholder="Paste the plain text here"></textarea>
@@ -267,11 +267,56 @@ function useFocus(kw){document.getElementById("flowFocus").value=kw;document.get
   document.getElementById("optDesc").value=document.getElementById("flowDesc").value;
   document.getElementById("optInternal").value=document.getElementById("flowInternal").value;
   document.getElementById("optExternal").value=document.getElementById("flowExternal").value;document.getElementById("optVideo").value=document.getElementById("flowVideo").value;document.getElementById("optImage").value=document.getElementById("flowImage").value;tab("flow");document.getElementById("flowText").focus();}
-function parseLinks(id){return document.getElementById(id).value.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split("|");return p.length>1?{anchor:p[0].trim(),url:p[1].trim()}:{anchor:p[0].trim(),url:p[0].trim()};}).filter(x=>/^https?:\/\//i.test(x.url));}
-function linkify(html,links,external){let used=[];links.forEach(L=>{const a=esc(L.anchor);const tag="<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+a+"</a>";
- if(html.toLowerCase().includes(a.toLowerCase())&&!used.includes(L.url)){html=html.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),tag);used.push(L.url);}});
- const rest=links.filter(L=>!used.includes(L.url));
- if(rest.length)html+="\n<p>"+rest.map(L=>(external?"Learn more from ":"See also our ")+"<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+esc(L.anchor)+"</a>"+(external?" for official guidance.":" for full details.")).join(" ")+"</p>";
+function autoAnchor(url,kw,related,index,external){
+ const generic=new Set(["index","home","page","pages","post","posts","category","tag","tags","blog","en","www","html","php","amp","feed","wp-content","uploads"]);
+ let slug="";let domainLabel="";
+ try{const u=new URL(url);domainLabel=(u.hostname.replace(/^www\./,"").split(".").slice(-2,-1)[0]||"").replace(/[-_]+/g," ");const segs=u.pathname.split("/").map(x=>{try{return decodeURIComponent(x);}catch(e){return x;}}).filter(Boolean);
+  for(let i=segs.length-1;i>=0;i--){const clean=segs[i].replace(/\.(html?|php|aspx?)$/i,"").replace(/^\d{4}$/,"").trim();
+   if(clean&&!generic.has(clean.toLowerCase())&&!/^\d+$/.test(clean)){slug=clean;break;}}
+  if(!slug){const host=u.hostname.replace(/^www\./,"");const parts=host.split(".");
+   const label=(parts.length>2?parts[parts.length-2]:parts[0])||"";
+   if(external&&label)return label.replace(/[-_]+/g," ")+" official guidance";}
+ }catch(e){}
+ let anchor=slug.replace(/[-_+]+/g," ").replace(/\s+/g," ").trim().toLowerCase();
+ anchor=anchor.replace(/\b(19|20)\d{2}\b/g,"").replace(/\s+/g," ").trim();
+ if(!anchor||generic.has(anchor)){anchor=(related&&related[index])||(related&&related[0])||kw||"related guide";}
+ if(anchor.split(/\s+/).length===1&&external&&domainLabel&&domainLabel!==anchor)anchor=domainLabel+" "+anchor;
+ return anchor;}
+function parseLinks(id,kw,related,external){
+ const raw=document.getElementById(id).value||"";const out=[];const seen=new Set();
+ const push=(anchor,url)=>{url=String(url||"").trim().replace(/[)\].]+$/,"");
+  if(url&&!/^https?:\/\//i.test(url)&&/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url))url="https://"+url;
+  if(!/^https?:\/\//i.test(url)||seen.has(url.toLowerCase()))return;seen.add(url.toLowerCase());
+  out.push({anchor:(anchor||"").trim()||autoAnchor(url,kw,related,out.length,external),url:url});};
+ // Old format still works: Anchor text | URL (one per line)
+ raw.split(/\n+/).forEach(line=>{if(line.includes("|")){const p=line.split("|");push(p[0],p.slice(1).join("|"));}});
+ if(out.length)return out.slice(0,5);
+ // New easy format: only URLs separated by comma / semicolon / newline / space
+ const found=raw.match(/https?:\/\/[^\s,;]+|www\.[^\s,;]+|[\w-]+(?:\.[\w-]+)+(?:\/[^\s,;]*)?/gi)||[];
+ found.forEach(u=>push("",u));
+ return out.slice(0,5);}
+function linkSentence(L,external,i){
+ const tag="<a href=\""+esc(L.url)+"\""+(external?" target=\"_blank\" rel=\"noopener\"":"")+">"+esc(L.anchor)+"</a>";
+ if(external)return "<p>"+(i%2?"You can verify this from "+tag+", a trusted reference.":"For official guidance, check "+tag+" before you start.")+"</p>";
+ return "<p>"+(i%2?"You can also read our "+tag+" guide before you start.":"For a related service, see our "+tag+" page for full details.")+"</p>";}
+function insertAfter(html,marker,sentence){
+ const at=html.indexOf(marker);if(at<0)return null;
+ const end=html.indexOf("</p>",at);if(end<0)return null;
+ const cut=end+4;return html.slice(0,cut)+"\n"+sentence+html.slice(cut);}
+function insertBefore(html,marker,sentence){
+ const at=html.indexOf(marker);if(at<0)return null;
+ return html.slice(0,at)+sentence+"\n"+html.slice(at);}
+function placeLinks(html,internal,external,kwTitle){
+ // Auto placement: spread links through the article, never pile them at the end.
+ const jobs=[];
+ if(external[0])jobs.push({L:external[0],ext:true,i:0,try:h=>insertAfter(h,"<h2>What Is "+esc(kwTitle)+"?</h2>",linkSentence(external[0],true,0))});
+ if(internal[0])jobs.push({L:internal[0],ext:false,i:0,try:h=>insertAfter(h,"Why "+esc(kwTitle.toLowerCase())+" matters now",linkSentence(internal[0],false,0))||insertAfter(h,"<h2>Benefits of "+esc(kwTitle)+"</h2>",linkSentence(internal[0],false,0))});
+ if(external[1])jobs.push({L:external[1],ext:true,i:1,try:h=>insertAfter(h,"Step 3: Add internal and external links",linkSentence(external[1],true,1))});
+ if(internal[1])jobs.push({L:internal[1],ext:false,i:1,try:h=>insertBefore(h,"<h2>FAQs About "+esc(kwTitle)+"</h2>",linkSentence(internal[1],false,1))||insertBefore(h,"<h2>Conclusion:",linkSentence(internal[1],false,1))});
+ const rest=[...internal.slice(2).map((L,i)=>({L:L,ext:false,i:i+2})),...external.slice(2).map((L,i)=>({L:L,ext:true,i:i+2}))];
+ rest.forEach((r,n)=>jobs.push({L:r.L,ext:r.ext,i:r.i,try:h=>insertBefore(h,n%2?"<h2>Conclusion:":"<h2>FAQs About "+esc(kwTitle)+"</h2>",linkSentence(r.L,r.ext,r.i))}));
+ jobs.forEach(job=>{const next=job.try(html);
+  if(next)html=next;else html=insertBefore(html,"<h2>Conclusion:",linkSentence(job.L,job.ext,job.i))||(html+"\n"+linkSentence(job.L,job.ext,job.i));});
  return html;}
 function docLinks(text,links){let out=text;links.forEach(L=>{if(out.toLowerCase().includes(L.anchor.toLowerCase()))out=out.replace(new RegExp(L.anchor.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i"),L.anchor+" ("+L.url+")");else out+="\n- "+L.anchor+": "+L.url;});return out;}
 let DOC_HTML="";
@@ -292,7 +337,7 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  const slug=kw.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  const relatedList=(document.getElementById("optRelated")?document.getElementById("optRelated").value:"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5);
  const paras=text.split(/\n+/).map(x=>x.trim()).filter(Boolean);
- const internalLinks=parseLinks("optInternal"),externalLinks=parseLinks("optExternal");
+ const internalLinks=parseLinks("optInternal",kw,relatedList,false),externalLinks=parseLinks("optExternal",kw,relatedList,true);
  const videoUrl=(document.getElementById("optVideo")||{}).value||"";const vid=ytId(videoUrl);
  const imageUrl=((document.getElementById("optImage")||{}).value||"").trim();
  const imgAlt=kw+" step by step guide";
@@ -327,8 +372,7 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  "<h2>"+esc(kwTitle)+" Cost</h2>\n<p>Cost depends on competition, scope and how much work your current page needs. A free audit first, then a clear quote, is the safest way. Avoid anyone who guarantees number one ranking; no honest expert can promise that.</p>\n"+
  "<h2>FAQs About "+esc(kwTitle)+"</h2>\n"+faqs.map(f=>"<h3>"+esc(f[0])+"</h3>\n<p>"+esc(f[1])+"</p>").join("\n")+"\n"+
  "<h2>Conclusion: Start "+esc(kwTitle)+" the Right Way</h2>\n<p>"+esc(kwTitle)+" works when the keyword, content, headings, links, image and FAQ all support one clear goal. Follow the steps above, publish with confidence, and improve from real search data. Need help? Contact us for a free audit and a clear next step.</p>";
- article=linkify(article,internalLinks,false);
- article=linkify(article,externalLinks,true);
+ article=placeLinks(article,internalLinks,externalLinks,kwTitle);
  const faqSchema={"@context":"https://schema.org","@type":"FAQPage","mainEntity":faqs.map(f=>({"@type":"Question","name":f[0],"acceptedAnswer":{"@type":"Answer","text":f[1]}}))};
  const artSchema={"@context":"https://schema.org","@type":"Article","headline":h1,"description":meta,"mainEntityOfPage":"https://YOURSITE.com/"+slug+"/"};
  if(imageUrl)artSchema.image=imageUrl;
