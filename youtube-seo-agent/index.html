@@ -136,15 +136,15 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
 
 /* ---- Thumbnail generator (browser canvas, free) ---- */
 .thumb-preview{width:100%;height:auto;display:block;border-radius:12px;border:1px solid #d9e2dd;background:#0b241c;box-shadow:0 8px 24px #00000022}
-.thumb-styles,.thumb-texts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.thumb-style,.thumb-text{border:1px solid #cfe3d8;background:#f8faf9;color:#17211d;border-radius:999px;padding:9px 13px;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
-.thumb-style.sel,.thumb-text.sel{background:#0f6b4f;color:#fff;border-color:#0f6b4f}
+.thumb-styles,.thumb-texts,.thumb-exprs{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.thumb-style,.thumb-text,.thumb-expr{border:1px solid #cfe3d8;background:#f8faf9;color:#17211d;border-radius:999px;padding:9px 13px;font-size:13px;font-weight:700;cursor:pointer;min-height:40px}
+.thumb-style.sel,.thumb-text.sel,.thumb-expr.sel{background:#0f6b4f;color:#fff;border-color:#0f6b4f}
 .thumb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .thumb-grid label{margin-top:8px}
 .thumb-actions{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:12px}
 .thumb-actions .btn{margin-top:0}
 .thumb-file{padding:10px;font-size:14px}
-@media(max-width:560px){.thumb-grid,.thumb-actions{grid-template-columns:1fr}.thumb-style,.thumb-text{flex:1 1 auto}}
+@media(max-width:560px){.thumb-grid,.thumb-actions{grid-template-columns:1fr}.thumb-style,.thumb-text,.thumb-expr{flex:1 1 auto}}
 </style>
 </head>
 <body>
@@ -322,7 +322,7 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
 
   <section class="card hidden" id="thumbCard">
     <div class="head"><h2>🖼️ Thumbnail Generator — 1280×720 PNG</h2></div>
-    <p class="meta" style="margin:0 0 10px">Package থেকেই তৈরি: ৩–৪ শব্দের বড় লেখা, high contrast, premium background। Style বেছে <b>PNG Download</b> করো — Creator সরাসরি YouTube Studio-তে upload করতে পারবে। Browser-এই তৈরি হয়, free, কোনো API key লাগে না।</p>
+    <p class="meta" style="margin:0 0 10px">Package থেকেই তৈরি: ৩–৪ শব্দের বড় লেখা, পাশে বড় মুখের expression (চিন্তায় গালে হাত, কপালে ভাঁজ — দেখে click করে), high contrast, premium background। Style বেছে <b>PNG Download</b> করো — Creator সরাসরি YouTube Studio-তে upload করতে পারবে। Browser-এই তৈরি হয়, free, কোনো API key লাগে না।</p>
     <canvas id="thumbCanvas" class="thumb-preview" width="1280" height="720" aria-label="Thumbnail preview 1280 by 720"></canvas>
     <label>Thumbnail লেখা বেছে নাও</label>
     <div class="thumb-texts" id="thumbTextOptions"></div>
@@ -342,6 +342,13 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
       <button class="thumb-style" type="button" data-thumb-style="1">⚫ Dark Yellow</button>
       <button class="thumb-style" type="button" data-thumb-style="2">🔴 Red Alert</button>
       <button class="thumb-style" type="button" data-thumb-style="3">🔵 Blue Tech</button>
+    </div>
+    <label>মুখের expression বেছে নাও (দেখে click করে)</label>
+    <div class="thumb-exprs" id="thumbExprs">
+      <button class="thumb-expr sel" type="button" data-thumb-expr="thinking">🤔 চিন্তা — গালে হাত</button>
+      <button class="thumb-expr" type="button" data-thumb-expr="shocked">😱 অবাক</button>
+      <button class="thumb-expr" type="button" data-thumb-expr="worried">😟 দুশ্চিন্তা — কপালে ভাঁজ</button>
+      <button class="thumb-expr" type="button" data-thumb-expr="none">মুখ ছাড়া</button>
     </div>
     <label for="thumbBgInput">নিজের ছবি background দিতে চাইলে (optional)</label>
     <input class="thumb-file" id="thumbBgInput" type="file" accept="image/*">
@@ -389,7 +396,7 @@ function proxyFetch(code,payload,timeoutMs){
   }
   return once();
 }
-var state={planText:"",best:"",forceBest:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",thumbOptions:[],thumbStyle:0,thumbBg:null,chapters:"",growth:"",hook:"",backendAnalysis:null,analysisText:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false,copied:{},scoreShown:false,kwInfo:null,candidates:[]};
+var state={planText:"",best:"",forceBest:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",thumbOptions:[],thumbStyle:0,thumbExpr:"thinking",thumbBg:null,chapters:"",growth:"",hook:"",backendAnalysis:null,analysisText:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false,copied:{},scoreShown:false,kwInfo:null,candidates:[]};
 function highVolumeTags(best,base){
   var t=(best+" "+base).toLowerCase(),out=[],tk=typeKey();
   function push0(a){a.forEach(function(x){if(out.indexOf(x)<0)out.push(x)})}
@@ -1755,12 +1762,57 @@ function thumbWrap(ctx,text,maxWidth){
   if(line)lines.push(line);
   return lines;
 }
+var THUMB_EXPRS={
+ thinking:{emoji:"🤔",name:"🤔 চিন্তা — গালে হাত"},
+ shocked:{emoji:"😱",name:"😱 অবাক"},
+ worried:{emoji:"😟",name:"😟 দুশ্চিন্তা — কপালে ভাঁজ"},
+ none:{emoji:"",name:"মুখ ছাড়া"}
+};
+/* Topic অনুযায়ী auto expression + style: সব video এক রকম নয়।
+   সমস্যা/ব্যথা -> দুশ্চিন্তা, ভুল/secret/result -> অবাক,
+   tutorial/guide -> চিন্তা। Style-ও topic মিলিয়ে। */
+function autoThumbLook(){
+  var t=((state.best||"")+" "+((state.titles||[])[state.selTitle||0]||"")+" "+(state.thumb||"")+" "+(state.intentText||"")+" "+(state.intentMode||"")).toLowerCase();
+  var health=/clinic|doctor|dental|health|appointment|pain|hospital|রোগ|ব্যথা|ডাক্তার/.test(t);
+  var problem=/not working|no traffic|no views|no order|no customer|no sales|problem|error|fix|drop|decline|আসছে না|কাজ করছে না|হারায়|হারাচ্ছ|সমস্যা/.test(t);
+  var shock=/mistake|ভুল|stop|secret|viral|shocking|wrong|income|money|earn|result|best|top|views|subscriber|growth|funny|natok|music/.test(t);
+  var sell=/sell|client|ads|facebook|instagram|ecommerce|e-commerce|shop|order|price|appointment/.test(t);
+  var tech=/youtube|wordpress|chatgpt|search console|technical|website|google|ai tools|video editing/.test(t);
+  if(health)return{expr:"worried",style:0,why:"স্বাস্থ্য/clinic topic — দুশ্চিন্তার মুখ + Green Premium (বিশ্বাস)"};
+  if(problem)return{expr:"worried",style:2,why:"সমস্যা topic — কপালে ভাঁজের দুশ্চিন্তা মুখ + Red Alert"};
+  if(shock)return{expr:"shocked",style:sell?1:2,why:"ভুল/result topic — অবাক মুখ"+(sell?" + Dark Yellow":" + Red Alert")};
+  if(sell)return{expr:"shocked",style:1,why:"sell/client topic — অবাক মুখ + Dark Yellow"};
+  if(tech)return{expr:"thinking",style:3,why:"tech topic — চিন্তায় গালে হাত + Blue Tech"};
+  return{expr:"thinking",style:0,why:"tutorial/guide topic — চিন্তায় গালে হাত + Green Premium"};
+}
+function drawThumbFace(ctx,expr,st){
+  var info=THUMB_EXPRS[expr];if(!info||!info.emoji)return;
+  var cx=1046,cy=398;
+  ctx.save();
+  ctx.shadowColor="rgba(0,0,0,0.55)";ctx.shadowBlur=30;ctx.shadowOffsetY=12;
+  ctx.fillStyle="rgba(255,255,255,0.16)";
+  ctx.beginPath();ctx.arc(cx,cy,178,0,Math.PI*2);ctx.fill();
+  ctx.shadowColor="transparent";
+  ctx.lineWidth=10;ctx.strokeStyle=st.accent;
+  ctx.beginPath();ctx.arc(cx,cy,178,0,Math.PI*2);ctx.stroke();
+  /* motion lines — চোখ মুখের দিকে টানে */
+  ctx.strokeStyle=st.accent;ctx.lineWidth=13;ctx.lineCap="round";
+  [[838,300,872,322],[826,398,866,398],[838,496,872,474]].forEach(function(l){
+    ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(l[2],l[3]);ctx.stroke();
+  });
+  ctx.font='318px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=22;ctx.shadowOffsetY=10;
+  ctx.fillText(info.emoji,cx,cy+16);
+  ctx.restore();ctx.textAlign="left";
+}
 function drawThumbnail(){
   var canvas=$("thumbCanvas");if(!canvas||!canvas.getContext)return;
   var ctx=canvas.getContext("2d"),W=1280,H=720;
   var st=THUMB_STYLES[state.thumbStyle||0]||THUMB_STYLES[0];
   var mainText=(($("thumbTextInput")&&$("thumbTextInput").value)||state.thumb||"Watch This!").trim();
   var subText=(($("thumbSubInput")&&$("thumbSubInput").value)||"STEP BY STEP • FULL GUIDE").trim().toUpperCase();
+  var expr=state.thumbExpr||"thinking",hasFace=expr!=="none";
   var badge=String(state.best||"YouTube SEO").toUpperCase();
   if(badge.length>38)badge=badge.slice(0,37).trim()+"…";
   ctx.clearRect(0,0,W,H);
@@ -1789,6 +1841,7 @@ function drawThumbnail(){
     ctx.beginPath();ctx.arc(1125,585,230,0,Math.PI*2);ctx.fill();
     ctx.globalAlpha=0.13;ctx.fillStyle="#ffffff";
     ctx.beginPath();ctx.arc(1015,650,300,0,Math.PI*2);ctx.fill();ctx.restore();
+    if(!hasFace){ /* মুখ থাকলে play button নয়, মুখই click টানবে */
     /* বড় play button — CTR-এর জন্য চোখ টানে */
     ctx.save();
     ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=28;ctx.shadowOffsetY=10;
@@ -1806,6 +1859,7 @@ function drawThumbnail(){
     ctx.beginPath();ctx.moveTo(842,548);ctx.quadraticCurveTo(930,540,982,462);ctx.stroke();
     ctx.beginPath();ctx.moveTo(1018,420);ctx.lineTo(940,438);ctx.lineTo(984,500);ctx.closePath();ctx.fill();
     ctx.restore();
+    } /* /no-face play+arrow */
     /* diagonal accent stripes */
     ctx.save();ctx.globalAlpha=0.9;ctx.fillStyle=st.accent;
     ctx.translate(0,H);ctx.rotate(-0.055);ctx.fillRect(-40,-34,W+120,14);ctx.restore();
@@ -1814,7 +1868,7 @@ function drawThumbnail(){
   ctx.fillStyle=st.accent;ctx.fillRect(0,0,18,H);
   /* উপরে keyword badge */
   ctx.font='800 34px Arial,"Noto Sans Bengali",sans-serif';
-  var badgeW=Math.min(760,ctx.measureText(badge).width+52);
+  var badgeW=Math.min(hasFace?700:760,ctx.measureText(badge).width+52);
   ctx.save();ctx.shadowColor="rgba(0,0,0,0.35)";ctx.shadowBlur=14;ctx.shadowOffsetY=5;
   ctx.fillStyle=st.badge;thumbRoundRect(ctx,64,54,badgeW,62,31);ctx.fill();ctx.restore();
   ctx.fillStyle=st.badgeText;ctx.textBaseline="middle";ctx.textAlign="left";
@@ -1838,8 +1892,9 @@ function drawThumbnail(){
       ctx.fillText(num,cx,cy+3);
       ctx.restore();ctx.textAlign="left";
     })();
+  if(hasFace)drawThumbFace(ctx,expr,st);
   /* বড় লেখা: auto-fit, সর্বোচ্চ ৩ লাইন, mobile-এও পড়া যায় */
-  var maxTextW=state.thumbBg?930:880,size=142,lines=[];
+  var maxTextW=hasFace?760:(state.thumbBg?930:880),size=142,lines=[];
   while(size>58){
     ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
     lines=thumbWrap(ctx,mainText,maxTextW);
@@ -1870,7 +1925,7 @@ function drawThumbnail(){
   /* নিচে sub pill */
   if(subText){
     ctx.font='800 36px Arial,"Noto Sans Bengali",sans-serif';
-    var subW=Math.min(820,ctx.measureText(subText).width+56);
+    var subW=Math.min(hasFace?700:820,ctx.measureText(subText).width+56);
     ctx.fillStyle="rgba(0,0,0,0.55)";thumbRoundRect(ctx,64,590,subW,66,18);ctx.fill();
     ctx.strokeStyle=st.accent;ctx.lineWidth=3;thumbRoundRect(ctx,64,590,subW,66,18);ctx.stroke();
     ctx.fillStyle="#ffffff";ctx.textBaseline="middle";
@@ -1886,6 +1941,14 @@ function drawThumbnail(){
 function setupThumbnail(){
   var card=$("thumbCard");if(!card)return;
   card.classList.remove("hidden");
+  /* প্রতিটা package-এ topic অনুযায়ী auto expression + style */
+  var look=autoThumbLook();
+  state.thumbExpr=look.expr;state.thumbStyle=look.style;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-thumb-expr]"),function(b){
+    b.classList.toggle("sel",b.getAttribute("data-thumb-expr")===look.expr)});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-thumb-style]"),function(b){
+    b.classList.toggle("sel",Number(b.getAttribute("data-thumb-style"))===look.style)});
+  if($("thumbStatus"))$("thumbStatus").textContent="Topic অনুযায়ী auto বেছে নেওয়া হয়েছে: "+look.why+"। চাইলে নিচে বদলাতে পারো।";
   if($("thumbTextInput"))$("thumbTextInput").value=state.thumb||"";
   var opts=state.thumbOptions&&state.thumbOptions.length?state.thumbOptions:[state.thumb];
   $("thumbTextOptions").innerHTML=opts.map(function(t,i){
@@ -1906,6 +1969,14 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-thumb-style]"),fun
     state.thumbStyle=Number(btn.getAttribute("data-thumb-style"))||0;
     Array.prototype.forEach.call(document.querySelectorAll("[data-thumb-style]"),function(x){x.classList.remove("sel")});
     btn.classList.add("sel");drawThumbnail();
+  });
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-thumb-expr]"),function(btn){
+  btn.addEventListener("click",function(){
+    state.thumbExpr=btn.getAttribute("data-thumb-expr")||"thinking";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-thumb-expr]"),function(x){x.classList.remove("sel")});
+    btn.classList.add("sel");drawThumbnail();
+    if($("thumbStatus"))$("thumbStatus").textContent="Expression: "+(THUMB_EXPRS[state.thumbExpr]||THUMB_EXPRS.thinking).name+" — preview দেখে PNG download করো।";
   });
 });
 if($("thumbTextInput"))$("thumbTextInput").addEventListener("input",drawThumbnail);
@@ -2121,7 +2192,7 @@ function render(pool,comp){
     "Description-এর প্রথম লাইনে exact keyword আছে, playlist link বসানো হয়েছে",
     "25–30টি relevant tag, প্রায় 480–500 অক্ষর, সব tag হুবহু বসানো হয়েছে (একটাও বাদ নয়)",
     "Hashtag ঠিক ৩টা, single #, topic-related",
-    "Thumbnail Generator থেকে 1280×720 PNG download করে custom thumbnail upload করা হয়েছে (৩–৪ শব্দ, high contrast, mobile-এ পড়া যায়)",
+    "Thumbnail Generator থেকে 1280×720 PNG download করে custom thumbnail upload করা হয়েছে (৩–৪ শব্দ + topic অনুযায়ী মুখের expression, high contrast, mobile-এ পড়া যায়)",
     "Captions/subtitles publish করা হয়েছে (draft রেখে নয়)",
     "Chapters 00:00 থেকে অন্তত ৩টা, আসল সময় মেলানো হয়েছে",
     "Playlist-এ যোগ করা হয়েছে (playlist title-এ keyword)",
@@ -2730,7 +2801,7 @@ $("copyAllBtn").addEventListener("click",function(){
     "TRIPLED KEYWORDS ("+(state.tripledCount||0)+"টি অর্থবহ phrase, title+description+tags exact): "+(state.tripledPhrases||[]).join(", "),
     "⚠️ TITLE, DESCRIPTION, TAGS হুবহু বসাও — একটা tag-ও বাদ দেবে না, title ছোট/বদল করবে না। সব tag relevant, junk নেই; বাদ দিলেই tripled/tag volume ভেঙে vidIQ score কমবে।",
     "TITLE গঠন: Keyword - Power Word Year | Description-এর প্রথম লাইনে keyword | Tag #1-এ best keyword, বাকি tag keyword-related।","",
-    "TITLE: "+state.titles[state.selTitle],"","THUMBNAIL TEXT (৩–৪ শব্দ, একটা বেছে নাও):",(state.thumbOptions||[]).join(" | "),"THUMBNAIL: Tool-এর Thumbnail Generator থেকে 1280×720 PNG download করে custom thumbnail upload করো (style: "+(THUMB_STYLES[state.thumbStyle||0]||THUMB_STYLES[0]).name+"); auto thumbnail রেখো না।","",
+    "TITLE: "+state.titles[state.selTitle],"","THUMBNAIL TEXT (৩–৪ শব্দ, একটা বেছে নাও):",(state.thumbOptions||[]).join(" | "),"THUMBNAIL: Tool-এর Thumbnail Generator থেকে 1280×720 PNG download করে custom thumbnail upload করো (expression: "+(THUMB_EXPRS[state.thumbExpr||"thinking"]||THUMB_EXPRS.thinking).name+", style: "+(THUMB_STYLES[state.thumbStyle||0]||THUMB_STYLES[0]).name+" — topic অনুযায়ী auto বেছে নেওয়া); auto thumbnail রেখো না।","",
     state.chapters?("CHAPTERS (আসল সময় মিলিয়ে নাও):\n"+state.chapters+"\n"):"",
     "DESCRIPTION:",state.desc,"","","HOOK:",state.hook,"","TAGS: "+state.tags.join(", "),"","HASHTAGS: "+state.hashtags.join(" "),"",
     "PINNED COMMENT: "+state.pinned,"","TAG VOLUME ESTIMATE: "+((state.tagVolume||{}).score||0)+"/5 (আমাদের হিসাব, vidIQ আসল grade extension-এ)","PLAYLIST/SERIES: "+((state.related||{}).playlist||""),"","BACKEND AHREFS ANALYSIS:",state.analysisText||"",,"CTR + RETENTION + SUGGESTED/RELATED + REVIEW CHECKLIST:",state.growth].join("\n"),"all");
@@ -2740,6 +2811,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 -->
 </body>
 </html>
