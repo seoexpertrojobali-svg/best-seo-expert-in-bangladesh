@@ -357,14 +357,14 @@ function highVolumeTags(best,base){
   if(tk==="funny"){push0(["funny video","bangla funny video","comedy video","funny moments","hasir video","bangla comedy","funny","comedy","viral video","bangla funny","hasir natok","funny prank"]);return out}
   if(tk==="blog"){push0(["bangla vlog","vlog","daily vlog","lifestyle vlog","bangla lifestyle"]);return out}
   function push(a){a.forEach(function(x){if(out.indexOf(x)<0)out.push(x)})}
-  if(/local seo|google maps|business profile|near me/.test(t))push(["local seo","google business profile","google maps","small business","local business","seo","digital marketing","marketing"]);
-  if(/youtube|channel|subscriber|video seo/.test(t))push(["youtube","youtube seo","youtube tutorial","video marketing","content creator","youtube tips","digital marketing","seo"]);
-  if(/facebook|instagram|social media|meta ads/.test(t))push(["social media marketing","facebook marketing","facebook ads","instagram marketing","digital marketing","marketing","online marketing"]);
-  if(/freelanc|fiverr|upwork|client hunting/.test(t))push(["freelancing","fiverr","upwork","digital marketing","seo","marketing","online income"]);
+  if(/local seo|google maps|business profile|near me/.test(t))push(["local seo","google maps","google business profile","google","small business","local business","seo","digital marketing","marketing","business","google search"]);
+  if(/youtube|channel|subscriber|video seo/.test(t))push(["youtube","youtube seo","youtube tutorial","video marketing","content creator","youtube tips","digital marketing","seo","youtube channel","grow youtube channel","video seo"]);
+  if(/facebook|instagram|social media|meta ads/.test(t))push(["social media marketing","facebook","facebook marketing","facebook ads","instagram","instagram marketing","digital marketing","marketing","online marketing","social media"]);
+  if(/freelanc|fiverr|upwork|client hunting/.test(t))push(["freelancing","fiverr","upwork","freelancer","digital marketing","seo","marketing","online income","work from home","earn money online"]);
   if(/ecommerce|online shop|product sell|dropshipping/.test(t))push(["ecommerce","online business","digital marketing","marketing","small business","online shopping"]);
-  if(/email marketing/.test(t))push(["email marketing","digital marketing","marketing","lead generation","online marketing"]);
-  if(/lead generation/.test(t))push(["lead generation","digital marketing","marketing","sales","small business","online marketing"]);
-  if(/seo|search engine|keyword|backlink|on page|technical seo|website traffic|google ranking/.test(t))push(["seo","seo tutorial","digital marketing","marketing","seo tips","google seo","website traffic","blogging","wordpress"]);
+  if(/email marketing/.test(t))push(["email marketing","digital marketing","marketing","lead generation","online marketing","email","business marketing"]);
+  if(/lead generation/.test(t))push(["lead generation","digital marketing","marketing","sales","small business","online marketing","business","customers"]);
+  if(/seo|search engine|search console|keyword|backlink|on page|technical seo|website traffic|google ranking/.test(t))push(["seo","google","digital marketing","marketing","seo tutorial","seo tips","google seo","website","website traffic","blogging","wordpress","online marketing","search engine optimization","google search"]);
   if(tk==="sell"&&sellNature(best,base)==="service"){
     if(/doctor|clinic|hospital|dentist|dental/.test(t))push(["doctor","best doctor","doctor near me","health","health tips","hospital","clinic","medical","health care","bangladesh","appointment","specialist doctor"]);
     else push(["near me","best service","service in bangladesh","local business","google maps","customer review","appointment","bangladesh","trusted service","best "+base.split(" ")[0],base,"review"]);
@@ -661,10 +661,15 @@ function topicProfile(best,base){
      steps:["Gig/profile optimize করা","সঠিক buyer খোঁজা","Custom proposal লেখা","কাজ deliver করে review নেওয়া"],
      related:"freelancing fiverr upwork gig ranking client hunting profile proposal"}],
    [/search console/,{key:"search-console",
-     secondary:["url inspection","indexing issues","xml sitemap","coverage report","search performance","canonical tags","request indexing","core web vitals"],
+     secondary:["seo audit","index fix","xml sitemap","url check","url inspection","indexing issues","coverage report","sitemap submit","indexing fix","search performance","canonical tags","request indexing","core web vitals"],
      banned:["keyword research","local seo","youtube seo","backlink strategy"],
      steps:["Search Console property খোলা","Coverage report-এ index অবস্থা দেখা","URL Inspection দিয়ে কারণ বের করা","Sitemap submit করা","Canonical/noindex ঠিক করা","Test live URL ও Request Indexing","Performance report দেখে পরের কাজ ঠিক করা"],
      related:"google search console url inspection indexing sitemap coverage canonical performance web vitals seo website"}],
+   [/video editing|editing/,{key:"video-editing",
+     secondary:["editing tips","editing guide","editing apps","editing tricks","video editing tips","capcut editing","editing basics","video effects"],
+     banned:["keyword research","technical seo","local seo"],
+     steps:["Footage import ও timeline সাজানো","Cut ও trim ঠিক করা","Text ও caption যোগ করা","Music ও sound balance","Color ও effect দেওয়া","Export setting ঠিক করে publish"],
+     related:"video editing tips guide apps tricks capcut effects timeline export youtube"}],
    [/wordpress/,{key:"wordpress",
      secondary:["wordpress website","website design","rank math","wordpress plugin","wordpress theme","elementor tutorial","wordpress seo","website speed"],
      banned:["keyword research","local seo","youtube seo"],
@@ -1282,14 +1287,16 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
         var victim=-1;
         for(var i=state.tags.length-1;i>=1;i--){
           var t=state.tags[i];
-          if(t===best||(state.titlePhrases||[]).indexOf(t)>-1||
+          if(t===best||state.highVolume.indexOf(t)>-1||
+             (state.titlePhrases||[]).indexOf(t)>-1||
              (state.patternTags||[]).indexOf(t)>-1)continue;
           if(tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1){victim=i;break}
         }
         if(victim<0){
           for(var j=state.tags.length-1;j>=1;j--){
             var tj=state.tags[j];
-            if(tj!==best&&(state.titlePhrases||[]).indexOf(tj)<0&&
+            if(tj!==best&&state.highVolume.indexOf(tj)<0&&
+               (state.titlePhrases||[]).indexOf(tj)<0&&
                (state.patternTags||[]).indexOf(tj)<0){victim=j;break}
           }
         }
@@ -1324,10 +1331,11 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     (state.patternTags||[]).forEach(function(t){ensureTag(t)});
     /* Short generic tag-ও pattern-এর অংশ (seo, marketing, wordpress,
        google seo, website traffic) — SEO topic-এ এগুলোও থাকবে। */
-    if(teach&&(profile.key==="technical-seo"||profile.key==="seo"||profile.key==="on-page-seo"))
-      ["seo","marketing","wordpress","google seo","website traffic"]
-        .forEach(function(t){
-          if(state.highVolume.indexOf(t)>-1)ensureTag(t)});
+    /* Tag volume (vidIQ 3/5 lesson): high-volume short topic-related
+       tag অন্তত ৮টা final list-এ থাকবে — vidIQ tag volume মাপে tag-এর
+       search popularity দিয়ে, লম্বা variant-এর volume কম। */
+    state.highVolume.slice(0,10).forEach(function(t){
+      if(t.length<=26)ensureTag(t)});
     /* Title-এর সব শব্দ description-এ (TubeBuddy Title Words in
        Description 10/20 ছিল Day-8-এ) — বাদ পড়া শব্দ weave line-এ দাও। */
     var dN2=" "+normKw(state.desc)+" ";
@@ -1349,12 +1357,14 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
         .map(function(ph){return ph+" tips"}))
       .concat(teach?(profile.secondary||[]).map(function(ph){return ph+" tips"}):[])
       .concat(teach?[coreKw+" bangla tutorial",coreKw+" online","online "+coreKw,coreKw+" skills",coreKw+" masterclass"]:[])
-      .concat(coreKw.split(" ").filter(function(w){return w.length>2}))
-      .concat((profile.related||"").split(" ").filter(function(w){return w.length>3}))
+      .concat(state.highVolume)
+      .concat(profile.secondary||[])
+      .concat(state.secondaryPhrases||[])
       .filter(function(t){return t.length<=42&&
         (teach||true)&&!(teach&&!banglaOk&&/\bbangla\b/.test(t))});
     function protectedTag(t){
-      return t===best||(state.secondaryPhrases||[]).indexOf(t)>-1||
+      return t===best||state.highVolume.indexOf(t)>-1||
+             (state.secondaryPhrases||[]).indexOf(t)>-1||
              (state.titlePhrases||[]).indexOf(t)>-1||
              (state.patternTags||[]).indexOf(t)>-1;
     }
@@ -1434,6 +1444,21 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   state.hashtags=cleanHashtags(state.hashtags);
   state.desc=state.desc.replace(/##+/g,"#")
     .replace(/(^|\n)(#[^\n]*)$/,function(m,p1){return p1+state.hashtags.join(" ")});
+  /* Tag volume estimate (আমাদের হিসাব, vidIQ-র আসল grade নয়):
+     high-volume short tag + competitor tag যত বেশি, volume তত বেশি। */
+  (function(){
+    var hvIn=state.tags.filter(function(t){return state.highVolume.indexOf(t)>-1});
+    var shortIn=state.tags.filter(function(t){return t.length<=16});
+    var compIn=state.tags.filter(function(t){return tiers[1].indexOf(t)>-1});
+    var pts=Math.min(5,Math.round(
+      Math.min(2.5,hvIn.length*0.35)+Math.min(1.5,shortIn.length*0.15)+
+      Math.min(1,compIn.length*0.2)));
+    state.tagVolume={score:Math.max(1,pts),hv:hvIn.length,short:shortIn.length,comp:compIn.length};
+    /* Related/Suggested: একই series/playlist phrase + competitor topic */
+    state.related={playlist:titleCase(coreKw)+" Series",
+      seriesPhrase:coreKw+" series",
+      nextIdeas:(state.secondaryPhrases||[]).slice(0,4)};
+  })();
   state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
     autocomplete:state.tags.filter(function(t){return tiers[2].indexOf(t)>-1}).length,
     supplement:state.tags.filter(function(t){return tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1}).length};
@@ -1506,6 +1531,17 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
    "• Chapters 00:00 থেকে অন্তত ৩টা; captions/subtitles publish করা (index হয়)",
    "• End screen শেষ ৫–২০ সেকেন্ডে, card natural transition-এ, playlist-এ যোগ (playlist title-এ keyword)",
    "• Pinned comment-এ প্রশ্ন — comment signal বাড়ে",
+   "",
+   "",
+   "🔗 Suggested / Related video (Up Next):",
+   "• একই series-এর পরের video end screen + card-এ দাও; playlist title: \""+(state.related?state.related.playlist:"")+"\" — session time বাড়ে",
+   "• Description-এ series/playlist link; পরের video-র topic এই video-র secondary phrase থেকে: "+((state.related&&state.related.nextIdeas||[]).join(", ")),
+   "• Competitor video-র দর্শক যাতে suggested-এ পায়: competitor topic phrase title/description-এ natural রাখো, copy নয়",
+   "",
+   "🏠 Browse/Home + 🔍 Search:",
+   "• Search = Relevance (title/description/tags/content match) + Engagement (ঐ query-তে watch time) + Quality (channel expertise) — official YouTube",
+   "• Home/Browse = CTR + average view duration + satisfaction; একই topic-এ নিয়মিত video দিলে returning viewer বাড়ে",
+   "• Tag volume estimate (আমাদের হিসাব): "+(state.tagVolume?state.tagVolume.score+"/৫":"")+" — high-volume short tag "+(state.tagVolume?state.tagVolume.hv:0)+"টি; vidIQ-র আসল grade extension-এই দেখা যাবে",
    "",
    "📊 48 ঘণ্টা review: CTR, average view duration, impressions, traffic source (Search/Browse/Suggested) দেখো। CTR কম = packaging, AVD কম = hook/content ঠিক করো।",
    "📊 ৭ দিন review: CTR + AVD + likes/comments + subscriber gain মিলিয়ে সিদ্ধান্ত; retention ৫০%+ ভালো। যেই angle চলছে সেটায় পরের video, ranking/views-এর guarantee নেই।"
@@ -1771,7 +1807,7 @@ function render(pool,comp){
   $("tagCard").classList.remove("hidden");
   $("tagsOut").textContent=state.tags.join(", ");
   var ts=state.tagSources||{competitor:0,autocomplete:0,supplement:0};
-  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · স্যারের pattern: main keyword variant + title phrase (for beginners/step by step) + Bangla tag + short generic tag · আসল competitor tag "+bnNum(ts.competitor)+"টি · autocomplete phrase "+bnNum(ts.autocomplete)+"টি · relevant supplement tag "+bnNum(ts.supplement)+"টি · junk/Bangla-script/brand tag বাদ · ⚠️ সব tag হুবহু বসাও, একটাও বাদ দেবে না — বাদ দিলেই tripled/tag volume ভাঙবে";
+  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · স্যারের pattern: main keyword variant + title phrase (for beginners/step by step) + Bangla tag + short generic tag · আসল competitor tag "+bnNum(ts.competitor)+"টি · autocomplete phrase "+bnNum(ts.autocomplete)+"টি · relevant supplement tag "+bnNum(ts.supplement)+"টি · 📊 Tag volume estimate "+bnNum((state.tagVolume||{}).score||0)+"/৫ (high-volume short tag "+bnNum((state.tagVolume||{}).hv||0)+"টি, আমাদের হিসাব — vidIQ আসল grade extension-এ) · junk/Bangla-script/brand tag বাদ · ⚠️ সব tag হুবহু বসাও, একটাও বাদ দেবে না — বাদ দিলেই tripled/tag volume ভাঙবে";
   $("powerChips").innerHTML=state.power.length
     ?state.power.map(function(t){return '<span class="chip" style="border-color:#facc15;color:#facc15">⚡ '+esc(t)+"</span>"}).join("")
     :'<span class="meta">Competitor tag এইবার আসেনি — power tag-এর বদলে autocomplete phrase থেকে tag দেওয়া হয়েছে (উপরে source হিসাব দেখো)।</span>';
@@ -2412,13 +2448,13 @@ $("copyAllBtn").addEventListener("click",function(){
     "TITLE: "+state.titles[state.selTitle],"","THUMBNAIL TEXT (৩–৪ শব্দ, একটা বেছে নাও):",(state.thumbOptions||[]).join(" | "),"",
     state.chapters?("CHAPTERS (আসল সময় মিলিয়ে নাও):\n"+state.chapters+"\n"):"",
     "DESCRIPTION:",state.desc,"","","HOOK:",state.hook,"","TAGS: "+state.tags.join(", "),"","HASHTAGS: "+state.hashtags.join(" "),"",
-    "PINNED COMMENT: "+state.pinned,"","CTR + RETENTION + REVIEW CHECKLIST:",state.growth].join("\n"),"all");
+    "PINNED COMMENT: "+state.pinned,"","TAG VOLUME ESTIMATE: "+((state.tagVolume||{}).score||0)+"/5 (আমাদের হিসাব, vidIQ আসল grade extension-এ)","PLAYLIST/SERIES: "+((state.related||{}).playlist||""),"","CTR + RETENTION + SUGGESTED/RELATED + REVIEW CHECKLIST:",state.growth].join("\n"),"all");
 });
 $("goBtn").addEventListener("click",run);
 $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 -->
 </body>
 </html>
