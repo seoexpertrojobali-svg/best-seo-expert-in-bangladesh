@@ -831,11 +831,23 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   state.desc=L.join("\n");
   /* Description নিয়ম (স্যার 2026-12-19): প্রথম লাইনেই best keyword,
      সঙ্গে power word + year; keyword পরে স্বাভাবিকভাবে আবার আসে,
-     tripled phrase গুলো exact weave হয় নিচে। */
+     tripled phrase গুলো exact weave হয় নিচে।
+     স্যারের নিজের Day-8 pattern: প্রথম লাইনে keyword বারবার —
+     "technical seo full course for beginners: step by step technical
+     seo tutorial. technical seo full course - complete guide 2026 —" */
   if(state.powerWord){
     var dl0=state.desc.split("\n");
-    if(dl0[0].indexOf(best)===0)
-      dl0[0]=best+" - "+state.powerWord.toLowerCase()+" 2026"+dl0[0].slice(best.length);
+    if(dl0[0].indexOf(best)===0){
+      var rest0=dl0[0].slice(best.length);
+      if(teach){
+        var coreDescKw=best.replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/,"")
+                           .replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/,"");
+        dl0[0]=best+(/beginners/.test(best)?"":" for beginners")
+          +": step by step "+coreDescKw+" tutorial. "
+          +best+" - "+state.powerWord.toLowerCase()+" 2026"+rest0;
+      }else
+        dl0[0]=best+" - "+state.powerWord.toLowerCase()+" 2026"+rest0;
+    }
     state.desc=dl0.join("\n");
   }
   var seen={},tiers=[[],[],[],[],[]];
@@ -852,7 +864,10 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     if(tier>0&&t.length>42)return;
     if(/\bpopular\b/.test(t))return;
     if(teach&&/\b(viral|latest video|full video|new video|video bangla)\b/.test(t))return;
-    if(teach&&!/bangla/.test((best+" "+base).toLowerCase())&&/\bbangla\b/.test(t))return;
+    /* Bangla tag: স্যারের Day-8 pattern-এ seo bangla / seo bangla
+       tutorial ছিল — Bangla audience (lang bn) বা Bangla intent
+       থাকলে bangla tag চলবে, নইলে নয়। */
+    if(teach&&lang!=="bn"&&!/bangla/.test((best+" "+base).toLowerCase())&&/\bbangla\b/.test(t))return;
     if(teach&&!/\bvideo\b/.test((best+" "+base).toLowerCase())&&/\bvideo\b/.test(t)&&t!==best)return;
     if(!marketingOk&&marketingTag.test(t))return;
     if(!teach&&tier>=3&&/\b(tips|guide|how to|online learning|tutorial|course|step by step|for beginners)\b/.test(t))return;
@@ -870,14 +885,51 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     }
     seen[t]=1;tiers[tier].push(t);
   }
-  var coreKw=best.replace(/\s+(tutorial|full course|bangla|2026|tips)$/,"")
-                 .replace(/\s+(tutorial|full course|bangla|2026|tips)$/,"");
+  var coreKw=best.replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/,"")
+                 .replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/,"");
   var banglaIntent=/bangla/.test(best+" "+base);
+  /* ===== স্যারের নিজের tag pattern (Day-8, tripled 5, 2026-12-19) =====
+     25 tags 490/500: main keyword দিয়ে অনেক variant (technical seo
+     দিয়ে ৮টা), title-এর phrase tag হিসেবে (for beginners, step by
+     step), Bangla tag (seo bangla, seo bangla tutorial), short generic
+     tag (seo, marketing, course)। এই pattern-ই এখন teach package-এ:
+     pattern tag tier-0 priority + fill-swap থেকে protected। */
+  state.patternTags=[];
+  if(teach){
+    var headKw=/seo$/.test(coreKw)?"seo":coreKw;
+    var seoTopic=/\bseo\b|search engine|keyword|backlink|on page|technical seo/.test((best+" "+base).toLowerCase());
+    var pat=["for beginners","step by step"];
+    if(!/beginners/.test(best)&&(best+" for beginners").length<=45)pat.push(best+" for beginners");
+    if(!/step by step/.test(best)&&(best+" step by step").length<=45)pat.push(best+" step by step");
+    pat.push(coreKw);
+    if(seoTopic)pat.push(coreKw+" audit");
+    pat.push(coreKw+" checklist",coreKw+" problem solve",
+      headKw+" tutorial",headKw+" course",
+      "beginner tutorial","course","online course");
+    if(coreKw.length<17)pat.push(headKw+" tutorial for beginners");
+    if(lang==="bn"||banglaIntent)pat.push("bangla tutorial");
+    /* Short head-word tag (marketing tips / editing tips জাতীয়) —
+       লম্বা core keyword-এ tag সংখ্যা ২৫ পূরণে কাজে লাগে। */
+    var lastWord=coreKw.split(" ").pop();
+    if(lastWord.length>=5&&lastWord!==headKw)pat.push(lastWord+" tips");
+    if(lang==="bn"||banglaIntent)
+      pat.push(headKw+" bangla",headKw+" bangla tutorial");
+    if(seoTopic)pat.push("google search console","website seo","seo checklist");
+    if(/marketing/.test(coreKw)&&coreKw.length>=17)
+      pat.push("digital marketing","online marketing","social media marketing","content marketing","marketing");
+    pat.forEach(function(t){
+      t=String(t||"").trim().toLowerCase().replace(/\s+/g," ");
+      /* স্যারের সবচেয়ে লম্বা pattern tag ৩৮ অক্ষর — ৪২-এর বেশি লম্বা
+         variant tag সংখ্যা কমিয়ে দেয়, তাই বাদ। */
+      if(t&&t.length<=42&&t!==best&&state.patternTags.indexOf(t)<0)state.patternTags.push(t);
+    });
+  }
   state.highVolume=highVolumeTags(best,base);
   (backendTags||[]).forEach(function(t){t=String(t).toLowerCase();
     if(state.highVolume.indexOf(t)<0&&!/rojob/.test(t)&&scriptOk(t)&&(marketingOk||!marketingTag.test(t)))state.highVolume.push(t)});
   add(0,best);add(0,base);add(0,coreKw);
   (state.titlePhrases||[]).forEach(function(t){add(0,t)});
+  (state.patternTags||[]).forEach(function(t){add(0,t)});
   (compTags||[]).forEach(function(t){add(1,t)});
   (realTags||[]).forEach(function(t){add(2,t)});
   ((extraPhrases&&extraPhrases.google)||[]).forEach(function(t){add(2,t)});
@@ -919,7 +971,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
    coreKw+" for beginners",coreKw+" step by step",coreKw+" 2026",
    "how to "+coreKw,coreKw+" examples",coreKw+" mistakes",
    coreKw+" strategy",coreKw+" tools",coreKw+" course",
-   "learn "+coreKw,coreKw+" bangla",coreKw+" bangla tutorial"]
+   "learn "+coreKw]
    .concat((state.secondaryPhrases||[]).filter(function(ph){return !/(tips|guide|checklist|examples|mistakes|strategy)$/.test(ph)&&ph.split(" ").length<=2})
      .map(function(ph){return ph+" tips"}))
    .concat((state.secondaryPhrases||[]).filter(function(ph){return !/(tips|guide|checklist|examples|mistakes|strategy)$/.test(ph)&&ph.split(" ").length<=2})
@@ -992,10 +1044,11 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      short tags, then the rest — Day-7 tag-volume/tripled lesson. */
   (function(){
     var tp=(state.titlePhrases||[]).filter(function(t){return t!==best&&state.tags.indexOf(t)>-1});
-    var hv=state.tags.filter(function(t){return t!==best&&tp.indexOf(t)<0&&state.highVolume.indexOf(t)>-1})
+    var pat=(state.patternTags||[]).filter(function(t){return t!==best&&tp.indexOf(t)<0&&state.tags.indexOf(t)>-1});
+    var hv=state.tags.filter(function(t){return t!==best&&tp.indexOf(t)<0&&pat.indexOf(t)<0&&state.highVolume.indexOf(t)>-1})
       .sort(function(a,b){return a.length-b.length});
-    var rest=state.tags.filter(function(t){return t!==best&&tp.indexOf(t)<0&&hv.indexOf(t)<0});
-    state.tags=[best].concat(tp).concat(hv).concat(rest).slice(0,30);
+    var rest=state.tags.filter(function(t){return t!==best&&tp.indexOf(t)<0&&pat.indexOf(t)<0&&hv.indexOf(t)<0});
+    state.tags=[best].concat(tp).concat(pat).concat(hv).concat(rest).slice(0,30);
   })();
   /* Weave title phrases + top tag phrases verbatim into description so they
      triple; only phrases not already present, natural list sentence. */
@@ -1059,8 +1112,16 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
         var victim=-1;
         for(var i=state.tags.length-1;i>=1;i--){
           var t=state.tags[i];
-          if(t===best||(state.titlePhrases||[]).indexOf(t)>-1)continue;
+          if(t===best||(state.titlePhrases||[]).indexOf(t)>-1||
+             (state.patternTags||[]).indexOf(t)>-1)continue;
           if(tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1){victim=i;break}
+        }
+        if(victim<0){
+          for(var j=state.tags.length-1;j>=1;j--){
+            var tj=state.tags[j];
+            if(tj!==best&&(state.titlePhrases||[]).indexOf(tj)<0&&
+               (state.patternTags||[]).indexOf(tj)<0){victim=j;break}
+          }
         }
         if(victim<0)victim=state.tags.length-1;
         chars-=state.tags[victim].length+2;
@@ -1088,6 +1149,15 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
       if(tripledNow().indexOf(ph)>-1)continue;
       ensureTag(ph);weaveDesc([ph]);
     }
+    /* স্যারের pattern tag সবগুলো final list-এ থাকবেই — short-tag
+       first-pass-এ জায়গা ভরে গেলে supplement সরিয়ে জায়গা করো। */
+    (state.patternTags||[]).forEach(function(t){ensureTag(t)});
+    /* Short generic tag-ও pattern-এর অংশ (seo, marketing, wordpress,
+       google seo, website traffic) — SEO topic-এ এগুলোও থাকবে। */
+    if(teach&&/\bseo\b|search engine|keyword|backlink|on page|technical seo/.test((best+" "+base).toLowerCase()))
+      ["seo","marketing","wordpress","google seo","website traffic"]
+        .forEach(function(t){
+          if(state.highVolume.indexOf(t)>-1)ensureTag(t)});
     /* Title-এর সব শব্দ description-এ (TubeBuddy Title Words in
        Description 10/20 ছিল Day-8-এ) — বাদ পড়া শব্দ weave line-এ দাও। */
     var dN2=" "+normKw(state.desc)+" ";
@@ -1097,7 +1167,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     if(missingWords.length)weaveDesc([missingWords.join(" ")]);
     /* Tag fill: আগে tag সংখ্যা 25-30, তারপর chars 480-498।
        (আগের logic লম্বা tag swap করে count বাড়াতেই পারত না।) */
-    var banglaOk=/bangla/.test((best+" "+base).toLowerCase());
+    var banglaOk=lang==="bn"||/bangla/.test((best+" "+base).toLowerCase());
     var fillVariants=[coreKw+" checklist",coreKw+" examples",coreKw+" mistakes",
       coreKw+" strategy",coreKw+" tools",coreKw+" tutorial",coreKw+" guide",
       coreKw+" tips","how to "+coreKw,coreKw+" course",coreKw+" 2026",
@@ -1110,7 +1180,8 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
         (teach||true)&&!(teach&&!banglaOk&&/\bbangla\b/.test(t))});
     function protectedTag(t){
       return t===best||(state.secondaryPhrases||[]).indexOf(t)>-1||
-             (state.titlePhrases||[]).indexOf(t)>-1;
+             (state.titlePhrases||[]).indexOf(t)>-1||
+             (state.patternTags||[]).indexOf(t)>-1;
     }
     var fillGuard=0;
     while(fillGuard++<60){
@@ -1128,15 +1199,17 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
           }
         }
         if(added)continue;
-        /* জায়গা নেই — সবচেয়ে লম্বা supplement সরিয়ে দুটো ছোটর জায়গা করো */
+        /* জায়গা নেই — সবচেয়ে লম্বা supplement-এর বদলে ছোট unused
+           বসাও (count কমবে না, chars কমবে, পরের loop-এ আরেকটা ঢুকবে) */
         var longVictim=-1;
         for(var li=state.tags.length-1;li>=1;li--){
           var lt=state.tags[li];
           if(protectedTag(lt))continue;
           if(longVictim<0||lt.length>state.tags[longVictim].length)longVictim=li;
         }
-        if(longVictim<0||!shortUnused.length)break;
-        state.tags.splice(longVictim,1);
+        if(longVictim<0||!shortUnused.length||
+           shortUnused[0].length>=state.tags[longVictim].length)break;
+        state.tags[longVictim]=shortUnused[0];
         continue;
       }
       /* count ঠিক, chars কম — লম্বা unused যোগ বা ছোট supplement swap */
@@ -1170,8 +1243,17 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     state.tripledCount=state.tripledPhrases.length;
   })();
   /* Tag নিয়ম (স্যার 2026-12-19): tag #1 সবসময় best keyword, বাকি
-     সব tag keyword-related, junk নয়। */
-  state.tags=[best].concat(state.tags.filter(function(t){return t!==best}));
+     সব tag keyword-related, junk নয়। Order স্যারের pattern-এ:
+     best keyword, title phrase (tripled), pattern variant, high-volume
+     short tag, তারপর বাকি। */
+  (function(){
+    var tp2=(state.titlePhrases||[]).filter(function(t){return t!==best&&state.tags.indexOf(t)>-1});
+    var pat2=(state.patternTags||[]).filter(function(t){return t!==best&&tp2.indexOf(t)<0&&state.tags.indexOf(t)>-1});
+    var hv2=state.tags.filter(function(t){return t!==best&&tp2.indexOf(t)<0&&pat2.indexOf(t)<0&&state.highVolume.indexOf(t)>-1})
+      .sort(function(a,b){return a.length-b.length});
+    var rest2=state.tags.filter(function(t){return t!==best&&tp2.indexOf(t)<0&&pat2.indexOf(t)<0&&hv2.indexOf(t)<0});
+    state.tags=[best].concat(tp2).concat(pat2).concat(hv2).concat(rest2).slice(0,30);
+  })();
   state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
     autocomplete:state.tags.filter(function(t){return tiers[2].indexOf(t)>-1}).length,
     supplement:state.tags.filter(function(t){return tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1}).length};
@@ -1471,7 +1553,7 @@ function render(pool,comp){
   $("tagCard").classList.remove("hidden");
   $("tagsOut").textContent=state.tags.join(", ");
   var ts=state.tagSources||{competitor:0,autocomplete:0,supplement:0};
-  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · আসল competitor tag "+bnNum(ts.competitor)+"টি · autocomplete phrase "+bnNum(ts.autocomplete)+"টি · relevant supplement tag "+bnNum(ts.supplement)+"টি · junk/Bangla-script/brand tag বাদ · ⚠️ সব tag হুবহু বসাও, একটাও বাদ দেবে না — বাদ দিলেই tripled/tag volume ভাঙবে";
+  $("tagMeta").textContent=bnNum(state.tags.length)+"টি tag · "+bnNum(state.tags.join(", ").length)+"/৫০০ অক্ষর · স্যারের pattern: main keyword variant + title phrase (for beginners/step by step) + Bangla tag + short generic tag · আসল competitor tag "+bnNum(ts.competitor)+"টি · autocomplete phrase "+bnNum(ts.autocomplete)+"টি · relevant supplement tag "+bnNum(ts.supplement)+"টি · junk/Bangla-script/brand tag বাদ · ⚠️ সব tag হুবহু বসাও, একটাও বাদ দেবে না — বাদ দিলেই tripled/tag volume ভাঙবে";
   $("powerChips").innerHTML=state.power.length
     ?state.power.map(function(t){return '<span class="chip" style="border-color:#facc15;color:#facc15">⚡ '+esc(t)+"</span>"}).join("")
     :'<span class="meta">Competitor tag এইবার আসেনি — power tag-এর বদলে autocomplete phrase থেকে tag দেওয়া হয়েছে (উপরে source হিসাব দেখো)।</span>';
@@ -2086,6 +2168,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 -->
 </body>
 </html>
