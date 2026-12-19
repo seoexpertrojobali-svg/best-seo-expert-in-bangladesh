@@ -2067,135 +2067,93 @@ function thumbPhoto(expr){
   if(thumbPhotoCache[src])return thumbPhotoCache[src].complete&&thumbPhotoCache[src].naturalWidth?thumbPhotoCache[src]:null;
   var img=new Image();img.onload=function(){drawThumbnail()};img.src=src;thumbPhotoCache[src]=img;return null;
 }
+/* 3-element rule (Google thumbnail study 2026-12-19):
+   ১) বড় মুখ 30-50% width, চোখ উপরের third-এ, white outline cutout
+   ২) একটাই context object (chart/phone/search)  ৩) ৩-৫ শব্দ লেখা
+   Bottom-right corner খালি (duration overlay), 168px-এও পড়া যায়,
+   title হুবহু repeat নয়। বাড়তি badge/bar/gradient নয়। */
+function thumbContextObject(ctx,cx,cy,st){
+  var t=((state.best||"")+" "+(state.intentText||"")).toLowerCase();
+  ctx.save();ctx.translate(cx,cy);
+  ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=16;ctx.shadowOffsetY=8;
+  if(/facebook|instagram|whatsapp|phone|mobile|sell|order|shop|client|ads/.test(t)){
+    /* phone */
+    ctx.fillStyle="#111827";thumbRoundRect(ctx,-62,-112,124,224,22);ctx.fill();
+    ctx.shadowColor="transparent";ctx.fillStyle="#ffffff";thumbRoundRect(ctx,-50,-88,100,176,12);ctx.fill();
+    ctx.fillStyle="#22c55e";thumbRoundRect(ctx,-38,-66,64,34,14);ctx.fill();
+    ctx.fillStyle="#e5e7eb";thumbRoundRect(ctx,-24,-18,64,34,14);ctx.fill();
+    ctx.fillStyle="#dc2626";ctx.beginPath();ctx.arc(38,-78,24,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font='900 30px Arial';ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("!",38,-76);
+  }else if(/search|audit|google|keyword|rank|seo|website|traffic|views|growth|income|money/.test(t)){
+    /* chart + arrow */
+    ctx.fillStyle="rgba(255,255,255,0.92)";
+    [0,1,2].forEach(function(i){var h=54+i*42;thumbRoundRect(ctx,-104+i*72,92-h,52,h,8);ctx.fill()});
+    ctx.shadowColor="transparent";ctx.strokeStyle="#dc2626";ctx.lineWidth=20;ctx.lineCap="round";ctx.lineJoin="round";
+    ctx.beginPath();ctx.moveTo(-108,58);ctx.lineTo(-28,-16);ctx.lineTo(22,22);ctx.lineTo(96,-84);ctx.stroke();
+    ctx.fillStyle="#dc2626";ctx.beginPath();ctx.moveTo(128,-112);ctx.lineTo(58,-100);ctx.lineTo(104,-42);ctx.closePath();ctx.fill();
+  }else{
+    /* বড় প্রশ্ন চিহ্ন — curiosity object */
+    ctx.fillStyle=st.accent;ctx.font='900 210px Arial';ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.lineWidth=18;ctx.strokeStyle="rgba(0,0,0,0.85)";ctx.strokeText("?",0,6);ctx.fillText("?",0,6);
+  }
+  ctx.restore();
+}
 function drawThumbnail(){
   var canvas=$("thumbCanvas");if(!canvas||!canvas.getContext)return;
   var ctx=canvas.getContext("2d"),W=1280,H=720;
   var st=THUMB_STYLES[state.thumbStyle||0]||THUMB_STYLES[0];
   var mainText=cleanThumbText((($("thumbTextInput")&&$("thumbTextInput").value)||state.thumb||"Watch This!"));
-  var subText=(($("thumbSubInput")&&$("thumbSubInput").value)||"STEP BY STEP • FULL GUIDE").trim().toUpperCase();
   var expr=state.thumbExpr||"thinking",hasFace=expr!=="none";
-  var textRight=state.thumbSide==="right"; /* লেখা ডানে হলে মানুষ বামে, নাহলে উল্টো */
-  var textX=textRight?472:68,personCx=textRight?258:1015;
-  var badge=String(state.best||"YouTube SEO").toUpperCase();
-  if(badge.length>38)badge=badge.slice(0,37).trim()+"…";
+  var textRight=state.thumbSide==="right";
+  /* মুখ 40% width (512px), লেখা অন্যপাশে */
+  var faceW=512,faceX=textRight?28:W-faceW-28,faceY=18,faceH=512;
+  var textX=textRight?592:56,maxTextW=632;
   ctx.clearRect(0,0,W,H);
-  /* ===== স্থায়ী Canva style (স্যারের নির্দেশ 2026-12-19) =====
-     Diagonal solid রং + বিশাল 3D bold লেখা + একটাই focal
-     (real photo অথবা phone/graphic) + কম clutter।
-     Sunburst/confetti/glow/play-button জাতীয় বাড়তি element নয়। */
-  var bg0=ctx.createLinearGradient(0,0,W,H);
-  bg0.addColorStop(0,st.from);bg0.addColorStop(0.55,st.mid);bg0.addColorStop(1,st.to);
-  ctx.fillStyle=bg0;ctx.fillRect(0,0,W,H);
-  /* ডানদিকে diagonal solid panel — focal-এর পেছনে */
-  function panelPath(){ctx.beginPath();
-    if(textRight){ctx.moveTo(460,0);ctx.lineTo(0,0);ctx.lineTo(0,H);ctx.lineTo(590,H)}
-    else{ctx.moveTo(820,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(690,H)}
-    ctx.closePath()}
-  ctx.save();ctx.fillStyle=st.accent2;panelPath();ctx.fill();
-  ctx.globalAlpha=0.28;ctx.fillStyle="#000000";panelPath();ctx.fill();
-  ctx.restore();
-  ctx.strokeStyle="#ffffff";ctx.lineWidth=10;
-  ctx.beginPath();
-  if(textRight){ctx.moveTo(460,0);ctx.lineTo(590,H)}else{ctx.moveTo(820,0);ctx.lineTo(690,H)}
-  ctx.stroke();
-  if(state.thumbBg){
-    /* real photo ডানদিকে বড় — Canva cutout style, লেখা বামে */
-    var img=state.thumbBg;ctx.save();panelPath();ctx.clip();
-    var scale=Math.max(700/img.width,780/img.height);
-    var dw=img.width*scale,dh=img.height*scale;
-    try{ctx.filter="saturate(1.18) contrast(1.12)"}catch(e){}
-    ctx.drawImage(img,personCx-dw/2,350-dh/2,dw,dh);ctx.restore();
-    ctx.strokeStyle="#ffffff";ctx.lineWidth=10;
-    ctx.beginPath();
-    if(textRight){ctx.moveTo(460,0);ctx.lineTo(590,H)}else{ctx.moveTo(820,0);ctx.lineTo(690,H)}
-    ctx.stroke();
+  /* solid উজ্জ্বল background — gradient/diagonal clutter নয় */
+  ctx.fillStyle=st.to;ctx.fillRect(0,0,W,H);
+  /* ১) বড় মুখ: white outline cutout card, চোখ উপরের third-এ */
+  var photo=state.thumbBg||(hasFace?thumbPhoto(expr):null);
+  if(photo){
+    ctx.save();
+    ctx.shadowColor="rgba(0,0,0,0.55)";ctx.shadowBlur=28;ctx.shadowOffsetY=12;
+    ctx.fillStyle="#ffffff";thumbRoundRect(ctx,faceX,faceY,faceW,faceH,36);ctx.fill();
+    ctx.restore();
+    ctx.save();thumbRoundRect(ctx,faceX+14,faceY+14,faceW-28,faceH-28,28);ctx.clip();
+    /* square ছবি: width মিলিয়ে বসালে মুখ/চোখ উপরে থাকে */
+    var dw=faceW-28,dh=photo.height*(dw/photo.width);
+    if(dh<faceH-28){dh=faceH-28;dw=photo.width*(dh/photo.height)}
+    try{ctx.filter="saturate(1.2) contrast(1.14)"}catch(e){}
+    ctx.drawImage(photo,faceX+14+(faceW-28-dw)/2,faceY+14,dw,dh);
+    ctx.restore();
+  }else if(hasFace){
+    drawThumbPerson(ctx,expr,st,faceX+faceW/2,!textRight);
   }
-  /* বাম accent bar */
-  ctx.fillStyle=st.accent;ctx.fillRect(textRight?W-18:0,0,18,H);
-  /* উপরে keyword badge */
-  ctx.font='800 34px Arial,"Noto Sans Bengali",sans-serif';
-  var badgeW=Math.min(680,ctx.measureText(badge).width+52);
-  ctx.save();ctx.shadowColor="rgba(0,0,0,0.35)";ctx.shadowBlur=14;ctx.shadowOffsetY=5;
-  ctx.restore();
-  ctx.fillStyle=st.badgeText;ctx.textBaseline="middle";ctx.textAlign="left";
-  /* badge বাদ: একটাই idea — মুখ + বড় লেখা */
-    /* লাল burst badge: সংখ্যা থাকলে সংখ্যা, নাহলে ! — mobile-এও চোখে পড়ে */
-    (function(){
-      var num=(mainText.match(/[0-9\u09E6-\u09EF]+/)||[])[0]||"!";
-      var cx=textRight?1128:152,cy=112,spikes=14;
-      ctx.save();ctx.shadowColor="rgba(0,0,0,0.5)";ctx.shadowBlur=18;ctx.shadowOffsetY=7;
-      ctx.fillStyle="#dc2626";ctx.beginPath();
-      for(var i=0;i<spikes*2;i++){
-        var r=i%2?62:84,a=Math.PI*i/spikes-Math.PI/2;
-        var px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;
-        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
-      }
-      ctx.closePath();ctx.fill();
-      ctx.lineWidth=6;ctx.strokeStyle="#ffffff";ctx.stroke();
-      ctx.shadowColor="transparent";ctx.fillStyle="#ffffff";
-      ctx.font='900 '+(num.length>2?46:64)+'px Arial,"Noto Sans Bengali",sans-serif';
-      ctx.textAlign="center";ctx.textBaseline="middle";
-      ctx.fillText(num,cx,cy+3);
-      ctx.restore();ctx.textAlign="left";
-    })();
-  if(!state.thumbBg&&hasFace){
-    var photo=thumbPhoto(expr);
-    if(photo){ctx.save();panelPath();ctx.clip();
-      var ps=Math.max(720/photo.width,800/photo.height);
-      try{ctx.filter="saturate(1.18) contrast(1.12)"}catch(e){}
-      ctx.drawImage(photo,personCx-photo.width*ps/2,348-photo.height*ps/2,photo.width*ps,photo.height*ps);
-      ctx.restore();
-      ctx.strokeStyle="#ffffff";ctx.lineWidth=10;ctx.beginPath();
-      if(textRight){ctx.moveTo(460,0);ctx.lineTo(590,H)}else{ctx.moveTo(820,0);ctx.lineTo(690,H)}
-      ctx.stroke();
-    }else drawThumbPerson(ctx,expr,st,personCx,!textRight);
-  }
-  /* লেখার পেছনে গাঢ় gradient — high contrast, মুখ ঢাকবে না */
-  (function(){var gx=textRight?520:0,gw=760;
-    var gr=ctx.createLinearGradient(gx,0,gx+gw,0);
-    if(textRight){gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(0.35,"rgba(0,0,0,0.42)");gr.addColorStop(1,"rgba(0,0,0,0.58)")}
-    else{gr.addColorStop(0,"rgba(0,0,0,0.58)");gr.addColorStop(0.65,"rgba(0,0,0,0.42)");gr.addColorStop(1,"rgba(0,0,0,0)")}
-    ctx.fillStyle=gr;ctx.fillRect(gx,0,gw,H)})();
-  /* বড় লেখা: ৩–৫ শব্দ, auto-fit, সর্বোচ্চ ৩ লাইন, mobile-এও পড়া যায় */
-  var maxTextW=660,size=154,lines=[];
-  while(size>58){
+  /* ২) একটাই context object — লেখার নিচে, bottom-right থেকে দূরে */
+  thumbContextObject(ctx,textRight?700:430,592,st);
+  /* ৩) লেখা ৩-৫ শব্দ, বড় — 168px preview-তেও পড়া যায় (min 92px) */
+  var size=156,lines=[];
+  while(size>92){
     ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
     lines=thumbWrap(ctx,mainText,maxTextW);
     var widest=lines.reduce(function(m,l){return Math.max(m,ctx.measureText(l).width)},0);
-    if(lines.length<=3&&widest<=maxTextW&&lines.length*size*1.08<=425)break;
+    if(lines.length<=3&&widest<=maxTextW)break;
     size-=6;
   }
   ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
-  var lineH=size*1.08,startY=lines.length===1?338:(lines.length===2?300:252);
+  lines=thumbWrap(ctx,mainText,maxTextW).slice(0,3);
+  var lineH=size*1.06,startY=238-(lines.length-1)*lineH/2;
   ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineJoin="round";
-
   lines.forEach(function(line,i){
     var y=startY+i*lineH;
     ctx.save();
-    ctx.shadowColor="rgba(0,0,0,0.65)";ctx.shadowBlur=18;ctx.shadowOffsetX=5;ctx.shadowOffsetY=7;
-    ctx.lineWidth=Math.max(13,size*0.14);ctx.strokeStyle="rgba(0,0,0,0.92)";
-    /* Canva 3D offset */
-    ctx.fillStyle="#c2410c";ctx.fillText(line,textX+8,y+10,maxTextW);
+    ctx.shadowColor="rgba(0,0,0,0.6)";ctx.shadowBlur=14;ctx.shadowOffsetX=4;ctx.shadowOffsetY=6;
+    ctx.lineWidth=Math.max(14,size*0.15);ctx.strokeStyle="rgba(0,0,0,0.92)";
     ctx.strokeText(line,textX,y,maxTextW);
     ctx.fillStyle=(i%2===0)?st.accent:"#ffffff";
     ctx.fillText(line,textX,y,maxTextW);
     ctx.restore();
   });
-  /* নিচে sub pill */
-  if(false&&subText){
-    ctx.font='800 36px Arial,"Noto Sans Bengali",sans-serif';
-    var subW=Math.min(680,ctx.measureText(subText).width+56);
-    ctx.fillStyle="rgba(0,0,0,0.55)";thumbRoundRect(ctx,textX-4,590,subW,66,18);ctx.fill();
-    ctx.strokeStyle=st.accent;ctx.lineWidth=3;thumbRoundRect(ctx,textX-4,590,subW,66,18);ctx.stroke();
-    ctx.fillStyle="#ffffff";ctx.textBaseline="middle";
-    ctx.fillText(subText,textX+24,625,subW-48);
-  }
-  /* brand */
-  ctx.font='800 26px Arial,"Noto Sans Bengali",sans-serif';
-  ctx.textAlign="left";ctx.textBaseline="middle";
-  ctx.fillStyle="rgba(255,255,255,0.92)";
-  /* brand বাদ: clutter কম */
-  ctx.textAlign="left";
+  /* bottom-right corner (x>1040,y>620) ইচ্ছে করে খালি — duration overlay */
 }
 function setupThumbnail(){
   var card=$("thumbCard");if(!card)return;
@@ -3080,6 +3038,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 -->
 </body>
 </html>
