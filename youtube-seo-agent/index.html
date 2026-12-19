@@ -1875,9 +1875,9 @@ function run(){
       setStatus("","🤖 AI title সাজাচ্ছে (Keyword - Power Word + Curiosity | phrase Year)…");
       return proxyFetch(code,{mode:"aipackage",best:state.best,base:base,
         intent:($("intent")?$("intent").value:""),type:typeKey(),lang:$("lang").value,
-        audience:$("audience").value,candidates:pool.slice(0,12),
+        audience:$("audience").value,candidates:pool.slice(0,12),secondaryCandidates:(state.secondaryPhrases||[]).concat(state.titlePhrases||[]),
         competitors:(comp.videos||[]).slice(0,8).map(function(v){
-          return{title:v.title,views:v.views,subs:v.subscribers}})},45000)
+          return{title:v.title,views:v.views,subs:v.subscribers}})},60000)
       .then(function(aiRes){
         var d=aiRes&&aiRes.data;
         if(aiRes&&aiRes.ok&&d&&d.ok&&d.ai&&d.ai.title){
