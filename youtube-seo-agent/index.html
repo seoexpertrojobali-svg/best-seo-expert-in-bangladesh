@@ -211,7 +211,8 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
   <section class="card hidden" id="titleCard">
     <div class="head"><h2>📌 Title</h2><button class="btn btn-copy" data-copy="title" type="button">Copy</button></div>
     <div id="titles"></div>
-    <p class="meta">Thumbnail লেখা (template): <b id="thumbText" style="color:#0f6b4f"></b></p>
+    <p class="meta" style="margin:10px 0 4px"><b>🖼️ Thumbnail লেখা (৩–৪ শব্দ, high contrast, mobile-এ পড়া যায় — title হুবহু আবার নয়):</b></p>
+    <div id="thumbOptions" style="font-size:15px;line-height:1.9"></div>
   </section>
 
   <section class="card hidden" id="descCard">
@@ -285,6 +286,12 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
     <button class="btn btn-main" id="copyAllBtn" type="button">📋 সব Copy করো (Title + Description + Tags) → Score দেখাও</button>
   </section>
 
+  <section class="card hidden" id="growthCard">
+    <div class="head"><h2>📈 CTR + Retention + 48h/7d Review</h2><button class="btn btn-copy" data-copy="growth" type="button">Copy</button></div>
+    <p class="meta" style="margin:0 0 8px">Official signal: Search = Relevance + Engagement (watch time) + Quality (E-E-A-T); Recommendation = CTR + average view duration + satisfaction। শুধু tripled score নয়।</p>
+    <pre id="growthOut" style="white-space:pre-wrap"></pre>
+  </section>
+
   <section class="card" id="auditCard">
     <div class="head"><h2>🎥 Video Audit</h2></div>
     <label for="videoUrl">YouTube ভিডিওর link</label>
@@ -338,7 +345,7 @@ function proxyFetch(code,payload,timeoutMs){
   }
   return once();
 }
-var state={planText:"",best:"",forceBest:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",hook:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false,copied:{},scoreShown:false,kwInfo:null,candidates:[]};
+var state={planText:"",best:"",forceBest:"",titles:[],selTitle:0,desc:"",tags:[],hashtags:[],pinned:"",thumb:"",thumbOptions:[],chapters:"",growth:"",hook:"",ideas:[],power:[],highVolume:[],dataVersion:"",nicheOpp:{},busy:false,copied:{},scoreShown:false,kwInfo:null,candidates:[]};
 function highVolumeTags(best,base){
   var t=(best+" "+base).toLowerCase(),out=[],tk=typeKey();
   function push0(a){a.forEach(function(x){if(out.indexOf(x)<0)out.push(x)})}
@@ -683,7 +690,7 @@ function cleanHashtags(list){
     if(seen[key])return;
     seen[key]=1;out.push(tag);
   });
-  return out.slice(0,5);
+  return out.slice(0,3); /* hashtag ৩টাই, single # (trusted note) */
 }
 function tagTopicRelated(t,profile,coreKw){
   var generic={tutorial:1,course:1,tips:1,guide:1,checklist:1,bangla:1,beginners:1,step:1,by:1,online:1,learn:1,examples:1,mistakes:1,strategy:1,tools:1,problem:1,solve:1,full:1,complete:1,easy:1,best:1,how:1,to:1,for:1,"2026":1,video:1,new:1};
@@ -912,7 +919,26 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     ?"In this video: "+exactPhrases.join(", ")+" — with a practical example you can copy."
     :"এই ভিডিওতে আছে: "+exactPhrases.join(", ")+" — practical উদাহরণসহ, যাতে নিজে apply করতে পারেন।")
     :"আরও দেখুন: "+exactPhrases.join(", ")+"।");
-  if(type==="long")L.push("",lang==="en"?"⏱ Chapters:":"⏱ Chapters:","00:00 Introduction","00:45 Main steps","03:00 Practical example","05:30 Checklist & summary");
+  /* Chapters template (trusted note): 00:00 থেকে অন্তত ৩টা, আসল
+     step অনুযায়ী — publish-এর আগে আসল সময় মিলিয়ে নেবে। */
+  state.chapters="";
+  {
+    var chSteps=(teach&&profile.steps&&profile.steps.length)?profile.steps.slice(0,6)
+      :["মূল বিষয়","Practical উদাহরণ","সাধারণ ভুল ও সমাধান"];
+    var chLines=["00:00 "+(lang==="en"?"Introduction — what you will get":"শুরু — এই ভিডিওতে যা পাবেন")];
+    chSteps.forEach(function(st,i){
+      var sec=45+i*75,mm=Math.floor(sec/60),ss=sec%60;
+      chLines.push((mm<10?"0":"")+mm+":"+(ss<10?"0":"")+ss+" "+st);});
+    var endSec=45+chSteps.length*75,em=Math.floor(endSec/60),es=endSec%60;
+    chLines.push((em<10?"0":"")+em+":"+(es<10?"0":"")+es+" "+(lang==="en"?"Checklist & summary":"Checklist ও সারাংশ"));
+    state.chapters=chLines.join("\n");
+    if(teach||type==="long"){
+      L.push("",lang==="en"?"⏱ Chapters (adjust timestamps to the real video):":"⏱ Chapters (আসল ভিডিওর সময় অনুযায়ী মিলিয়ে নিন):");
+      chLines.forEach(function(c){L.push(c)});
+    }
+  }
+  if(teach||sellService)L.push("",lang==="en"?"📺 Full series / Playlist: [paste your playlist link here]":"📺 পুরো সিরিজ / Playlist: [এখানে playlist link বসান]",
+    lang==="en"?"🔍 Free check: follow the checklist above step by step on your own site/video.":"🔍 নিজে audit করুন: উপরের checklist ধাপে ধাপে নিজের site/video-তে মিলিয়ে দেখুন।");
   L.push("");
   if(teach)L.push("",lang==="en"
     ?"This "+best+" guide is made for practical results. Save this "+best+" checklist and apply it step by step."
@@ -1420,6 +1446,37 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     if(aiPkg.pinnedQuestion)state.pinned=aiPkg.pinnedQuestion;
     if(aiPkg.thumbnailText)state.thumb=aiPkg.thumbnailText.toUpperCase();
   }
+  /* Thumbnail text (trusted note): ৩–৪ শব্দ, curiosity, title-এর
+     হুবহু পুনরাবৃত্তি নয়, mobile-এ বড় করে পড়া যায়। */
+  var thumbCore=titleCase(best.replace(/\s+(tutorial|full course|course|bangla|2026|tips|for beginners)$/i,"")
+    .replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/i,"")).split(/\s+/).slice(0,2).join(" ");
+  state.thumbOptions=teach
+    ?(lang==="en"?[thumbCore+" 5 Mistakes!",thumbCore+" Not Working?","STOP Doing This!"]
+                 :[thumbCore+" ৫টা ভুল!",thumbCore+" ভুল হচ্ছে?","আগে এটা দেখুন!"])
+    :[titleCase(best).split(/\s+/).slice(0,3).join(" "),
+      lang==="en"?"Watch Till End!":"শেষটা অবশ্যই দেখুন!",
+      lang==="en"?"Full Video Inside!":"পুরো ভিডিওটা দেখুন!"];
+  if(aiPkg&&aiPkg.thumbnailText&&aiPkg.thumbnailText.split(/\s+/).length<=4)
+    state.thumbOptions[0]=aiPkg.thumbnailText.toUpperCase();
+  state.thumb=state.thumbOptions[0];
+  /* CTR + Retention + Review checklist (Creator trusted note,
+     official YouTube signal অনুযায়ী; guarantee নয়)। */
+  state.growth=[
+   "🎯 CTR (click পাওয়া):",
+   "• Thumbnail লেখা ৩–৪ শব্দ, high contrast, mobile-এ পড়া যায়; title হুবহু thumbnail-এ আবার নয়",
+   "• Title accurate, keyword শুরুতে, curiosity সত্যি-ভিত্তিক (clickbait নয়)",
+   "• 48 ঘণ্টায় CTR ৪%-এর নিচে হলে thumbnail/title পরিষ্কার নয় — একটা বদলে আবার দেখো, চলমান packaging বারবার বদলাবে না",
+   "",
+   "⏱️ Retention (দেখা ধরে রাখা):",
+   "• প্রথম ৫ সেকেন্ডে hook, প্রথম ৩০ সেকেন্ডে promise confirm + stakes; intro retention ৭০%+ healthy",
+   "• Practical demo screen-এ step by step; মাঝে pattern interrupt (result/before-after)",
+   "• Chapters 00:00 থেকে অন্তত ৩টা; captions/subtitles publish করা (index হয়)",
+   "• End screen শেষ ৫–২০ সেকেন্ডে, card natural transition-এ, playlist-এ যোগ (playlist title-এ keyword)",
+   "• Pinned comment-এ প্রশ্ন — comment signal বাড়ে",
+   "",
+   "📊 48 ঘণ্টা review: CTR, average view duration, impressions, traffic source (Search/Browse/Suggested) দেখো। CTR কম = packaging, AVD কম = hook/content ঠিক করো।",
+   "📊 ৭ দিন review: CTR + AVD + likes/comments + subscriber gain মিলিয়ে সিদ্ধান্ত; retention ৫০%+ ভালো। যেই angle চলছে সেটায় পরের video, ranking/views-এর guarantee নেই।"
+  ].join("\n");
 }
 
 /* ===== Compact research: ALL APIs together pick ONE keyword =====
@@ -1674,7 +1731,9 @@ function render(pool,comp){
     el.addEventListener("click",function(){state.selTitle=Number(el.getAttribute("data-i"));
       Array.prototype.forEach.call($("titles").querySelectorAll(".title-opt"),function(x){x.classList.remove("sel")});
       el.classList.add("sel")})});
-  $("thumbText").textContent=state.thumb;
+  $("thumbOptions").innerHTML=(state.thumbOptions||[state.thumb]).map(function(t,i){
+    return (i===0?"★ ":"• ")+'<b style="color:#0f6b4f">'+esc(t)+"</b>"}).join("<br>");
+  $("growthCard").classList.remove("hidden");$("growthOut").textContent=state.growth;
   $("descCard").classList.remove("hidden");$("descOut").textContent=state.desc;
   $("tagCard").classList.remove("hidden");
   $("tagsOut").textContent=state.tags.join(", ");
@@ -1706,11 +1765,18 @@ function render(pool,comp){
   Array.prototype.forEach.call($("ideaChips").querySelectorAll(".chip"),function(ch){
     ch.addEventListener("click",function(){$("keyword").value=ch.getAttribute("data-kw");state.forceBest=$("keyword").value;run()})});
   $("checkCard").classList.remove("hidden");
-  var checks=["Best keyword title-এর শুরুতে আছে","Description-এর প্রথম লাইনে exact keyword আছে",
-    "25–30টি tag, প্রায় 480–500 অক্ষর, সব tag হুবহু বসানো হয়েছে (একটাও বাদ নয়)","Junk, Bangla-script ও brand tag বাদ দেওয়া হয়েছে",
-    "Custom thumbnail বড় ও পড়া যায়","Captions draft থাকলে publish করা হয়েছে",
-    "Chapters / timestamps দেওয়া হয়েছে","Playlist-এ যোগ করা হয়েছে",
-    "Card ও end screen দেওয়া হয়েছে","Pinned comment post করে pin করা হয়েছে",
+  var checks=["Best keyword title-এর শুরুতে আছে, title accurate (clickbait নয়)",
+    "Description-এর প্রথম লাইনে exact keyword আছে, playlist link বসানো হয়েছে",
+    "25–30টি relevant tag, প্রায় 480–500 অক্ষর, সব tag হুবহু বসানো হয়েছে (একটাও বাদ নয়)",
+    "Hashtag ঠিক ৩টা, single #, topic-related",
+    "Thumbnail লেখা ৩–৪ শব্দ, high contrast, mobile-এ পড়া যায়, title-এর হুবহু পুনরাবৃত্তি নয়",
+    "Captions/subtitles publish করা হয়েছে (draft রেখে নয়)",
+    "Chapters 00:00 থেকে অন্তত ৩টা, আসল সময় মেলানো হয়েছে",
+    "Playlist-এ যোগ করা হয়েছে (playlist title-এ keyword)",
+    "End screen শেষ ৫–২০ সেকেন্ডে, card natural transition-এ দেওয়া হয়েছে",
+    "Pinned comment-এ প্রশ্ন post করে pin করা হয়েছে",
+    "প্রথম ৫ সেকেন্ডে hook, ৩০ সেকেন্ডে promise confirm করা হয়েছে",
+    "48 ঘণ্টা ও ৭ দিনে CTR/AVD review-এর reminder রাখা হয়েছে",
     "Audience: made for kids নয় (প্রযোজ্য হলে)"];
   $("checkList").innerHTML=checks.map(function(c,i){
     return '<label style="display:block;margin:0;color:#eef7f3;font-size:14px"><input type="checkbox" style="width:auto;margin-right:8px"'+(i<4?" checked":"")+">"+esc(c)+"</label>"}).join("");
@@ -2024,7 +2090,7 @@ Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"),function(b
   btn.addEventListener("click",function(){
     var k=btn.getAttribute("data-copy");
     copyText(k==="best"?state.best:k==="title"?state.titles[state.selTitle]:k==="desc"?state.desc
-      :k==="power"?state.power.join(", "):k==="hook"?state.hook:k==="tags"?state.tags.join(", "):k==="hashtags"?state.hashtags.join(" "):k==="plan"?state.planText:state.pinned,k);
+      :k==="power"?state.power.join(", "):k==="hook"?state.hook:k==="tags"?state.tags.join(", "):k==="hashtags"?state.hashtags.join(" "):k==="plan"?state.planText:k==="growth"?state.growth:state.pinned,k);
   });
 });
 function volumeBucket(demand,monthlyViews){
@@ -2310,15 +2376,16 @@ $("copyAllBtn").addEventListener("click",function(){
     "TRIPLED KEYWORDS ("+(state.tripledCount||0)+"টি অর্থবহ phrase, title+description+tags exact): "+(state.tripledPhrases||[]).join(", "),
     "⚠️ TITLE, DESCRIPTION, TAGS হুবহু বসাও — একটা tag-ও বাদ দেবে না, title ছোট/বদল করবে না। সব tag relevant, junk নেই; বাদ দিলেই tripled/tag volume ভেঙে vidIQ score কমবে।",
     "TITLE গঠন: Keyword - Power Word Year | Description-এর প্রথম লাইনে keyword | Tag #1-এ best keyword, বাকি tag keyword-related।","",
-    "TITLE: "+state.titles[state.selTitle],"","THUMBNAIL: "+state.thumb,"",
+    "TITLE: "+state.titles[state.selTitle],"","THUMBNAIL TEXT (৩–৪ শব্দ, একটা বেছে নাও):",(state.thumbOptions||[]).join(" | "),"",
+    state.chapters?("CHAPTERS (আসল সময় মিলিয়ে নাও):\n"+state.chapters+"\n"):"",
     "DESCRIPTION:",state.desc,"","","HOOK:",state.hook,"","TAGS: "+state.tags.join(", "),"","HASHTAGS: "+state.hashtags.join(" "),"",
-    "PINNED COMMENT: "+state.pinned].join("\n"),"all");
+    "PINNED COMMENT: "+state.pinned,"","CTR + RETENTION + REVIEW CHECKLIST:",state.growth].join("\n"),"all");
 });
 $("goBtn").addEventListener("click",run);
 $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 -->
 </body>
 </html>
