@@ -322,7 +322,7 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
 
   <section class="card hidden" id="thumbCard">
     <div class="head"><h2>🖼️ Thumbnail Generator — 1280×720 PNG</h2></div>
-    <p class="meta" style="margin:0 0 10px">Package থেকেই তৈরি: স্যারের channel-এর মতো মানুষের professional figure, ৩–৪ শব্দের বড় bold লেখা, রঙিন background, graph arrow ও badge — expression দেখে click করে। Style বেছে <b>PNG Download</b> করো — Creator সরাসরি YouTube Studio-তে upload করতে পারবে। Browser-এই তৈরি হয়, free, কোনো API key লাগে না।</p>
+    <p class="meta" style="margin:0 0 10px">Package থেকেই তৈরি: স্যারের channel-এর মতো মানুষের Canva style, ৩–৪ শব্দের বড় bold লেখা, রঙিন background, graph arrow ও badge — expression দেখে click করে। Style বেছে <b>PNG Download</b> করো — Creator সরাসরি YouTube Studio-তে upload করতে পারবে। Browser-এই তৈরি হয়, free, কোনো API key লাগে না।</p>
     <canvas id="thumbCanvas" class="thumb-preview" width="1280" height="720" aria-label="Thumbnail preview 1280 by 720"></canvas>
     <label>Thumbnail লেখা বেছে নাও</label>
     <div class="thumb-texts" id="thumbTextOptions"></div>
@@ -352,7 +352,7 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
       <button class="thumb-expr" type="button" data-thumb-expr="worried">দুশ্চিন্তা — কপালে ভাঁজ</button>
       <button class="thumb-expr" type="button" data-thumb-expr="none">মানুষ ছাড়া</button>
     </div>
-    <label for="thumbBgInput">নিজের ছবি background দিতে চাইলে (optional)</label>
+    <label for="thumbBgInput">নিজের real photo দিলে ডানদিকে বসবে — Canva style (optional)</label>
     <input class="thumb-file" id="thumbBgInput" type="file" accept="image/*">
     <div class="thumb-actions">
       <button class="btn btn-main" id="thumbDownloadBtn" type="button">⬇️ PNG Download করো (1280×720)</button>
@@ -1767,9 +1767,9 @@ function thumbWrap(ctx,text,maxWidth){
   return lines;
 }
 var THUMB_EXPRS={
- thinking:{name:"চিন্তা — গালে হাত (professional figure)"},
- shocked:{name:"অবাক — দুই হাত গালে (professional figure)"},
- worried:{name:"দুশ্চিন্তা — কপালে ভাঁজ (professional figure)"},
+ thinking:{name:"চিন্তা — গালে হাত (Canva style)"},
+ shocked:{name:"অবাক — দুই হাত গালে (Canva style)"},
+ worried:{name:"দুশ্চিন্তা — কপালে ভাঁজ (Canva style)"},
  none:{name:"মানুষ ছাড়া"}
 };
 /* Topic অনুযায়ী auto expression + style: সব video এক রকম নয়।
@@ -1829,122 +1829,41 @@ function drawThumbGraph(ctx,st){
 }
 function drawThumbPerson(ctx,expr,st){
   if(!THUMB_EXPRS[expr]||expr==="none")return;
-  var cx=1032;
-  drawThumbGraph(ctx,st);
-  ctx.save();
-  /* সাদা sticker outline — রঙিন background-এ মানুষ আলাদা দেখায় */
-  ctx.shadowColor="rgba(0,0,0,0.55)";ctx.shadowBlur=34;ctx.shadowOffsetY=16;
-  ctx.fillStyle="rgba(255,255,255,0.96)";
-  ctx.beginPath();ctx.ellipse(cx,306,142,158,0,0,Math.PI*2);ctx.fill();
+  /* Canva YouTube thumbnail style: cartoon মানুষ নয় — বড় phone mockup,
+     chat/chart, লাল arrow, পরিষ্কার composition। নিজের real photo দিলে
+     সেটা ডানদিকে বসে (drawThumbnail-এ)। */
+  ctx.save();ctx.translate(1015,385);ctx.rotate(-0.06);
+  ctx.shadowColor="rgba(0,0,0,0.6)";ctx.shadowBlur=36;ctx.shadowOffsetY=18;
+  ctx.fillStyle="#0b0f14";thumbRoundRect(ctx,-185,-310,370,620,52);ctx.fill();
+  ctx.shadowColor="transparent";
+  var scr=ctx.createLinearGradient(-170,-300,170,300);
+  scr.addColorStop(0,st.mid);scr.addColorStop(1,st.from);
+  ctx.fillStyle=scr;thumbRoundRect(ctx,-168,-293,336,586,42);ctx.fill();
+  ctx.fillStyle="#0b0f14";thumbRoundRect(ctx,-62,-293,124,30,15);ctx.fill();
+  /* chat bubble */
+  ctx.fillStyle="#ffffff";thumbRoundRect(ctx,-138,-190,276,104,28);ctx.fill();
+  ctx.beginPath();ctx.moveTo(70,-92);ctx.lineTo(118,-92);ctx.lineTo(84,-52);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#111827";ctx.font='900 58px Arial,"Noto Sans Bengali",sans-serif';
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(expr==="shocked"?"?!":(expr==="worried"?"কেন?":"কীভাবে?"),0,-136);
+  /* chart bars + arrow */
+  ctx.fillStyle="rgba(255,255,255,0.85)";
+  [0,1,2,3].forEach(function(i){var h=54+i*42;thumbRoundRect(ctx,-132+i*72,238-h,46,h,9);ctx.fill()});
+  ctx.strokeStyle=expr==="worried"?"#ef4444":"#facc15";ctx.lineWidth=18;ctx.lineCap="round";ctx.lineJoin="round";
   ctx.beginPath();
-  ctx.moveTo(cx-205,720);ctx.quadraticCurveTo(cx-198,500,cx-118,448);
-  ctx.quadraticCurveTo(cx,408,cx+118,448);
-  ctx.quadraticCurveTo(cx+198,500,cx+205,720);ctx.closePath();ctx.fill();
-  ctx.shadowColor="transparent";
-  /* torso: blazer + সাদা shirt */
-  var blazer=(st.name==="Orange Pop")?"#1e3a8a":(st.name==="Purple Creator"?"#111827":"#123524");
-  ctx.fillStyle=blazer;ctx.beginPath();
-  ctx.moveTo(cx-188,720);ctx.quadraticCurveTo(cx-180,512,cx-104,462);
-  ctx.quadraticCurveTo(cx,430,cx+104,462);
-  ctx.quadraticCurveTo(cx+180,512,cx+188,720);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#ffffff";ctx.beginPath();
-  ctx.moveTo(cx-58,452);ctx.lineTo(cx+58,452);ctx.lineTo(cx,620);ctx.closePath();ctx.fill();
-  ctx.fillStyle=st.accent;ctx.beginPath();
-  ctx.moveTo(cx-58,452);ctx.lineTo(cx-8,452);ctx.lineTo(cx-44,560);ctx.closePath();ctx.fill();
-  ctx.beginPath();ctx.moveTo(cx+58,452);ctx.lineTo(cx+8,452);ctx.lineTo(cx+44,560);ctx.closePath();ctx.fill();
-  /* pocket square */
-  ctx.fillStyle=st.accent;ctx.beginPath();
-  ctx.moveTo(cx+96,566);ctx.lineTo(cx+142,566);ctx.lineTo(cx+119,536);ctx.closePath();ctx.fill();
-  /* ঘাড় + কান + মুখ */
-  ctx.fillStyle="#d98d5f";thumbRoundRect(ctx,cx-38,392,76,82,24);ctx.fill();
-  thumbEllipse(ctx,cx-108,318,24,38,"#e89a6b");
-  thumbEllipse(ctx,cx+108,318,24,38,"#e89a6b");
-  var skin=ctx.createLinearGradient(cx-110,180,cx+110,450);
-  skin.addColorStop(0,"#ffc79b");skin.addColorStop(1,"#eda06f");
-  ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(cx,312,108,132,0,0,Math.PI*2);ctx.fill();
-  /* চুল — side part, professional */
-  ctx.fillStyle="#1f2937";ctx.beginPath();
-  ctx.moveTo(cx-112,300);
-  ctx.quadraticCurveTo(cx-118,168,cx-18,158);
-  ctx.quadraticCurveTo(cx+92,150,cx+112,252);
-  ctx.quadraticCurveTo(cx+112,300,cx+92,286);
-  ctx.quadraticCurveTo(cx+70,218,cx-6,214);
-  ctx.quadraticCurveTo(cx-78,218,cx-92,292);
-  ctx.quadraticCurveTo(cx-104,318,cx-112,300);
+  if(expr==="worried"){ctx.moveTo(-128,44);ctx.lineTo(-40,96);ctx.lineTo(28,78);ctx.lineTo(116,168)}
+  else{ctx.moveTo(-128,168);ctx.lineTo(-40,104);ctx.lineTo(28,128);ctx.lineTo(116,44)}
+  ctx.stroke();
+  ctx.fillStyle=expr==="worried"?"#ef4444":"#facc15";ctx.beginPath();
+  if(expr==="worried"){ctx.moveTo(142,206);ctx.lineTo(66,182);ctx.lineTo(104,118)}
+  else{ctx.moveTo(142,14);ctx.lineTo(62,30);ctx.lineTo(104,92)}
   ctx.closePath();ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,0.10)";ctx.beginPath();
-  ctx.ellipse(cx-42,196,44,13,-0.25,0,Math.PI*2);ctx.fill();
-  /* গালের হালকা রং */
-  thumbEllipse(ctx,cx-66,362,24,13,"rgba(244,114,182,0.35)");
-  thumbEllipse(ctx,cx+66,362,24,13,"rgba(244,114,182,0.35)");
-  /* ভ্রু — expression অনুযায়ী */
-  ctx.strokeStyle="#1f2937";ctx.lineWidth=11;ctx.lineCap="round";
-  if(expr==="shocked"){
-    ctx.beginPath();ctx.moveTo(cx-76,262);ctx.quadraticCurveTo(cx-44,240,cx-14,258);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(cx+14,258);ctx.quadraticCurveTo(cx+44,240,cx+76,262);ctx.stroke();
-  }else if(expr==="worried"){
-    ctx.beginPath();ctx.moveTo(cx-78,252);ctx.lineTo(cx-16,276);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(cx+78,252);ctx.lineTo(cx+16,276);ctx.stroke();
-    /* কপালে ভাঁজ */
-    ctx.strokeStyle="rgba(146,64,14,0.75)";ctx.lineWidth=6;
-    [-34,0,34].forEach(function(off){
-      ctx.beginPath();ctx.moveTo(cx+off,224);ctx.quadraticCurveTo(cx+off+6,244,cx+off,262);ctx.stroke();
-    });
-  }else{
-    ctx.beginPath();ctx.moveTo(cx-76,266);ctx.quadraticCurveTo(cx-44,252,cx-14,264);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(cx+14,258);ctx.quadraticCurveTo(cx+46,244,cx+76,260);ctx.stroke();
-  }
-  /* চোখ — লেখার দিকে তাকানো, shocked হলে বড় */
-  var eyeR=expr==="shocked"?27:22;
-  [-44,44].forEach(function(off){
-    thumbEllipse(ctx,cx+off,304,eyeR,eyeR*1.18,"#ffffff");
-    thumbEllipse(ctx,cx+off-7,308,10,13,"#111827");
-    thumbEllipse(ctx,cx+off-10,302,4,5,"#ffffff");
-  });
-  /* নাক */
-  ctx.strokeStyle="rgba(146,64,14,0.8)";ctx.lineWidth=7;
-  ctx.beginPath();ctx.moveTo(cx+2,318);ctx.quadraticCurveTo(cx-8,348,cx+8,356);ctx.stroke();
-  /* মুখ */
-  if(expr==="shocked"){
-    thumbEllipse(ctx,cx,398,27,36,"#7f1d1d");
-    thumbEllipse(ctx,cx,414,17,14,"#ef4444");
-  }else if(expr==="worried"){
-    ctx.strokeStyle="#7c2d12";ctx.lineWidth=10;
-    ctx.beginPath();ctx.moveTo(cx-38,410);ctx.quadraticCurveTo(cx,388,cx+38,410);ctx.stroke();
-  }else{
-    ctx.strokeStyle="#7c2d12";ctx.lineWidth=10;
-    ctx.beginPath();ctx.moveTo(cx-30,402);ctx.quadraticCurveTo(cx+8,414,cx+42,396);ctx.stroke();
-  }
-  /* হাত/pose — expression অনুযায়ী আলাদা */
-  if(expr==="shocked"){
-    thumbLimb(ctx,[[cx-150,610],[cx-178,470],[cx-122,372]],58,blazer);
-    thumbLimb(ctx,[[cx+150,610],[cx+178,470],[cx+122,372]],58,blazer);
-    thumbHand(ctx,cx-116,348,-0.35);
-    thumbHand(ctx,cx+116,348,0.35);
-  }else if(expr==="worried"){
-    thumbLimb(ctx,[[cx+150,610],[cx+186,430],[cx+92,252]],58,blazer);
-    thumbHand(ctx,cx+72,232,0.9);
-    thumbLimb(ctx,[[cx-150,620],[cx-196,540],[cx-150,470]],58,blazer);
-    thumbHand(ctx,cx-142,452,-0.5);
-  }else{ /* thinking: গালে/থুতনিতে হাত, অন্য হাত লেখার দিকে point */
-    thumbLimb(ctx,[[cx+150,620],[cx+172,500],[cx+86,420]],58,blazer);
-    thumbHand(ctx,cx+66,404,0.55);
-    thumbLimb(ctx,[[cx-150,590],[cx-232,512],[cx-286,452]],58,blazer);
-    thumbHand(ctx,cx-292,442,-1.15);
-  }
-  /* laptop — practical কাজের ইঙ্গিত */
-  ctx.save();ctx.shadowColor="rgba(0,0,0,0.5)";ctx.shadowBlur=22;ctx.shadowOffsetY=10;
-  ctx.fillStyle="#111827";thumbRoundRect(ctx,cx-150,604,300,104,16);ctx.fill();
-  ctx.shadowColor="transparent";
-  var scr=ctx.createLinearGradient(cx-140,610,cx+140,700);
-  scr.addColorStop(0,"#0ea5e9");scr.addColorStop(1,"#14532d");
-  ctx.fillStyle=scr;thumbRoundRect(ctx,cx-134,618,268,76,10);ctx.fill();
-  ctx.strokeStyle="#fde047";ctx.lineWidth=9;ctx.lineCap="round";ctx.lineJoin="round";
-  ctx.beginPath();ctx.moveTo(cx-104,674);ctx.lineTo(cx-44,646);ctx.lineTo(cx+6,660);ctx.lineTo(cx+82,626);ctx.stroke();
-  ctx.fillStyle="#fde047";ctx.beginPath();
-  ctx.moveTo(cx+104,618);ctx.lineTo(cx+62,622);ctx.lineTo(cx+84,652);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#374151";thumbRoundRect(ctx,cx-172,700,344,20,9);ctx.fill();
   ctx.restore();
+  /* বড় লাল arrow phone-এর দিকে */
+  ctx.save();ctx.translate(800,150);ctx.rotate(0.5);
+  ctx.shadowColor="rgba(0,0,0,0.5)";ctx.shadowBlur=16;ctx.shadowOffsetY=8;
+  ctx.fillStyle="#dc2626";thumbRoundRect(ctx,-26,-86,52,112,10);ctx.fill();
+  ctx.beginPath();ctx.moveTo(-64,18);ctx.lineTo(64,18);ctx.lineTo(0,104);ctx.closePath();ctx.fill();
   ctx.restore();
 }
 
@@ -1959,13 +1878,21 @@ function drawThumbnail(){
   if(badge.length>38)badge=badge.slice(0,37).trim()+"…";
   ctx.clearRect(0,0,W,H);
   /* Background: নিজের ছবি থাকলে cover, নাহলে premium gradient */
+  var bg0=ctx.createLinearGradient(0,0,W,H);
+  bg0.addColorStop(0,st.from);bg0.addColorStop(0.55,st.mid);bg0.addColorStop(1,st.to);
+  ctx.fillStyle=bg0;ctx.fillRect(0,0,W,H);
+  /* Canva-style diagonal shape */
+  ctx.save();ctx.globalAlpha=0.85;ctx.fillStyle=st.accent2;
+  ctx.beginPath();ctx.moveTo(560,0);ctx.lineTo(980,0);ctx.lineTo(700,H);ctx.lineTo(300,H);ctx.closePath();ctx.fill();
+  ctx.globalAlpha=0.35;ctx.fillStyle="#000000";ctx.fillRect(0,0,W,H);ctx.restore();
   if(state.thumbBg){
-    var img=state.thumbBg,scale=Math.max(W/img.width,H/img.height);
+    /* real photo ডানদিকে — Canva cutout style */
+    var img=state.thumbBg;ctx.save();
+    ctx.beginPath();ctx.moveTo(790,0);ctx.lineTo(W,0);ctx.lineTo(W,H);ctx.lineTo(700,H);ctx.closePath();ctx.clip();
+    var scale=Math.max(580/img.width,H/img.height);
     var dw=img.width*scale,dh=img.height*scale;
-    ctx.drawImage(img,(W-dw)/2,(H-dh)/2,dw,dh);
-    var shade=ctx.createLinearGradient(0,0,W,0);
-    shade.addColorStop(0,"rgba(0,0,0,0.88)");shade.addColorStop(0.62,"rgba(0,0,0,0.62)");shade.addColorStop(1,"rgba(0,0,0,0.18)");
-    ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+    ctx.drawImage(img,980-dw/2,(H-dh)/2,dw,dh);ctx.restore();
+    ctx.strokeStyle="#ffffff";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(790,0);ctx.lineTo(700,H);ctx.stroke();
   }else{
     var bg=ctx.createLinearGradient(0,0,W,H);
     bg.addColorStop(0,st.from);bg.addColorStop(0.55,st.mid);bg.addColorStop(1,st.to);
@@ -2061,20 +1988,16 @@ function drawThumbnail(){
   ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
   var lineH=size*1.08,startY=lines.length===1?338:(lines.length===2?300:252);
   ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineJoin="round";
-  if(lines.length>1){
-    var lastLine=lines[lines.length-1],lastY=startY+(lines.length-1)*lineH;
-    var lastW=Math.min(maxTextW,ctx.measureText(lastLine).width);
-    ctx.save();ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=16;ctx.shadowOffsetY=7;
-    ctx.fillStyle=st.accent;
-    thumbRoundRect(ctx,50,lastY-size*0.60,lastW+40,size*1.20,22);ctx.fill();ctx.restore();
-  }
+
   lines.forEach(function(line,i){
     var y=startY+i*lineH;
     ctx.save();
     ctx.shadowColor="rgba(0,0,0,0.65)";ctx.shadowBlur=18;ctx.shadowOffsetX=5;ctx.shadowOffsetY=7;
-    ctx.lineWidth=(i===lines.length-1&&lines.length>1)?2:Math.max(9,size*0.11);ctx.strokeStyle="rgba(0,0,0,0.72)";
+    ctx.lineWidth=Math.max(10,size*0.12);ctx.strokeStyle="rgba(0,0,0,0.85)";
+    /* Canva 3D offset */
+    ctx.fillStyle="#c2410c";ctx.fillText(line,76,y+10,maxTextW);
     ctx.strokeText(line,68,y,maxTextW);
-    ctx.fillStyle=(i===lines.length-1&&lines.length>1)?"#111827":st.text;
+    ctx.fillStyle=(i%2===0)?st.accent:"#ffffff";
     ctx.fillText(line,68,y,maxTextW);
     ctx.restore();
   });
@@ -2348,7 +2271,7 @@ function render(pool,comp){
     "Description-এর প্রথম লাইনে exact keyword আছে, playlist link বসানো হয়েছে",
     "25–30টি relevant tag, প্রায় 480–500 অক্ষর, সব tag হুবহু বসানো হয়েছে (একটাও বাদ নয়)",
     "Hashtag ঠিক ৩টা, single #, topic-related",
-    "Thumbnail Generator থেকে 1280×720 PNG download করে custom thumbnail upload করা হয়েছে (৩–৪ শব্দ + topic অনুযায়ী মানুষের professional figure ও expression, graph arrow, high contrast, mobile-এ পড়া যায়)",
+    "Thumbnail Generator থেকে 1280×720 PNG download করে custom thumbnail upload করা হয়েছে (৩–৪ শব্দ + topic অনুযায়ী মানুষের Canva style ও expression, graph arrow, high contrast, mobile-এ পড়া যায়)",
     "Captions/subtitles publish করা হয়েছে (draft রেখে নয়)",
     "Chapters 00:00 থেকে অন্তত ৩টা, আসল সময় মেলানো হয়েছে",
     "Playlist-এ যোগ করা হয়েছে (playlist title-এ keyword)",
