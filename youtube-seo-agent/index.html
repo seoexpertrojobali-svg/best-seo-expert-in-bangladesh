@@ -312,12 +312,12 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
 var $=function(id){return document.getElementById(id)};
 var PROXY="https://youtube-seo-proxy.rojobali.workers.dev/";
 var NET_MSG="⚠️ Code ভুল নয় — server-এ connection হচ্ছে না (network/extension/browser block হতে পারে)। Internet check করে আবার try করো; না হলে অন্য browser বা incognito window-তে খোলো, ad-blocker/extension বন্ধ করে দেখো।";
-function proxyFetch(code,payload){
+function proxyFetch(code,payload,timeoutMs){
   var attempt=0;
   function once(){
     attempt++;
     var ctrl=("AbortController" in window)?new AbortController():null;
-    var timer=ctrl?setTimeout(function(){ctrl.abort()},15000):null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort()},timeoutMs||15000):null;
     var opt={method:"POST",headers:{"Content-Type":"application/json","X-Access-Code":code},
       body:JSON.stringify(payload)};
     if(ctrl)opt.signal=ctrl.signal;
@@ -613,7 +613,20 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      Best keyword শুরুতে exact, তারপর power word, শেষে 2026; 85-98
      chars ও tripled-এর জন্য মাঝে অর্থবহ secondary phrase থাকতে পারে। */
   state.powerWord="";
-  if(tk==="natok"){state.powerWord="New Bangla Natok";state.titles=[B+" - New Bangla Natok | Full Episode Bangla Drama 2026",B+" — পুরো নাটকটি দেখুন",B+" | Eid Special Bangla Natok"];}
+  /* AI package (স্যার 2026-12-19): keyword research API keyword দেয়,
+     title সাজায় free AI — Keyword - Power Word + Curiosity hook |
+     secondary phrase Year। AI title valid হলেই সেটা ★ title; না হলে
+     নিচের template fallback। Tripled/desc/tag logic একই থাকবে। */
+  var aiPkg=(state.aiPackage&&state.aiPackage.best===best&&state.aiPackage.title
+    &&state.aiPackage.title.length>=85&&state.aiPackage.title.length<=98
+    &&normKw(state.aiPackage.title).indexOf(normKw(best))===0)?state.aiPackage:null;
+  if(aiPkg){
+    state.powerWord=aiPkg.powerWord||"Complete Guide";
+    state.secondaryPhrases=(aiPkg.secondaryPhrases||[]).slice();
+    state.titles=[aiPkg.title].concat((aiPkg.altTitles||[]).slice(0,2));
+    if(state.titles.length<3)state.titles.push(B+" - "+state.powerWord+" 2026");
+  }
+  else if(tk==="natok"){state.powerWord="New Bangla Natok";state.titles=[B+" - New Bangla Natok | Full Episode Bangla Drama 2026",B+" — পুরো নাটকটি দেখুন",B+" | Eid Special Bangla Natok"];}
   else if(tk==="music"){state.powerWord="New Bangla Song";state.titles=[B+" - New Bangla Song | Official Music Video 2026",B+" — Official Music Video",B+" | Hit Song Collection"];}
   else if(tk==="movie"){state.powerWord="Full Movie";state.titles=[B+" - Full Movie | Bangla Cinema 2026",B+" — New Bangla Movie 2026",B+" | Bangla Cinema"];}
   else if(tk==="series"){state.powerWord="New Web Series";state.titles=[B+" - New Web Series | Episode 1 Bangla 2026",B+" — New Web Series Bangla",B+" | Season 1 Episode 1"];}
@@ -637,7 +650,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
        phrase প্রতিটা tag + description-এ exact থাকবে, তাই bestসহ
        অন্তত ৫টা সত্যিকারের tripled phrase হবে। Generic pad দিয়ে
        title ভরানো বন্ধ — ওগুলো vidIQ tripled গোনে না। */
-    var core0=best.replace(/\s+(tutorial|bangla|2026)$/,"");
+    var core0=best.replace(/\s+(tutorial|bangla|2026|tips|full course|course)$/,"").replace(/\s+(tutorial|bangla|2026|tips|full course|course)$/,"");
     var topic=(best+" "+base).toLowerCase();
     var banglaTitle=/bangla/.test(topic);
     var bank=/local seo|google maps|business profile/.test(topic)
@@ -660,7 +673,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
           var short=(cw.length===2&&cw[1].length>=5)?cw[1]:core0;
           return [short+" tips",short+" checklist",short+" guide",
                   short+" examples",core0+" mistakes",core0+" strategy",
-                  short+" basics",short+" ideas",short+" apps",short+" hacks"]})();
+                  short+" basics",short+" ideas",short+" mistakes",short+" strategy"]})();
     /* best keyword-এর ভেতরে থাকা phrase (nested) secondary হবে না */
     bank=bank.filter(function(x){
       return isRealTriplePhrase(x)&&
@@ -849,6 +862,11 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
         dl0[0]=best+" - "+state.powerWord.toLowerCase()+" 2026"+rest0;
     }
     state.desc=dl0.join("\n");
+  }
+  if(aiPkg&&aiPkg.descIntro){
+    var dl=state.desc.split("\n");
+    dl.splice(1,0,"",aiPkg.descIntro);
+    state.desc=dl.join("\n");
   }
   var seen={},tiers=[[],[],[],[],[]];
   var brandTags={"rojob ali":1,"seomasteryrojob":1,"seo mastery rojob":1,"rojob":1,"seo mastery":1};
@@ -1294,6 +1312,11 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     :goal==="client"
     ?(lang==="en"?"What is your biggest challenge with "+best+"? Comment below — or message me on LinkedIn for help with your business.":"আপনার ব্যবসায় "+best+" নিয়ে সবচেয়ে বড় সমস্যা কোনটা? Comment-এ লিখুন — সাহায্য লাগলে LinkedIn-এ message করুন।")
     :(lang==="en"?"Which part of "+best+" was most useful for you? Comment below — next video will cover your questions.":best+"-এর কোন অংশটা সবচেয়ে কাজে লাগল? Comment-এ লিখুন — পরের ভিডিওতে আপনার প্রশ্নের উত্তর দেব।");
+  if(aiPkg){
+    if(aiPkg.hook)state.hook=aiPkg.hook;
+    if(aiPkg.pinnedQuestion)state.pinned=aiPkg.pinnedQuestion;
+    if(aiPkg.thumbnailText)state.thumb=aiPkg.thumbnailText.toUpperCase();
+  }
 }
 
 /* ===== Compact research: ALL APIs together pick ONE keyword =====
@@ -1423,7 +1446,7 @@ function render(pool,comp){
     el.innerHTML=(tc0.tripled.length>=5
       ?"✅ <b>Tripled keyword "+bnNum(tc0.tripled.length)+"টি</b> (অর্থবহ phrase, title + description + tags exact): <b>"+tc0.tripled.slice(0,8).map(function(r){return esc(r.tag)}).join(", ")+"</b><br>⚠️ <b>Title, Description, Tags হুবহু বসাও — একটা tag-ও বাদ দেবে না, title ছোট/বদল করবে না।</b> সব tag relevant করে সাজানো, junk নেই; বাদ দিলেই tripled ও tag volume ভেঙে vidIQ score কমবে (Day-8 redo lesson)।"
       :"⚠️ <b>Tripled keyword মাত্র "+bnNum(tc0.tripled.length)+"টি</b> (লক্ষ্য অন্তত ৫টা অর্থবহ phrase)। Title, Description, Tags হুবহু বসাও, একটা tag-ও বাদ দেবে না।")
-      +"<br>🏷️ <b>Title গঠন: Keyword - Power Word Year</b> · Description-এর প্রথম লাইনে keyword · Tag #1-এ best keyword, বাকি tag keyword-related।"
+      +"<br>🏷️ <b>Title গঠন: Keyword - Power Word + Curiosity hook | secondary phrase Year</b>"+(state.aiSource?" · 🤖 <b>AI title</b> ("+esc(state.aiSource)+")":" · template title (AI আসেনি)")+" · Description-এর প্রথম লাইনে keyword · Tag #1-এ best keyword।"
       +"<br>📋 <b>Title, Description, Tags copy করলেই</b> (বা নিচে Copy All চাপলেই) এখানে <b>Score</b> দেখাবে।";
   })();
   $("moreDetails").classList.remove("hidden");
@@ -1773,6 +1796,7 @@ function loadFreeSources(){
 function finish(){state.busy=false;$("goBtn").disabled=false}
 function run(){
   if(state.busy)return;
+  state.aiPackage=null;state.aiSource="";
   var base=normBase($("keyword").value);
   if(!base){toast("আগে বিষয় লেখো");$("keyword").focus();return}
   var code=$("code").value.trim();
@@ -1845,8 +1869,32 @@ function run(){
       render(pool,comp);
       var missing=(comp.videos&&comp.videos.length)?"":
         " Competitor API এইবার আসেনি (quota/network), বাকি আসল source দিয়েই package হয়েছে।";
-      setStatus("ok","✓ Research শেষ — ১টা best keyword তৈরি। Title, Description, Tags copy করলেই score দেখাবে।"+missing);
-      finish();
+      /* AI title: keyword research keyword দিয়েছে, এখন free AI
+         (Workers AI) curiosity-সহ title সাজাবে। Fail/limit হলে
+         উপরের template package-ই থাকবে। */
+      setStatus("","🤖 AI title সাজাচ্ছে (Keyword - Power Word + Curiosity | phrase Year)…");
+      return proxyFetch(code,{mode:"aipackage",best:state.best,base:base,
+        intent:($("intent")?$("intent").value:""),type:typeKey(),lang:$("lang").value,
+        audience:$("audience").value,candidates:pool.slice(0,12),
+        competitors:(comp.videos||[]).slice(0,8).map(function(v){
+          return{title:v.title,views:v.views,subs:v.subscribers}})},45000)
+      .then(function(aiRes){
+        var d=aiRes&&aiRes.data;
+        if(aiRes&&aiRes.ok&&d&&d.ok&&d.ai&&d.ai.title){
+          state.aiPackage=d.ai;state.aiSource=d.source||"AI";
+          buildPackage(state.best,base,pool.slice(0,14),
+            (comp.topTags||[]).map(function(t){return t.tag}),comp.highVolumeTags||[],
+            {google:free[0],wiki:free[1]});
+          render(pool,comp);
+          setStatus("ok","✓ Research শেষ — AI title তৈরি ("+esc(state.aiSource)+")। Title, Description, Tags copy করলেই score দেখাবে।"+missing);
+        }else{
+          setStatus("ok","✓ Research শেষ — ১টা best keyword তৈরি। AI এইবার আসেনি ("+esc((d&&d.reason)||"network")+"), template title দেওয়া হয়েছে।"+missing);
+        }
+        finish();
+      }).catch(function(){
+        setStatus("ok","✓ Research শেষ — AI এইবার আসেনি (network), template title দেওয়া হয়েছে।"+missing);
+        finish();
+      });
     });
   }).catch(function(){
     setStatus("fail","⚠️ Internet সমস্যা — আবার try করো। <button class=\"btn btn-copy\" type=\"button\" onclick=\"document.getElementById('goBtn').click()\">আবার try করো</button>");finish();
@@ -2168,6 +2216,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 -->
 </body>
 </html>
