@@ -1780,7 +1780,7 @@ function drawThumbnail(){
     var glow=ctx.createRadialGradient(1080,110,20,1080,110,520);
     glow.addColorStop(0,st.accent+"55");glow.addColorStop(1,"rgba(0,0,0,0)");
     ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
-    ctx.save();ctx.globalAlpha=0.16;ctx.fillStyle="#ffffff";
+    ctx.save();ctx.globalAlpha=0.10;ctx.fillStyle="#ffffff";
     for(var gx=760;gx<W;gx+=54)for(var gy=54;gy<330;gy+=54){
       ctx.beginPath();ctx.arc(gx,gy,4,0,Math.PI*2);ctx.fill();
     }
@@ -1796,6 +1796,15 @@ function drawThumbnail(){
     ctx.shadowColor="transparent";
     ctx.fillStyle="#111827";ctx.beginPath();
     ctx.moveTo(1022,292);ctx.lineTo(1022,428);ctx.lineTo(1142,360);ctx.closePath();ctx.fill();
+    ctx.lineWidth=10;ctx.strokeStyle="rgba(255,255,255,0.92)";
+    ctx.beginPath();ctx.arc(1062,360,124,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+    /* CTR arrow: চোখকে play button-এর দিকে টানে */
+    ctx.save();ctx.strokeStyle=st.accent;ctx.fillStyle=st.accent;
+    ctx.lineWidth=20;ctx.lineCap="round";
+    ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=12;ctx.shadowOffsetY=5;
+    ctx.beginPath();ctx.moveTo(842,548);ctx.quadraticCurveTo(930,540,982,462);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(1018,420);ctx.lineTo(940,438);ctx.lineTo(984,500);ctx.closePath();ctx.fill();
     ctx.restore();
     /* diagonal accent stripes */
     ctx.save();ctx.globalAlpha=0.9;ctx.fillStyle=st.accent;
@@ -1810,25 +1819,51 @@ function drawThumbnail(){
   ctx.fillStyle=st.badge;thumbRoundRect(ctx,64,54,badgeW,62,31);ctx.fill();ctx.restore();
   ctx.fillStyle=st.badgeText;ctx.textBaseline="middle";ctx.textAlign="left";
   ctx.fillText(badge,90,87,badgeW-44);
+    /* লাল burst badge: সংখ্যা থাকলে সংখ্যা, নাহলে ! — mobile-এও চোখে পড়ে */
+    (function(){
+      var num=(mainText.match(/[0-9\u09E6-\u09EF]+/)||[])[0]||"!";
+      var cx=1148,cy=122,spikes=14;
+      ctx.save();ctx.shadowColor="rgba(0,0,0,0.5)";ctx.shadowBlur=18;ctx.shadowOffsetY=7;
+      ctx.fillStyle="#dc2626";ctx.beginPath();
+      for(var i=0;i<spikes*2;i++){
+        var r=i%2?62:84,a=Math.PI*i/spikes-Math.PI/2;
+        var px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;
+        if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      }
+      ctx.closePath();ctx.fill();
+      ctx.lineWidth=6;ctx.strokeStyle="#ffffff";ctx.stroke();
+      ctx.shadowColor="transparent";ctx.fillStyle="#ffffff";
+      ctx.font='900 '+(num.length>2?46:64)+'px Arial,"Noto Sans Bengali",sans-serif';
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillText(num,cx,cy+3);
+      ctx.restore();ctx.textAlign="left";
+    })();
   /* বড় লেখা: auto-fit, সর্বোচ্চ ৩ লাইন, mobile-এও পড়া যায় */
-  var maxTextW=state.thumbBg?900:855,size=124,lines=[];
+  var maxTextW=state.thumbBg?930:880,size=142,lines=[];
   while(size>58){
     ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
     lines=thumbWrap(ctx,mainText,maxTextW);
     var widest=lines.reduce(function(m,l){return Math.max(m,ctx.measureText(l).width)},0);
-    if(lines.length<=3&&widest<=maxTextW&&lines.length*size*1.08<=390)break;
+    if(lines.length<=3&&widest<=maxTextW&&lines.length*size*1.08<=425)break;
     size-=6;
   }
   ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
-  var lineH=size*1.08,startY=lines.length===1?330:(lines.length===2?292:250);
+  var lineH=size*1.08,startY=lines.length===1?338:(lines.length===2?300:252);
   ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineJoin="round";
+  if(lines.length>1){
+    var lastLine=lines[lines.length-1],lastY=startY+(lines.length-1)*lineH;
+    var lastW=Math.min(maxTextW,ctx.measureText(lastLine).width);
+    ctx.save();ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=16;ctx.shadowOffsetY=7;
+    ctx.fillStyle=st.accent;
+    thumbRoundRect(ctx,50,lastY-size*0.60,lastW+40,size*1.20,22);ctx.fill();ctx.restore();
+  }
   lines.forEach(function(line,i){
     var y=startY+i*lineH;
     ctx.save();
     ctx.shadowColor="rgba(0,0,0,0.65)";ctx.shadowBlur=18;ctx.shadowOffsetX=5;ctx.shadowOffsetY=7;
-    ctx.lineWidth=Math.max(8,size*0.10);ctx.strokeStyle="rgba(0,0,0,0.72)";
+    ctx.lineWidth=(i===lines.length-1&&lines.length>1)?2:Math.max(9,size*0.11);ctx.strokeStyle="rgba(0,0,0,0.72)";
     ctx.strokeText(line,68,y,maxTextW);
-    ctx.fillStyle=(i===lines.length-1&&lines.length>1)?st.accent:st.text;
+    ctx.fillStyle=(i===lines.length-1&&lines.length>1)?"#111827":st.text;
     ctx.fillText(line,68,y,maxTextW);
     ctx.restore();
   });
@@ -2705,6 +2740,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 -->
 </body>
 </html>
