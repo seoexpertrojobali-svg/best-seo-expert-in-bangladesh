@@ -328,8 +328,37 @@ function simplifyWords(t){
  const map=[["in order to","to"],["due to the fact that","because"],["a large number of","many"],["a lot of","many"],["utilize","use"],["utilise","use"],["approximately","about"],["purchase","buy"],["assistance","help"],["numerous","many"],["sufficient","enough"],["demonstrate","show"],["additional","more"],["therefore","so"],["consequently","so"],["furthermore","also"],["moreover","also"],["nevertheless","still"],["individuals","people"],["commence","start"],["terminate","end"],["require","need"],["obtain","get"],["provide","give"],["regarding","about"],["prior to","before"],["subsequent to","after"]];
  let out=t;map.forEach(pair=>{out=out.replace(new RegExp("\\b"+pair[0]+"\\b","gi"),m=>m[0]===m[0].toUpperCase()?pair[1][0].toUpperCase()+pair[1].slice(1):pair[1]);});
  return out;}
+function passiveBase(part){
+ const irr={done:"do",made:"make",given:"give",shown:"show",kept:"keep",seen:"see",built:"build",sent:"send",chosen:"choose",written:"write",taken:"take",known:"know",found:"find",told:"tell",brought:"bring",held:"hold"};
+ if(irr[part])return irr[part];
+ let base=part.replace(/ied$/,"y").replace(/ed$/,"");
+ if(/(?:plac|provid|schedul|reduc|includ|prepar|creat|updat|manag|arrang|ensur|receiv|achiev|improv|remov|serv|clos|chang|charg|practic)$/.test(base))base+="e";
+ return base;}
+function activeVoice(sent){
+ // subordinate passive clause: "so fear is reduced" -> "so we reduce fear"; "progress can be checked" handled below
+ sent=sent.replace(/\b(so|and|but|because|when|while|then)\s+([a-z][^,;]{2,45}?)\s+(?:is|are|was|were)\s+(?:\w+ly\s+)?([a-z]+(?:ed|en)|done|made|kept|built|sent|shown|given)\b/gi,
+  (m,conj,subj,part)=>{const skip=new Set(["located","based","related","used","called","needed","required","expected","considered"]);
+   if(skip.has(part.toLowerCase())||/\b(which|that|who)\b/i.test(subj))return m;
+   return conj+" we "+passiveBase(part.toLowerCase())+" "+subj.trim();});
+ sent=sent.replace(/^([^,;]{3,70}?)\s+(can|will|should|must)\s+be\s+(?:\w+ly\s+)?([a-z]+(?:ed|en)|done|made|kept|built|sent|shown|given)\b/i,
+  (m,subj,modal,part)=>"We "+modal.toLowerCase()+" "+passiveBase(part.toLowerCase())+" "+subj.trim().charAt(0).toLowerCase()+subj.trim().slice(1));
+ const irr={done:"do",made:"make",given:"give",shown:"show",kept:"keep",seen:"see",built:"build",sent:"send",chosen:"choose",written:"write",taken:"take",known:"know",found:"find",told:"tell",brought:"bring",held:"hold"};
+ const skip=new Set(["located","based","related","interested","satisfied","pleased","concerned","involved","used","called","named","designed","aimed","supposed","allowed","needed","required","expected","considered","known"]);
+ const pre=sent.match(/^(Also|However|So|Then|First|Next|Finally|In addition|As a result),\s+/i);
+ const body=pre?sent.slice(pre[0].length):sent;
+ const m=body.match(/^([^,;]{3,70}?)\s+(?:is|are|was|were)\s+(?:\w+ly\s+)?([a-z]+(?:ed|en)|done|made|kept|built|sent|held|found|told|brought|shown)\b(.*)$/i);
+ if(!m)return sent;
+ const subj=m[1].trim(),part=m[2].toLowerCase(),rest=m[3]||"";
+ if(skip.has(part)||/\b(which|that|who|because|when|if)\b/i.test(subj))return sent;
+ let base=irr[part];
+ if(!base){base=part.replace(/ied$/,"y").replace(/ed$/,"");if(/(?:at|iv|iz|is|uc|ov|ac|ag|ud|ul|ar|er|or|ur)e?$/.test(base)&&!/[aeiou][^aeiou]e$/.test(base)){} }
+ // restore silent e for common endings: plac->place, provid->provide, schedul->schedule, reduc->reduce, mainta in stays
+ if(!irr[part]&&/(?:plac|provid|schedul|reduc|includ|prepar|creat|updat|manag|arrang|ensur|receiv|achiev|improv|remov|serv|clos|chang|charg|practic)$/.test(base))base+="e";
+ if(base.length<3)return sent;
+ const subjLow=subj.charAt(0).toLowerCase()+subj.slice(1);
+ return (pre?pre[1]+", we ":"We ")+base+" "+subjLow+rest;}
 function shortenSentence(sent){
- const clean=simplifyWords(sent.trim());
+ const clean=activeVoice(simplifyWords(sent.trim()));
  const words=clean.split(/\s+/).filter(Boolean);
  if(words.length<=20)return[clean];
  const tries=[["; ",""],[" , and ","Also, "],[", and ","Also, "],[", but ","However, "],[", so ","So, "],[" because ","This happens because "],[", which ","This "],[" while ","At the same time, "],[" — ",""]];
@@ -340,6 +369,12 @@ function shortenSentence(sent){
     const leftFixed=/[.!?]$/.test(left)?left:left+".";
     if(!/[.!?]$/.test(right))right+=".";
     return[...shortenSentence(leftFixed),...shortenSentence(right.charAt(0).toUpperCase()+right.slice(1))];}}}
+ for(const sep of [", "," and "]){let at=-1,mid=clean.length/2;
+   for(let i=clean.toLowerCase().indexOf(sep);i>=0;i=clean.toLowerCase().indexOf(sep,i+1)){if(at<0||Math.abs(i-mid)<Math.abs(at-mid))at=i;}
+   if(at>0){const left=clean.slice(0,at).trim();let right=clean.slice(at+sep.length).trim();
+    if(left.split(/\s+/).length>=7&&right.split(/\s+/).length>=6){
+     if(!/[.!?]$/.test(right))right+=".";
+     return[...shortenSentence(left+"."),...shortenSentence(right.charAt(0).toUpperCase()+right.slice(1))];}}}
  return[clean];}
 function easyParasHtml(text){
  const chunks=[];
@@ -400,7 +435,20 @@ function optimize(){const kw=document.getElementById("optKw").value.trim().toLow
  if(meta.length<120)meta=trimW(meta.replace(/\.?$/,"")+" Learn benefits, step by step process, cost and FAQs, then get a free quote today.",160);
  const slug=kw.replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
  const relatedList=(document.getElementById("optRelated")?document.getElementById("optRelated").value:"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean).slice(0,5);
- const buyerHtml=easyParasHtml(text);
+ const buyerHtml=(()=>{const paras=easyParasHtml(text).split("\n").filter(Boolean);
+  const buyerWords=text.split(/\s+/).filter(Boolean).length;
+  const kwInBuyer=text.toLowerCase().split(kw).length-1;
+  const estTotal=buyerWords+830;
+  let need=Math.max(0,Math.min(14,Math.ceil(estTotal*0.008)-(kwInBuyer+20)));
+  const kwLines=["That is why "+kw+" needs a clear, honest plan.","With "+kw+", small steps bring steady results.","For "+kw+", trust and clear cost matter most.","Good "+kw+" starts with listening first.","Clear pricing also matters for "+kw+".","In short, "+kw+" should feel simple and safe."];
+  const heads=[...relatedList.map(r=>r.replace(/\b\w/g,c=>c.toUpperCase())),"More About "+kwTitle,"Key Points to Remember","How It Works in Practice","What to Expect Next","Care, Cost and Next Steps","Questions to Ask Before You Start"];
+  if(buyerWords<500&&need<=0)return paras.join("\n");
+  const out=[];let since=0,hi=0,li=0;
+  paras.forEach((para,i)=>{out.push(para);since+=para.replace(/<[^>]+>/g," ").split(/\s+/).filter(Boolean).length;
+   if(since>=280&&i<paras.length-1){out.push("<h3>"+esc(heads[hi++%heads.length])+"</h3>");since=0;
+    if(need>0){out.push("<p>"+esc(kwLines[li++%kwLines.length])+"</p>");need--;}}});
+  while(need>0){out.push("<p>"+esc(kwLines[li++%kwLines.length])+"</p>");need--;}
+  return out.join("\n");})();
  const internalLinks=parseLinks("optInternal",kw,relatedList,false),externalLinks=parseLinks("optExternal",kw,relatedList,true);
  const videoUrl=(document.getElementById("optVideo")||{}).value||"";const vid=ytId(videoUrl);
  const imageUrl=((document.getElementById("optImage")||{}).value||"").trim();
