@@ -609,84 +609,137 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   state.sellNature=sellNat;
   var sellService=tk==="sell"&&sellNat==="service";
   var sellContent=tk==="sell"&&sellNat==="content";
-  if(tk==="natok")state.titles=[B+" | New Bangla Natok 2026 | Full Episode Bangla Drama",B+" — পুরো নাটকটি দেখুন",B+" | Eid Special Bangla Natok"];
-  else if(tk==="music")state.titles=[B+" | New Bangla Song 2026 | Official Music Video",B+" — Official Music Video",B+" | Hit Song Collection"];
-  else if(tk==="movie")state.titles=[B+" | Full Movie Bangla",B+" — New Bangla Movie 2026",B+" | Bangla Cinema"];
-  else if(tk==="series")state.titles=[B+" | Episode 1",B+" — New Web Series Bangla",B+" | Season 1 Episode 1"];
-  else if(tk==="news")state.titles=[B+" | Bangla News Today | Breaking News Update",B+" — সর্বশেষ আপডেট",B+" | Bangla News Today"];
-  else if(tk==="funny")state.titles=[B+" | Funny Video Bangla | Hasir Video, Bangla Comedy Moments 2026",B+" — হাসতে হাসতে শেষ!",B+" | Bangla Comedy Video"];
-  else if(sellService&&/doctor|clinic|hospital|dentist/.test((best+" "+base).toLowerCase()))
-    state.titles=[B+" | Best Doctor, Specialist Review, Doctor Near Me & Health Tips 2026",B+" — Appointment ও Review",B+" | Specialist Doctor in Bangladesh"];
-  else if(sellService)
-    state.titles=[B+" | Best Service, Trusted Service, Customer Review & Specialist Review 2026",B+" — Review ও Appointment",B+" | Trusted Service in Bangladesh"];
-  else if(tk==="sell"&&sellNat==="recipe")state.titles=[B+" | Easy Recipe at Home | Bangla Recipe Step by Step",B+" — সহজ রান্না, ধাপে ধাপে",B+" | Bangla Recipe 2026"];
-  else if(sellContent)state.titles=[B+" | Full Video 2026",B+" — পুরো ভিডিওটি দেখুন",B+" | Best Video Bangla"];
-  else if(tk==="sell")state.titles=[B+" | Price in Bangladesh 2026 | Product Review & Best Price",B+" — কেনার আগে Review দেখুন",B+" | Best Price & Offer"];
-  else if(tk==="blog")state.titles=[B+" | Bangla Vlog",B+" — আজকের দিনটা যেমন গেল",B+" | Daily Life Vlog"];
+  /* Title নিয়ম (স্যার 2026-12-19): Keyword - Power Word And Year।
+     Best keyword শুরুতে exact, তারপর power word, শেষে 2026; 85-98
+     chars ও tripled-এর জন্য মাঝে অর্থবহ secondary phrase থাকতে পারে। */
+  state.powerWord="";
+  if(tk==="natok"){state.powerWord="New Bangla Natok";state.titles=[B+" - New Bangla Natok | Full Episode Bangla Drama 2026",B+" — পুরো নাটকটি দেখুন",B+" | Eid Special Bangla Natok"];}
+  else if(tk==="music"){state.powerWord="New Bangla Song";state.titles=[B+" - New Bangla Song | Official Music Video 2026",B+" — Official Music Video",B+" | Hit Song Collection"];}
+  else if(tk==="movie"){state.powerWord="Full Movie";state.titles=[B+" - Full Movie | Bangla Cinema 2026",B+" — New Bangla Movie 2026",B+" | Bangla Cinema"];}
+  else if(tk==="series"){state.powerWord="New Web Series";state.titles=[B+" - New Web Series | Episode 1 Bangla 2026",B+" — New Web Series Bangla",B+" | Season 1 Episode 1"];}
+  else if(tk==="news"){state.powerWord="Latest Update";state.titles=[B+" - Latest Update | Bangla News Today, Breaking News 2026",B+" — সর্বশেষ আপডেট",B+" | Bangla News Today"];}
+  else if(tk==="funny"){state.powerWord="Funny Video";state.titles=[B+" - Funny Video | Hasir Video, Bangla Comedy Moments 2026",B+" — হাসতে হাসতে শেষ!",B+" | Bangla Comedy Video"];}
+  else if(sellService&&/doctor|clinic|hospital|dentist/.test((best+" "+base).toLowerCase())){
+    state.powerWord="Best Doctor";
+    state.titles=[B+" - Best Doctor | Specialist Review, Doctor Near Me & Health Tips 2026",B+" — Appointment ও Review",B+" | Specialist Doctor in Bangladesh"];}
+  else if(sellService){
+    state.powerWord="Best Service";
+    state.titles=[B+" - Best Service | Trusted Service, Customer Review & Specialist Review 2026",B+" — Review ও Appointment",B+" | Trusted Service in Bangladesh"];}
+  else if(tk==="sell"&&sellNat==="recipe"){state.powerWord="Easy Recipe";state.titles=[B+" - Easy Recipe | Bangla Recipe, Recipe at Home 2026",B+" — সহজ রান্না, ধাপে ধাপে",B+" | Bangla Recipe 2026"];}
+  else if(sellContent){state.powerWord="Full Video";state.titles=[B+" - Full Video | Best Video Bangla 2026",B+" — পুরো ভিডিওটি দেখুন",B+" | Best Video Bangla"];}
+  else if(tk==="sell"){state.powerWord="Best Price";state.titles=[B+" - Best Price | Product Review, Buy Online & Price in Bangladesh 2026",B+" — কেনার আগে Review দেখুন",B+" | Best Price & Offer"];}
+  else if(tk==="blog"){state.powerWord="Daily Vlog";state.titles=[B+" - Daily Vlog | Bangla Vlog, Daily Life 2026",B+" — আজকের দিনটা যেমন গেল",B+" | Daily Life Vlog"];} 
   else if(teach){
-    /* Title fix (স্যার 2026-12-19: "টাইটেলও ভুলভাল দিচ্ছে" + Day-8 redo
-       tripled 2/5): best keyword শুরুতে exact, তারপর topic-এর সঙ্গে মিলিয়ে
-       ৪টা অর্থবহ secondary phrase — প্রতিটা tag + description-এ exact
-       থাকবে, তাই bestসহ অন্তত ৫টা সত্যিকারের tripled phrase হবে।
-       Generic pad (for beginners / step by step / full course) দিয়ে
-       title ভরানো বন্ধ — ওগুলো vidIQ tripled গোনে না, অর্থও দুর্বল। */
+    /* Title নিয়ম (স্যার 2026-12-19): Keyword - Power Word And Year।
+       Best keyword শুরুতে exact, তারপর power word (Complete Guide /
+       Ultimate Guide / Easy Guide / Best Tips — intent অনুযায়ী), মাঝে
+       topic-এর ৪টা অর্থবহ secondary phrase, শেষে 2026। Secondary
+       phrase প্রতিটা tag + description-এ exact থাকবে, তাই bestসহ
+       অন্তত ৫টা সত্যিকারের tripled phrase হবে। Generic pad দিয়ে
+       title ভরানো বন্ধ — ওগুলো vidIQ tripled গোনে না। */
     var core0=best.replace(/\s+(tutorial|bangla|2026)$/,"");
     var topic=(best+" "+base).toLowerCase();
     var banglaTitle=/bangla/.test(topic);
     var bank=/local seo|google maps|business profile/.test(topic)
-        ?["local seo tips","google maps ranking","map ranking","google reviews","google business profile","local keyword research"]
+        ?["local seo tips","google maps ranking","map ranking","google reviews","google business profile","keyword research","seo audit","website seo"]
       :/youtube|channel|subscriber/.test(topic)
-        ?["youtube seo","video ranking","channel growth","youtube tags","subscriber growth","thumbnail design"]
+        ?["youtube seo","video ranking","channel growth","youtube tags","subscriber growth","thumbnail design","video seo","seo tips"]
       :/facebook|instagram|social media|meta ads/.test(topic)
-        ?["content marketing","audience targeting","ad campaign","instagram ads","social media marketing","facebook marketing"]
+        ?["content marketing","audience targeting","ad campaign","instagram ads","social media marketing","facebook marketing","facebook ads","brand growth","meta ads","social media"]
       :/email marketing/.test(topic)
-        ?["email marketing","lead generation","email list building","newsletter marketing","marketing automation","email campaign"]
+        ?["email marketing","lead generation","email list building","newsletter marketing","marketing automation","email campaign","sales funnel","landing page","email list","lead magnet"]
       :/lead generation/.test(topic)
-        ?["lead generation","landing page","sales funnel","client acquisition","email marketing","lead magnet"]
+        ?["lead generation","landing page","sales funnel","client acquisition","email marketing","lead magnet","content marketing","brand growth"]
       :/freelanc|fiverr|upwork/.test(topic)
-        ?["fiverr gig ranking","client hunting","freelancing tips","upwork profile","digital marketing","gig seo"]
+        ?["fiverr gig ranking","client hunting","freelancing tips","upwork profile","digital marketing","gig seo","gig ranking","client acquisition","fiverr gig","upwork tips"]
       :/\bseo\b|search engine|keyword|backlink|on page|technical seo/.test(topic)
         ?["keyword research","website seo","seo audit","seo tips","on page seo","seo checklist","backlink strategy","google ranking"]
       :/marketing/.test(topic)
-        ?["digital marketing","marketing strategy","content marketing","lead generation","social media marketing","brand growth"]
+        ?["digital marketing","marketing strategy","content marketing","lead generation","social media marketing","brand growth","seo tips","email marketing"]
       :(function(){var cw=core0.split(" ");
           var short=(cw.length===2&&cw[1].length>=5)?cw[1]:core0;
           return [short+" tips",short+" checklist",short+" guide",
-                  short+" examples",core0+" mistakes",core0+" strategy"]})();
+                  short+" examples",core0+" mistakes",core0+" strategy",
+                  short+" basics",short+" ideas",short+" apps",short+" hacks"]})();
     /* best keyword-এর ভেতরে থাকা phrase (nested) secondary হবে না */
     bank=bank.filter(function(x){
       return isRealTriplePhrase(x)&&
         (" "+normKw(best)+" ").indexOf(" "+normKw(x)+" ")<0&&
         normKw(x).indexOf(normKw(best))<0});
     var head=B+((banglaTitle&&!/bangla/.test(best))?" Bangla":"");
-    function makeTitle(phrases){
+    /* Power word intent অনুযায়ী; best keyword-এ আগে থেকে থাকলে বাদ।
+       লম্বা power word-এ title 98 ছাড়ালে ছোটটা (Easy/Best Guide) নেওয়া
+       হয়, যাতে ৪টা secondary phrase-ই থাকে আর tripled অন্তত ৫টা হয়। */
+    var powerWords=(tk==="tips"
+      ?["Best Tips","Easy Guide","Ultimate Tips","Complete Guide","Best","Easy","Ultimate"]
+      :["Complete Guide","Ultimate Guide","Easy Guide","Best Guide","Step by Step","Complete","Ultimate","Easy"])
+      .filter(function(p){return (" "+normKw(best)+" ").indexOf(" "+normKw(p)+" ")<0});
+    /* best keyword-এ Tips/Guide আগে থাকলে সেই শব্দের power word বাদ —
+       "Youtube SEO Tips - Best Tips" জাতীয় পুনরাবৃত্তি নয়। */
+    var noRepeat=powerWords.filter(function(p){
+      return !normKw(p).split(" ").some(function(w){
+        return /^(tips|guide|tutorial|course)$/.test(w)&&
+          (" "+normKw(best)+" ").indexOf(" "+w+" ")>-1})});
+    if(noRepeat.length)powerWords=noRepeat;
+    if(!powerWords.length)powerWords=["Complete Guide"];
+    function makeTitle(phrases,power){
       var list=phrases.map(titleCase);
       var joined=list.length>1
         ?list.slice(0,-1).join(", ")+" & "+list[list.length-1]
         :(list[0]||"");
-      return head+(joined?" | "+joined:"")+" 2026";
+      return head+" - "+power+(joined?" | "+joined:"")+" 2026";
     }
-    var chosen=bank.slice(0,4),mainTitle=makeTitle(chosen);
-    /* 98-এর বেশি হলে শেষ secondary বাদ দাও, তবু অন্তত ৩টা রাখো */
-    while(mainTitle.length>98&&chosen.length>3){
-      chosen.pop();mainTitle=makeTitle(chosen);
+    /* ৪টা (দরকার হলে ৫টা) secondary phrase-এর সব combination দেখে
+       85-98 chars-এর মধ্যে সেরাটা বাছো: bank-এর আগের phrase আগে,
+       দৈর্ঘ্য 94-এর কাছাকাছি হলে ভালো। */
+    var chosen=null,mainTitle=null;
+    function tryCombos(count){
+      var bestPick=null;
+      function rec(start,pick){
+        if(pick.length===count){
+          for(var pi=0;pi<powerWords.length;pi++){
+            var t=makeTitle(pick,powerWords[pi]);
+            if(t.length<85||t.length>98)continue;
+            var score=pick.reduce(function(s,x){return s+bank.indexOf(x)},0)
+              +Math.abs(t.length-94)*0.2+pi*6;
+            if(!bestPick||score<bestPick.score)
+              bestPick={score:score,phrases:pick.slice(),title:t,power:powerWords[pi]};
+          }
+          return;
+        }
+        for(var i=start;i<bank.length;i++){pick.push(bank[i]);rec(i+1,pick);pick.pop()}
+      }
+      rec(0,[]);
+      return bestPick;
     }
-    /* 85-এর কম হলে আরেকটা অর্থবহ secondary যোগ করো */
-    for(var bi=4;bi<bank.length&&mainTitle.length<85;bi++){
-      var candT=makeTitle(chosen.concat([bank[bi]]));
-      if(candT.length<=98){chosen.push(bank[bi]);mainTitle=candT}
+    var pick4=tryCombos(4);
+    if(pick4){chosen=pick4.phrases;mainTitle=pick4.title;state.powerWord=pick4.power}
+    else{
+      var pick5=tryCombos(5);
+      if(pick5){chosen=pick5.phrases;mainTitle=pick5.title;state.powerWord=pick5.power}
     }
-    /* তবু ছোট হলে audience phrase — অর্থবহ, click-এর জন্য */
-    if(mainTitle.length<85&&aud.en&&!/beginner/.test(best)){
-      var candB=head+" "+aud.en+" | "+chosen.map(titleCase).join(", ")+" 2026";
-      if(candB.length<=98)mainTitle=candB;
+    if(!mainTitle){
+      /* কোনো combination-ই 85-98-এ মেলেনি (খুব লম্বা/ছোট keyword):
+         ছোট power word + ছোট secondary দিয়ে যতটা কাছে যাওয়া যায়। */
+      state.powerWord=powerWords[powerWords.length-1];
+      chosen=bank.slice().sort(function(a,b){return a.length-b.length}).slice(0,4);
+      mainTitle=makeTitle(chosen,state.powerWord);
+      while(mainTitle.length>98&&chosen.length>3){
+        chosen.pop();mainTitle=makeTitle(chosen,state.powerWord);
+      }
+      for(var bi=0;bi<bank.length&&mainTitle.length<85;bi++){
+        if(chosen.indexOf(bank[bi])>-1)continue;
+        var candT=makeTitle(chosen.concat([bank[bi]]),state.powerWord);
+        if(candT.length<=98){chosen.push(bank[bi]);mainTitle=candT}
+      }
     }
     state.secondaryPhrases=chosen.slice();
     state.titles=[mainTitle,
-      "How to Learn "+B+" — Practical Guide with Examples",
-      B+" Explained Simply | "+titleCase(chosen[0]||core0+" tips")+" 2026"];
+      B+" - "+state.powerWord+" 2026 | "+titleCase(chosen[0]||core0+" tips"),
+      "How to Learn "+B+" — Practical Guide with Examples"];
   }
-  else state.titles=[B+" | "+ctype().title,"কিভাবে "+B+" করবেন? "+aud.bn+" সম্পূর্ণ গাইড",B+" — যে ভুলগুলো সবাই করে, আপনি করবেন না"];
+  else{state.powerWord="Complete Guide";
+    state.titles=[B+" - Complete Guide | "+ctype().title.replace(/\s*2026\s*$/,"")+" 2026","কিভাবে "+B+" করবেন? "+aud.bn+" সম্পূর্ণ গাইড",B+" — যে ভুলগুলো সবাই করে, আপনি করবেন না"];}
   /* Day-7 vidIQ lesson: title must carry 2-3 secondary phrases so more tag
      phrases can triple (title+description+tags), not only the best keyword. */
   /* Title-এর অর্থবহ phrase-ই tripled candidate — generic/nested বাদ। */
@@ -776,6 +829,15 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     :sellContent?["#BanglaVideo","#ViralVideo","#NewVideo"]:(typeTags[tk]||typeTags.tutorial));
   L.push("",state.hashtags.join(" "));
   state.desc=L.join("\n");
+  /* Description নিয়ম (স্যার 2026-12-19): প্রথম লাইনেই best keyword,
+     সঙ্গে power word + year; keyword পরে স্বাভাবিকভাবে আবার আসে,
+     tripled phrase গুলো exact weave হয় নিচে। */
+  if(state.powerWord){
+    var dl0=state.desc.split("\n");
+    if(dl0[0].indexOf(best)===0)
+      dl0[0]=best+" - "+state.powerWord.toLowerCase()+" 2026"+dl0[0].slice(best.length);
+    state.desc=dl0.join("\n");
+  }
   var seen={},tiers=[[],[],[],[],[]];
   var brandTags={"rojob ali":1,"seomasteryrojob":1,"seo mastery rojob":1,"rojob":1,"seo mastery":1};
   var marketingTag=/\b(seo|digital marketing|marketing|tutorial|beginner|freelanc|fiverr|upwork|keyword|backlink|google ads|facebook ads)\b/;
@@ -1107,6 +1169,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     state.tripledPhrases=tripledNow();
     state.tripledCount=state.tripledPhrases.length;
   })();
+  /* Tag নিয়ম (স্যার 2026-12-19): tag #1 সবসময় best keyword, বাকি
+     সব tag keyword-related, junk নয়। */
+  state.tags=[best].concat(state.tags.filter(function(t){return t!==best}));
   state.tagSources={competitor:state.tags.filter(function(t){return tiers[1].indexOf(t)>-1}).length,
     autocomplete:state.tags.filter(function(t){return tiers[2].indexOf(t)>-1}).length,
     supplement:state.tags.filter(function(t){return tiers[3].indexOf(t)>-1||tiers[4].indexOf(t)>-1}).length};
@@ -1276,6 +1341,7 @@ function render(pool,comp){
     el.innerHTML=(tc0.tripled.length>=5
       ?"✅ <b>Tripled keyword "+bnNum(tc0.tripled.length)+"টি</b> (অর্থবহ phrase, title + description + tags exact): <b>"+tc0.tripled.slice(0,8).map(function(r){return esc(r.tag)}).join(", ")+"</b><br>⚠️ <b>Title, Description, Tags হুবহু বসাও — একটা tag-ও বাদ দেবে না, title ছোট/বদল করবে না।</b> সব tag relevant করে সাজানো, junk নেই; বাদ দিলেই tripled ও tag volume ভেঙে vidIQ score কমবে (Day-8 redo lesson)।"
       :"⚠️ <b>Tripled keyword মাত্র "+bnNum(tc0.tripled.length)+"টি</b> (লক্ষ্য অন্তত ৫টা অর্থবহ phrase)। Title, Description, Tags হুবহু বসাও, একটা tag-ও বাদ দেবে না।")
+      +"<br>🏷️ <b>Title গঠন: Keyword - Power Word Year</b> · Description-এর প্রথম লাইনে keyword · Tag #1-এ best keyword, বাকি tag keyword-related।"
       +"<br>📋 <b>Title, Description, Tags copy করলেই</b> (বা নিচে Copy All চাপলেই) এখানে <b>Score</b> দেখাবে।";
   })();
   $("moreDetails").classList.remove("hidden");
@@ -2009,7 +2075,8 @@ $("channelAuditBtn").addEventListener("click",function(){
 $("copyAllBtn").addEventListener("click",function(){
   copyText(["BEST KEYWORD: "+state.best,"",
     "TRIPLED KEYWORDS ("+(state.tripledCount||0)+"টি অর্থবহ phrase, title+description+tags exact): "+(state.tripledPhrases||[]).join(", "),
-    "⚠️ TITLE, DESCRIPTION, TAGS হুবহু বসাও — একটা tag-ও বাদ দেবে না, title ছোট/বদল করবে না। সব tag relevant, junk নেই; বাদ দিলেই tripled/tag volume ভেঙে vidIQ score কমবে।","",
+    "⚠️ TITLE, DESCRIPTION, TAGS হুবহু বসাও — একটা tag-ও বাদ দেবে না, title ছোট/বদল করবে না। সব tag relevant, junk নেই; বাদ দিলেই tripled/tag volume ভেঙে vidIQ score কমবে।",
+    "TITLE গঠন: Keyword - Power Word Year | Description-এর প্রথম লাইনে keyword | Tag #1-এ best keyword, বাকি tag keyword-related।","",
     "TITLE: "+state.titles[state.selTitle],"","THUMBNAIL: "+state.thumb,"",
     "DESCRIPTION:",state.desc,"","","HOOK:",state.hook,"","TAGS: "+state.tags.join(", "),"","HASHTAGS: "+state.hashtags.join(" "),"",
     "PINNED COMMENT: "+state.pinned].join("\n"),"all");
@@ -2019,6 +2086,6 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 -->
 </body>
 </html>
