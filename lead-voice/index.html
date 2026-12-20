@@ -1,0 +1,77 @@
+<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>লিড সিস্টেম — ভয়েস</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f8f6;margin:0;padding:20px;text-align:center;color:#14332e}
+h1{color:#0f766e;font-size:30px;margin:10px 0 4px}p{color:#4b635c;font-size:17px}
+button{display:block;width:100%;max-width:440px;margin:14px auto;padding:22px;font-size:22px;border:0;border-radius:16px;background:#0f766e;color:#fff;cursor:pointer}
+button:active{transform:scale(.98)}button:disabled{opacity:.55}
+#mic{background:#b91c1c;font-size:27px;padding:28px}
+#mic.listening{background:#dc2626;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(220,38,38,.25)}}
+#out{background:#fff;border:1px solid #d7e6df;border-radius:16px;padding:18px;max-width:440px;margin:16px auto;font-size:20px;line-height:1.65;min-height:64px}
+small{color:#6b7f78}
+</style></head><body>
+<h1>🎤 লিড সিস্টেম</h1>
+<p>মাইক চেপে বাংলায় বলুন, অথবা বাটন চাপুন</p>
+<button id="mic">🎤 ভয়েসে বলুন</button>
+<button data-action="status">📊 স্ট্যাটাস বলো</button>
+<button data-action="collect">🔍 লিড সংগ্রহ করো</button>
+<button data-action="newsite">🌐 নতুন ওয়েবসাইট লিড</button>
+<button data-action="send">✉️ ইমেইল পাঠাও</button>
+<button data-action="replies">💬 রিপ্লাই দেখো</button>
+<div id="out">প্রস্তুত স্যার</div>
+<small>বলুন: “লিড সংগ্রহ করো” · “স্ট্যাটাস বলো” · “ইমেইল পাঠাও” · “রিপ্লাই দেখো”</small>
+<script>
+var API="https://script.google.com/macros/s/AKfycbx9RXRVK6Cq1i-Emo2pt_IlW0I_o7u87PRj6zmYsvr_a36iNMJGV28gGG-VNvBhbeklNw/exec";
+var out=document.getElementById("out"),mic=document.getElementById("mic"),busy=false;
+function say(t){out.textContent=t;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="bn-BD";speechSynthesis.speak(u);}catch(e){}}
+function show(action,r){
+ if(!r||r.error){say("সমস্যা হয়েছে: "+((r&&r.error)||"উত্তর আসেনি"));return;}
+ if(action==="status"||action==="replies")say("মোট লিড "+r.total+"টি, ইমেইল আছে "+r.withEmail+"টি, পাঠানোর জন্য প্রস্তুত "+r.ready+"টি, ইমেইল গেছে "+r.emailed+"টি, রিপ্লাই "+r.replies+"টি।");
+ else if(action==="collect")say("নতুন লিড যোগ হয়েছে "+r.added+"টি। ইমেইলসহ "+(r.withEmail||0)+"টি, ওয়েবসাইটসহ "+(r.withWebsite||0)+"টি।");
+ else if(action==="newsite")say("নতুন ওয়েবসাইট লিড যোগ হয়েছে "+r.added+"টি।");
+ else if(action==="send")say("আজ ইমেইল গেছে "+r.sentToday+"টি, সর্বোচ্চ "+r.cap+"টি।");
+}
+function run(action){
+ if(busy)return;busy=true;
+ document.querySelectorAll("button").forEach(function(b){b.disabled=true;});
+ say("কাজ চলছে স্যার, একটু অপেক্ষা করুন…");
+ var cb="cb"+Date.now(),s=document.createElement("script"),done=false;
+ var timer=setTimeout(function(){finish(null);},240000);
+ function finish(r){if(done)return;done=true;clearTimeout(timer);busy=false;
+  document.querySelectorAll("button").forEach(function(b){b.disabled=false;});
+  delete window[cb];s.remove();show(action,r);}
+ window[cb]=finish;
+ s.onerror=function(){finish({error:"backend-এ পৌঁছানো যায়নি"});};
+ s.src=API+"?action="+encodeURIComponent(action)+"&callback="+cb;
+ document.body.appendChild(s);
+}
+document.querySelectorAll("[data-action]").forEach(function(b){
+ b.addEventListener("click",function(){run(b.dataset.action);});
+});
+mic.addEventListener("click",function(){
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){say("এই ব্রাউজারে ভয়েস নেই স্যার, Chrome-এ খুলুন অথবা বাটন চাপুন।");return;}
+ var rec=new SR();rec.lang="bn-BD";rec.interimResults=false;rec.maxAlternatives=1;
+ mic.classList.add("listening");mic.textContent="🔴 শুনছি… বলুন";
+ rec.onresult=function(e){
+  var t=e.results[0][0].transcript;out.textContent="শুনলাম: "+t;
+  if(/স্ট্যাটাস|কত|status/.test(t))run("status");
+  else if(/নতুন ওয়েবসাইট|ওয়েবসাইট|new/.test(t))run("newsite");
+  else if(/ইমেইল|email|পাঠাও/.test(t))run("send");
+  else if(/রিপ্লাই|reply|উত্তর/.test(t))run("replies");
+  else if(/লিড|সংগ্রহ|খোঁজ|collect/.test(t))run("collect");
+  else say("বুঝতে পারিনি স্যার। বলুন: লিড সংগ্রহ করো, স্ট্যাটাস বলো, ইমেইল পাঠাও, রিপ্লাই দেখো।");
+ };
+ rec.onerror=function(e){
+  if(e.error==="not-allowed"||e.error==="service-not-allowed")
+   say("মাইক Allow করা হয়নি স্যার। ব্রাউজারের ঠিকানা বারের পাশে 🔒 চেপে Microphone Allow করুন, তারপর আবার চাপুন।");
+  else if(e.error==="no-speech")say("শোনা যায়নি স্যার, আবার বলুন।");
+  else say("ভয়েস সমস্যা: "+e.error+" — বাটন চাপুন স্যার।");
+ };
+ rec.onend=function(){mic.classList.remove("listening");mic.textContent="🎤 ভয়েসে বলুন";};
+ try{rec.start();}catch(e){mic.classList.remove("listening");mic.textContent="🎤 ভয়েসে বলুন";}
+});
+</script></body></html>
