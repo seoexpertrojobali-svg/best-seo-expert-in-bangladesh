@@ -188,6 +188,17 @@ footer{padding:44px 0 0}
 /* Large desktop */
 @media(min-width:1400px){.container{max-width:1220px}section{padding:84px 0}}
 @media(prefers-reduced-motion:reduce){.card-x{transition:none}html{scroll-behavior:auto}}
+
+/* Certificates slider inside About */
+.cert-in-about{margin-top:clamp(40px,6vw,64px)}
+.cert-head{margin-bottom:26px}
+.c-wrap{max-width:560px;margin:0 auto;position:relative}
+.c-viewport{overflow:hidden;border-radius:18px}
+.c-track{display:flex;transition:transform .55s ease}
+.c-slide{min-width:100%;padding:2px}
+.c-slide .cert-card{min-height:230px}
+.c-prev{left:-8px}.c-next{right:-8px}
+@media(max-width:430px){.c-slide .cert-card{min-height:210px;padding:24px 16px}.c-prev{left:2px}.c-next{right:2px}}
 </style>
 </head><body id="home">
 
@@ -298,17 +309,22 @@ footer{padding:44px 0 0}
 </ul>
 <a class="btn btn-hire me-2" href="https://www.linkedin.com/in/rojobali-seospecialist/" target="_blank" rel="noopener">Connect on LinkedIn</a>
 <a class="btn btn-wa" href="portfolio/">View Portfolio</a>
-</div></div></div></section>
+</div></div></div>
+<!-- Certificates slider inside About -->
+<div id="certificates" class="cert-in-about">
+<div class="section-head cert-head"><span class="eyebrow">Certificates</span><h2>Certificates &amp; Experience</h2><p>Certified, trained and teaching digital marketing since 2018.</p></div>
+<div class="c-wrap" id="cWrap"><div class="c-viewport"><div class="c-track" id="cTrack">
+<div class="c-slide"><div class="cert-card"><div class="seal">🎓</div><div class="big">NSDA Level 3</div><p>Digital Marketing — National Skills Development Authority</p></div></div>
+<div class="c-slide"><div class="cert-card"><div class="seal">🎓</div><div class="big">NSDA Level 4</div><p>Digital Marketing — National Skills Development Authority</p></div></div>
+<div class="c-slide"><div class="cert-card"><div class="seal">🏆</div><div class="big">Advanced SEO</div><p>Advanced SEO certification</p></div></div>
+<div class="c-slide"><div class="cert-card"><div class="seal">👨‍🏫</div><div class="big">Trainer 2018–2025</div><p>Digital Marketing Trainer at Rosni Computer, Meherpur</p></div></div>
+</div></div>
+<button class="t-btn c-prev" id="cPrev" aria-label="Previous certificate">‹</button>
+<button class="t-btn c-next" id="cNext" aria-label="Next certificate">›</button>
+<div class="t-dots" id="cDots"></div>
+</div></div>
+</section>
 
-<!-- 7. Certificates -->
-<section id="certificates" class="band"><div class="container">
-<div class="section-head"><span class="eyebrow">Certificates</span><h2>Certificates &amp; Experience</h2><p>Certified, trained and teaching digital marketing since 2018.</p></div>
-<div class="row g-4">
-<div class="col-6 col-lg-3"><div class="cert-card"><div class="seal">🎓</div><div class="big">NSDA Level 3</div><p>Digital Marketing — National Skills Development Authority</p></div></div>
-<div class="col-6 col-lg-3"><div class="cert-card"><div class="seal">🎓</div><div class="big">NSDA Level 4</div><p>Digital Marketing — National Skills Development Authority</p></div></div>
-<div class="col-6 col-lg-3"><div class="cert-card"><div class="seal">🏆</div><div class="big">Advanced SEO</div><p>Advanced SEO certification</p></div></div>
-<div class="col-6 col-lg-3"><div class="cert-card"><div class="seal">👨‍🏫</div><div class="big">Trainer 2018–2025</div><p>Digital Marketing Trainer at Rosni Computer, Meherpur</p></div></div>
-</div></div></section>
 
 <!-- 8. Clients & Service Areas slider -->
 <section id="testimonials"><div class="container">
@@ -420,6 +436,22 @@ function restart(){stop();start();}
 document.getElementById('tNext').onclick=function(){next();restart();};
 document.getElementById('tPrev').onclick=function(){go(idx-1);restart();};
 var wrap=document.getElementById('tWrap');
+wrap.addEventListener('mouseenter',stop);wrap.addEventListener('mouseleave',start);
+wrap.addEventListener('touchstart',stop,{passive:true});wrap.addEventListener('touchend',start,{passive:true});
+go(0);start();
+})();
+
+// Certificates slider inside About: auto every 4 seconds, pause on hover/touch
+(function(){
+var track=document.getElementById('cTrack');if(!track)return;
+var slides=track.children.length,idx=0,timer=null,dotsBox=document.getElementById('cDots');
+for(var i=0;i<slides;i++){var d=document.createElement('button');d.setAttribute('aria-label','Certificate '+(i+1));(function(n){d.onclick=function(){go(n);restart();};})(i);dotsBox.appendChild(d);}
+var dots=dotsBox.children;
+function go(n){idx=(n+slides)%slides;track.style.transform='translateX(-'+(idx*100)+'%)';for(var j=0;j<slides;j++)dots[j].className=(j===idx?'active':'');}
+function next(){go(idx+1);}function start(){timer=setInterval(next,4000);}function stop(){if(timer)clearInterval(timer);timer=null;}function restart(){stop();start();}
+document.getElementById('cNext').onclick=function(){next();restart();};
+document.getElementById('cPrev').onclick=function(){go(idx-1);restart();};
+var wrap=document.getElementById('cWrap');
 wrap.addEventListener('mouseenter',stop);wrap.addEventListener('mouseleave',start);
 wrap.addEventListener('touchstart',stop,{passive:true});wrap.addEventListener('touchend',start,{passive:true});
 go(0);start();
