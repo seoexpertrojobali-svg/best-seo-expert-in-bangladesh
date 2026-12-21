@@ -499,7 +499,7 @@ function toast(m){var t=$("toast");t.textContent=m;t.classList.add("show");setTi
 function setStatus(c,m){var s=$("status");s.className="status "+c;s.innerHTML=m}
 function bnNum(n){return String(n).replace(/[0-9]/g,function(d){return "০১২৩৪৫৬৭৮৯"[d]})}
 function titleCase(s){return s.replace(/\b\w/g,function(c){return c.toUpperCase()})
-  .replace(/\bSeo\b/g,"SEO").replace(/\bAi\b/g,"AI").replace(/\bBd\b/g,"BD")
+  .replace(/\bChatgpt\b/g,"ChatGPT").replace(/\bLlm\b/g,"LLM").replace(/\bGeo\b/g,"GEO").replace(/\bSeo\b/g,"SEO").replace(/\bAi\b/g,"AI").replace(/\bBd\b/g,"BD")
   .replace(/\bXml\b/g,"XML").replace(/\bUrl\b/g,"URL").replace(/\bTxt\b/g,".txt").replace(/Robots \.txt/g,"Robots.txt")}
 var suggestCache={};
 function suggest(q){
@@ -582,7 +582,10 @@ function seedQueries(base){
   if(base.indexOf(it.seed)<0)add(base+" "+it.seed);
   add(it.seed+" "+base);
   add(base+" 2026");
-  if(tk==="tutorial"||tk==="tips"){add("how to "+base);add(base+" bangla");add(base+" full course")}
+  if(tk==="tutorial"||tk==="tips"){
+    var coreSeed=base.replace(/\s+for beginners$/,"").replace(/^how to /,"");
+    add(coreSeed);add("how to "+coreSeed);add(coreSeed+" tutorial");
+    add(coreSeed+" for beginners");add(base+" bangla")}
   else if(tk==="sell"){add(base+" price in bangladesh");add("best "+base);add(base+" review")}
   else if(tk==="news"){add(base+" news today");add(base+" update");add("bangla "+base+" news")}
   else if(base.indexOf("bangla")<0){add("bangla "+it.seed);add(base+" bangla")}
@@ -645,6 +648,17 @@ var BN_NICHE={"ফুড":"food","নাটক":"bangla natok","গান":"bang
 function normBase(b){b=String(b||"").trim().toLowerCase();return BN_NICHE[b]||b}
 function intentOf(kw){var it=INTENT[typeKey()]||INTENT.tutorial,k=String(kw).toLowerCase();
   return {want:it.want.test(k),avoid:it.avoid.test(k)}}
+var NICHE_STOP={how:1,to:1,for:1,the:1,a:1,an:1,in:1,on:1,of:1,and:1,or:1,beginners:1,beginner:1,tutorial:1,course:1,guide:1,tips:1,full:1,complete:1,step:1,by:1,learn:1,online:1,video:1,bangla:1,"2026":1,best:1,easy:1};
+function nicheTokens(base){return normKw(base).split(" ").filter(function(w,i,a){return w&&(w.length>2||w==="ai"||w==="seo")&&!NICHE_STOP[w]&&a.indexOf(w)===i})}
+function nicheCoverage(kw,base){var toks=nicheTokens(base),k=" "+normKw(kw)+" ";
+  if(!toks.length)return{hit:0,total:0,ratio:1,missing:[]};
+  var missing=toks.filter(function(w){return k.indexOf(" "+w+" ")<0});
+  return{hit:toks.length-missing.length,total:toks.length,ratio:(toks.length-missing.length)/toks.length,missing:missing}}
+function nicheRelevant(kw,base){var c=nicheCoverage(kw,base);
+  if(!c.total)return true;
+  if(c.total===1)return c.hit===1;
+  if(c.total===2)return c.hit===2;
+  return c.hit>=c.total-1&&c.ratio>=0.66}
 function scoreKeyword(kw,base){
   var s=0,k=kw.toLowerCase(),b=base.toLowerCase(),tk=typeKey(),it=INTENT[tk]||INTENT.tutorial;
   if(!scriptOk(k))return -999;
@@ -652,9 +666,10 @@ function scoreKeyword(kw,base){
   if(it.want.test(k))s+=65;
   if(it.avoid.test(k)&&!it.want.test(k))s-=75;
   else if(it.avoid.test(k))s-=25;
-  var bw=b.split(/\s+/).filter(function(w){return w.length>2&&["bangla","tutorial","2026"].indexOf(w)<0});
-  var hit=bw.filter(function(w){return k.indexOf(w)>-1}).length;
-  if(bw.length)s+=Math.round(30*hit/bw.length);
+  var cov=nicheCoverage(k,b);
+  s+=Math.round(90*cov.ratio);
+  if(!nicheRelevant(k,b))s-=220;
+  if(cov.missing.length)s-=cov.missing.length*35;
   if(k.indexOf(b)>-1&&!hasRepeatedWord(k))s+=18;
   var w=k.split(/\s+/).length;
   if(w>=3&&w<=6)s+=22;else if(w===2)s+=10;else if(w>7)s-=8;
@@ -679,6 +694,8 @@ function pickBest(base,sugg){
   [base].concat(sugg).forEach(function(k){k=String(k||"").trim().toLowerCase().replace(/\s+/g," ");
     if(k&&!seen[k]&&!hasRepeatedWord(k)&&scriptOk(k)){seen[k]=1;pool.push(k)}});
   var it=INTENT[typeKey()]||INTENT.tutorial;
+  var relPool=pool.filter(function(k){return nicheRelevant(k,base)});
+  if(relPool.length>=3)pool=relPool;
   var wanted=pool.filter(function(k){return it.want.test(k)&&!it.avoid.test(k)});
   if(wanted.length>=3)pool=wanted.concat(pool.filter(function(k){return wanted.indexOf(k)<0}));
   pool.sort(function(a,b){return scoreKeyword(b,base)-scoreKeyword(a,base)});
@@ -725,6 +742,11 @@ function ctype(){return CTYPE[($("ctype")||{}).value]||CTYPE.tutorial}
 function topicProfile(best,base){
   var t=(best+" "+base).toLowerCase();
   var P=[
+   [/ai search|rank in ai|ai overview|answer engine|\bgeo\b|llm seo|chatgpt search|perplexity/,{key:"ai-search",
+     secondary:["ai overview","ai search optimization","google ai mode","ai citations","answer engine optimization","chatgpt search","llm seo","ai visibility","geo seo","search everywhere"],
+     banned:["keyword research","local seo","youtube seo","technical seo"],
+     steps:["AI search-এ নিজের topic search করে কারা cited হচ্ছে দেখা","প্রশ্নের সরাসরি উত্তর প্রথম অনুচ্ছেদে দেওয়া","Heading-এ আসল search প্রশ্ন ব্যবহার করা","তথ্য, উদাহরণ ও source দিয়ে বিশ্বাসযোগ্য করা","Schema ও পরিষ্কার structure যোগ করা","Google ও AI দুই জায়গাতেই visibility check করা"],
+     related:"ai search overview optimization google mode citations answer engine chatgpt llm geo visibility seo ranking content"}],
    [/technical seo/,{key:"technical-seo",
      secondary:["seo audit","search console","robots txt","xml sitemap","site speed","indexing issues","canonical tags","schema markup","website seo","seo checklist"],
      banned:["keyword research","on page seo","backlink strategy","local seo","youtube seo"],
@@ -751,7 +773,7 @@ function topicProfile(best,base){
      steps:["Video keyword research করা","Title-এ keyword ও curiosity রাখা","Description-এর প্রথম লাইনে keyword","Related tag সাজানো","Thumbnail ও pinned comment দেওয়া","Analytics দেখে পরের video ঠিক করা"],
      related:"youtube seo video ranking channel growth tags subscriber thumbnail views"}],
    [/facebook|instagram|social media|meta ads/,{key:"social-ads",
-     secondary:["content marketing","audience targeting","ad campaign","instagram ads","social media marketing","facebook marketing","facebook ads","brand growth","meta ads"],
+     secondary:["content marketing","audience targeting","ad campaign","instagram ads","social media marketing","facebook marketing","facebook ads","brand growth","meta ads","ad copy","campaign setup","ads manager"],
      banned:["keyword research","technical seo","youtube seo"],
      steps:["Page/profile ঠিক করা","Audience targeting বাছা","Ad creative বানানো","Campaign চালু করে budget ঠিক করা","Result দেখে ad optimize করা"],
      related:"facebook instagram social media meta ads content marketing audience targeting campaign brand growth"}],
@@ -812,7 +834,7 @@ function topicProfile(best,base){
   var cw=core.split(" ");
   var short=(cw.length===2&&cw[1].length>=5&&!/^(tutorial|course|tips|guide|bangla|video)$/.test(cw[1]))?cw[1]:cw[0];
   return {key:"generic",
-    secondary:[core+" tips",core+" checklist",core+" guide",core+" examples",core+" mistakes",core+" strategy",short+" basics",core+" tools"],
+    secondary:[short+" checklist",short+" mistakes",short+" strategy",short+" examples",core+" checklist",short+" tools",short+" guide",short+" tips"],
     banned:[],
     steps:["শুরু করার সঠিক উপায় দেখানো","ধাপে ধাপে practical কাজ","সাধারণ ভুলগুলো ঠিক করা","শেষে checklist মিলিয়ে দেখা"],
     related:(core+" "+short+" tips checklist guide examples mistakes strategy basics ideas").toLowerCase()};
@@ -858,8 +880,15 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      secondary phrase Year। AI title valid হলেই সেটা ★ title; না হলে
      নিচের template fallback। Tripled/desc/tag logic একই থাকবে। */
   var profile=topicProfile(best,base);state.topicProfile=profile;
+  var aiGeneric={"google ai":1,"search basics":1,"rank higher":1,"not ranking":1,"seo basics":1,"google search":1,"search tips":1,"ranking tips":1,"best guide":1,"easy guide":1};
   var aiPkg=(state.aiPackage&&state.aiPackage.best===best&&state.aiPackage.title
     &&state.aiPackage.title.length>=85&&state.aiPackage.title.length<=98
+    &&!/[^\x00-\x7F\u0980-\u09FF]/.test(state.aiPackage.title.replace(/[—–]/g,"-"))
+    &&!/\bhow to how to\b/i.test(state.aiPackage.title)
+    &&(state.aiPackage.secondaryPhrases||[]).length>=4
+    &&(state.aiPackage.secondaryPhrases||[]).every(function(ph){
+        return isRealTriplePhrase(ph)&&!aiGeneric[normKw(ph)]&&
+          tagTopicRelated(ph,profile,best)})
     &&normKw(state.aiPackage.title).indexOf(normKw(best))===0
     &&!(state.aiPackage.secondaryPhrases||[]).some(function(ph){
         return profile.banned.indexOf(normKw(ph))>-1})
@@ -946,8 +975,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
           for(var pi=0;pi<powerWords.length;pi++){
             var t=makeTitle(pick,powerWords[pi]);
             if(t.length<85||t.length>98)continue;
+            var powerPenalty=/guide|tips/i.test(powerWords[pi])?pi*2:40+pi*2;
             var score=pick.reduce(function(s,x){return s+bank.indexOf(x)},0)
-              +Math.abs(t.length-94)*0.2+pi*6;
+              +Math.abs(t.length-94)*0.2+powerPenalty;
             if(!bestPick||score<bestPick.score)
               bestPick={score:score,phrases:pick.slice(),title:t,power:powerWords[pi]};
           }
@@ -1021,7 +1051,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   var coreForDesc=best.replace(/\s+tutorial$/,"");
   var exactPhrases;
   if(teach){var shortDesc=coreForDesc.replace(/\s+(full course|bangla|2026|tips)$/,"");
-    exactPhrases=[best,"how to "+shortDesc];
+    exactPhrases=[best];
+    if(!/^how to\b/.test(shortDesc))exactPhrases.push("how to "+shortDesc);
+    else exactPhrases.push(shortDesc+" step by step");
     if(!/tutorial|course/.test(best)&&shortDesc.split(" ").length<=3)
       exactPhrases.push(shortDesc+" tutorial");
     if(/bangla/.test(best+" "+base))exactPhrases.push(shortDesc+" bangla");}
@@ -1052,7 +1084,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }else if(lang==="en"){
     L.push(best+" — the exact steps, shown live on screen, no theory only.","","✅ What you will learn:","• The right way to start "+best,"• Common mistakes that kill results","• Practical checklist you can copy today");
   }else{
-    L.push(best+" — "+ctype().desc+"। সহজ বাংলায় practical ভাবে সাজানো, শুধু theory নয়।","","✅ এই ভিডিওতে যা শিখবেন:","• "+best+" শুরু করার সঠিক উপায়","• যে ভুলগুলোতে result আসে না","• আজই কাজে লাগানোর মতো checklist");
+    L.push(best+" — "+ctype().desc+"। সহজ বাংলায় practical ভাবে সাজানো, শুধু theory নয়।","","✅ এই ভিডিওতে যা শিখবেন:","• শুরু করার সঠিক উপায় ও আসল উদাহরণ","• যে ভুলগুলোতে result আসে না","• আজই কাজে লাগানোর মতো checklist");
   }
   if(teach&&profile.steps&&profile.steps.length){
     L.push("",lang==="en"?"📌 Exact steps shown in this video:":"📌 এই ভিডিওতে ঠিক যে ধাপগুলো দেখানো হয়েছে:");
@@ -1085,7 +1117,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   L.push("");
   if(teach)L.push("",lang==="en"
     ?"This "+best+" guide is made for practical results. Save this "+best+" checklist and apply it step by step."
-    :"এই "+best+" গাইডটা practical result-এর জন্য। "+best+" checklist-টা save করে ধাপে ধাপে apply করুন।");
+    :"এই গাইডটা practical result-এর জন্য। Checklist-টা save করে ধাপে ধাপে নিজের কাজে apply করুন।");
   else L.push("","ভালো লাগলে like দিন, বন্ধুদের সঙ্গে share করুন, আর নতুন ভিডিওর জন্য Subscribe করে রাখুন।");
   if(goal!=="views"&&(teach||(tk==="sell"&&!sellContent)))L.push(lang==="en"?"📩 Need help with your business? Message me on LinkedIn: https://www.linkedin.com/in/rojobali-seospecialist/":"📩 আপনার ব্যবসার জন্য সাহায্য লাগলে LinkedIn-এ message করুন: https://www.linkedin.com/in/rojobali-seospecialist/");
   if(goal!=="client"&&teach)L.push(lang==="en"?"👍 Watch till the end, comment your question, and subscribe for the next video.":"👍 শেষ পর্যন্ত দেখুন, comment-এ আপনার প্রশ্ন লিখুন, পরের ভিডিওর জন্য Subscribe করুন।");
@@ -1117,7 +1149,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
         var coreDescKw=best.replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/,"")
                            .replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/,"");
         dl0[0]=best+(/beginners/.test(best)?"":" for beginners")
-          +": step by step "+coreDescKw+" tutorial. "
+          +(/^(how to|what is|why)\b/.test(coreDescKw)
+            ?": complete step-by-step tutorial. "
+            :": step by step "+coreDescKw+" tutorial. ")
           +best+" - "+state.powerWord.toLowerCase()+" 2026"+rest0;
       }else
         dl0[0]=best+" - "+state.powerWord.toLowerCase()+" 2026"+rest0;
@@ -1140,6 +1174,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
        498→428 chars করেছিল): লম্বা অপ্রাসঙ্গিক tag, viral/popular/video
        জাতীয় ফাঁপা tag, আর Bangla intent না থাকলে teach video-তে
        bangla tag — এগুলো আর ঢুকবে না, বাদ দেওয়ার দরকারই পড়বে না। */
+    var JUNK_TAG={course:1,"online course":1,tips:1,guide:1,rank:1,ranking:1,tutorial:1,"how to":1,checklist:1,examples:1,mistakes:1,strategy:1,tools:1,video:1,google:1,"bangla tutorial":1,"beginner tutorial":1,"for beginners":1,"step by step":1,learn:1,online:1,best:1,easy:1,full:1,complete:1};
+    if(JUNK_TAG[t])return;
+    if(t.split(" ").length===1&&t!==best&&!/^(seo|ai|freelancing|wordpress|youtube|facebook|instagram)$/.test(t))return;
     if(tier>0&&t.length>42)return;
     if(/\bpopular\b/.test(t))return;
     if(teach&&/\b(viral|latest video|full video|new video|video bangla)\b/.test(t))return;
@@ -1181,22 +1218,22 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   if(teach){
     var headKw=/seo$/.test(coreKw)?"seo":coreKw;
     var seoTopic=/\bseo\b|search engine|keyword|backlink|on page|technical seo/.test((best+" "+base).toLowerCase());
-    var pat=["for beginners","step by step"];
+    var pat=[];
     if(!/beginners/.test(best)&&(best+" for beginners").length<=45)pat.push(best+" for beginners");
     if(!/step by step/.test(best)&&(best+" step by step").length<=45)pat.push(best+" step by step");
     pat.push(coreKw);
     if(profile.key==="technical-seo"||profile.key==="local-seo"||profile.key==="seo")pat.push(coreKw+" audit");
     if(profile.key==="on-page-seo")pat.push("wordpress seo","rank math","meta description","seo title","focus keyword","internal links");
-    pat.push(coreKw+" checklist",coreKw+" problem solve",
-      headKw+" tutorial",headKw+" course",
-      "beginner tutorial","course","online course");
+    pat.push(coreKw+" checklist",coreKw+" mistakes",coreKw+" examples",
+      coreKw+" strategy",coreKw+" tutorial",coreKw+" guide");
+    (profile.secondary||[]).slice(0,6).forEach(function(ph){pat.push(ph)});
     if(coreKw.length<17)pat.push(headKw+" tutorial for beginners");
-    if(lang==="bn"||banglaIntent)pat.push("bangla tutorial");
+    if(banglaIntent)pat.push(coreKw+" bangla tutorial");
     /* Short head-word tag (marketing tips / editing tips জাতীয়) —
        লম্বা core keyword-এ tag সংখ্যা ২৫ পূরণে কাজে লাগে। */
     var lastWord=coreKw.split(" ").pop();
     if(lastWord.length>=5&&lastWord!==headKw)pat.push(lastWord+" tips");
-    if(lang==="bn"||banglaIntent)
+    if(banglaIntent)
       pat.push(headKw+" bangla",headKw+" bangla tutorial");
     if(profile.key==="technical-seo"||profile.key==="seo")pat.push("google search console","website seo","seo checklist");
     else if(profile.key==="local-seo")pat.push("google business profile","google maps","local business");
@@ -1452,21 +1489,18 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     var missingWords=normKw(state.titles[0]).split(" ").filter(function(w,i,a){
       return w.length>2&&!TRIPLE_STOP[w]&&a.indexOf(w)===i&&
              dN2.indexOf(" "+w+" ")<0});
-    if(missingWords.length)weaveDesc([missingWords.join(" ")]);
+    /* বাদ পড়া title শব্দ জোড়া দিয়ে ভুয়া phrase বানানো নয় */
     /* Tag fill: আগে tag সংখ্যা 25-30, তারপর chars 480-498।
        (আগের logic লম্বা tag swap করে count বাড়াতেই পারত না।) */
-    var banglaOk=lang==="bn"||/bangla/.test((best+" "+base).toLowerCase());
+    var banglaOk=/bangla/.test((best+" "+base).toLowerCase());
     var fillVariants=!teach?(state.secondaryPhrases||[]).concat([coreKw+" full",coreKw+" new","new "+coreKw,coreKw+" 2026",coreKw+" full episode",coreKw+" episode 1","best "+coreKw,coreKw+" collection",coreKw+" special"])
       :[coreKw+" checklist",coreKw+" examples",coreKw+" mistakes",
       coreKw+" strategy",coreKw+" tools",coreKw+" tutorial",coreKw+" guide",
       coreKw+" tips","how to "+coreKw,coreKw+" course",coreKw+" 2026",
       coreKw+" for beginners",coreKw+" step by step","learn "+coreKw]
       .concat(banglaOk?[coreKw+" bangla",coreKw+" bangla tutorial"]:[])
-      .concat((state.secondaryPhrases||[])
-        .filter(function(ph){return !/(tips|guide|checklist|examples|mistakes|strategy)$/.test(ph)&&ph.split(" ").length<=2})
-        .map(function(ph){return ph+" tips"}))
-      .concat(teach?(profile.secondary||[]).map(function(ph){return ph+" tips"}):[])
-      .concat(teach?[coreKw+" bangla tutorial",coreKw+" online","online "+coreKw,coreKw+" skills",coreKw+" masterclass"]:[])
+      .concat(teach?(profile.secondary||[]).map(function(ph){return ph+" tutorial"}):[])
+      .concat(teach?[coreKw+" online","online "+coreKw,coreKw+" skills",coreKw+" masterclass",coreKw+" explained",coreKw+" in practice"]:[])
       .concat(state.highVolume)
       .concat(profile.secondary||[])
       .concat(state.secondaryPhrases||[])
@@ -1535,6 +1569,65 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
       if(!swapped)break;
     }
     state.tripledPhrases=tripledNow();
+    state.tripledCount=state.tripledPhrases.length;
+  })();
+  (function(){
+    var junk={"search tips":1,"search basics":1,course:1,"online course":1,tips:1,guide:1,rank:1,tutorial:1,"how to":1,"bangla tutorial":1,"beginner tutorial":1,"for beginners":1,"step by step":1,google:1,video:1};
+    state.tags=state.tags.filter(function(t){return !junk[t]&&(t.split(" ").length>1||/^(seo|ai|youtube|facebook|instagram|wordpress|freelancing)$/.test(t)||t===best)});
+    var variants=[];
+    [coreKw+" for beginners",coreKw+" step by step",coreKw+" checklist",
+     coreKw+" mistakes",coreKw+" examples",coreKw+" strategy",
+     coreKw+" tutorial",coreKw+" guide",coreKw+" explained",
+     coreKw+" in practice",coreKw+" 2026","learn "+coreKw]
+     .concat((profile.secondary||[]).map(function(ph){return ph}))
+     .concat((profile.secondary||[]).map(function(ph){return ph+" tutorial"}))
+     .concat((profile.secondary||[]).map(function(ph){return ph+" explained"}))
+     .concat(state.highVolume||[])
+     .forEach(function(t){t=String(t).toLowerCase().trim();
+       if(t&&t.length<=42&&!junk[t]&&(t.split(" ").length>1||/^(seo|ai|youtube|facebook|instagram|wordpress|freelancing)$/.test(t))&&variants.indexOf(t)<0&&
+          (!teach||tagTopicRelated(t,profile,coreKw)))variants.push(t)});
+    var guard=0;
+    while(guard++<80){
+      var chars=state.tags.join(", ").length;
+      if(state.tags.length>=25&&chars>=480&&chars<=498)break;
+      var unused=variants.filter(function(t){return state.tags.indexOf(t)<0});
+      if(!unused.length)break;
+      if(state.tags.length<25){
+        unused.sort(function(a,b){return a.length-b.length});
+        var added=false;
+        for(var i=0;i<unused.length;i++){
+          if(state.tags.length<30&&chars+2+unused[i].length<=498){
+            state.tags.push(unused[i]);added=true;break}}
+        if(added)continue;
+        var victim=-1;
+        for(var j=state.tags.length-1;j>=1;j--){
+          var t=state.tags[j];
+          if(t===best||(state.secondaryPhrases||[]).indexOf(t)>-1)continue;
+          if(victim<0||t.length>state.tags[victim].length)victim=j}
+        if(victim<0||unused[0].length>=state.tags[victim].length)break;
+        state.tags[victim]=unused[0];continue;
+      }
+      unused.sort(function(a,b){return b.length-a.length});
+      var added2=false;
+      for(var k=0;k<unused.length;k++){
+        if(state.tags.length<30&&chars+2+unused[k].length<=498){
+          state.tags.push(unused[k]);added2=true;break}}
+      if(added2)continue;
+      var swapped=false;
+      for(var m=0;m<unused.length&&!swapped;m++){
+        var v2=-1;
+        for(var n=state.tags.length-1;n>=1;n--){
+          var tt=state.tags[n];
+          if(tt===best||(state.secondaryPhrases||[]).indexOf(tt)>-1||
+             (state.titlePhrases||[]).indexOf(tt)>-1)continue;
+          if(v2<0||tt.length<state.tags[v2].length)v2=n}
+        if(v2<0)break;
+        if(unused[m].length>state.tags[v2].length+2&&
+           chars-state.tags[v2].length+unused[m].length<=498){
+          state.tags[v2]=unused[m];swapped=true}}
+      if(!swapped)break;
+    }
+    state.tripledPhrases=realTripled(state.tags,state.titles[0],state.desc).map(function(r){return r.tag});
     state.tripledCount=state.tripledPhrases.length;
   })();
   /* Tag নিয়ম (স্যার 2026-12-19): tag #1 সবসময় best keyword, বাকি
@@ -1632,11 +1725,13 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }
   /* Thumbnail text (trusted note): ৩–৪ শব্দ, curiosity, title-এর
      হুবহু পুনরাবৃত্তি নয়, mobile-এ বড় করে পড়া যায়। */
-  var thumbCore=titleCase(best.replace(/\s+(tutorial|full course|course|bangla|2026|tips|for beginners)$/i,"")
-    .replace(/\s+(tutorial|full course|course|bangla|2026|tips)$/i,"")).split(/\s+/).slice(0,2).join(" ");
+  var thumbWords=normKw(best).split(" ").filter(function(w){
+      return !NICHE_STOP[w]&&w!=="rank"&&w!=="ranking"});
+  var thumbCore=titleCase(thumbWords.slice(0,2).join(" ")||best);
+  if(/ai search|ai overview/.test(best+" "+base))thumbCore="AI Search";
   state.thumbOptions=teach
     ?(lang==="en"?[thumbCore+" 5 Mistakes!",thumbCore+" Not Working?","STOP Doing This!"]
-                 :[thumbCore+" ৫টা ভুল!",thumbCore+" ভুল হচ্ছে?","আগে এটা দেখুন!"])
+                 :[thumbCore+"-এ ৫টা ভুল!",thumbCore+"-এ Rank হচ্ছে না?","আগে এটা দেখুন!"])
     :[titleCase(best).split(/\s+/).slice(0,3).join(" "),
       lang==="en"?"Watch Till End!":"শেষটা অবশ্যই দেখুন!",
       lang==="en"?"Full Video Inside!":"পুরো ভিডিওটা দেখুন!"];
@@ -1724,13 +1819,12 @@ function combinedPick(comp,pool,base){
   var rows=vidiqRows(comp).filter(function(r){return scriptOk(r.kw)});
   var vs=comp&&comp.vidiqStatus;
   var vidiqOk=rows.length>0;
-  var baseTok=base.toLowerCase().split(/\s+/).filter(function(w){return w.length>2});
   function relevant(kw){
     if(!scriptOk(kw))return false;
     var it=intentOf(kw);
     if(it.avoid&&!it.want)return false;
     if(typeKey()==="sell"&&isServiceNiche(kw,base)&&/\b(price|buy|showroom|product)\b/.test(kw))return false;
-    if(baseTok.length&&!baseTok.some(function(w){return kw.indexOf(w)>-1}))return false;
+    if(!nicheRelevant(kw,base))return false;
     return true;
   }
   function rowUsable(r){return r&&r.volume!=null&&r.volume>0&&r.comp!=null}
@@ -1739,6 +1833,7 @@ function combinedPick(comp,pool,base){
     if(r.volume!=null)sc+=r.volume>100?Math.min(45,Math.log10(r.volume+1)*10):r.volume*0.45;
     if(r.comp!=null)sc-=Math.min(60,r.comp)*0.55;
     if(r.overall!=null)sc+=Math.min(100,r.overall)*0.35;
+    sc+=Math.round(60*nicheCoverage(r.kw,base).ratio);
     return sc;
   }
   var info={source:"YouTube autocomplete + YouTube API",msvRaw:"",msvIsVidiq:false,
@@ -1827,6 +1922,7 @@ function thumbWrap(ctx,text,maxWidth){
 function cleanThumbText(text){
   var words=String(text||"").replace(/[|•·]+/g," ").trim().split(/\s+/).filter(Boolean);
   if(!words.length)return "আগে এটা দেখুন!";
+  if(/^how$/i.test(words[0]||"")&&/^to$/i.test(words[1]||""))words=words.slice(2);
   if(words.length>5)words=words.slice(0,3).concat(words.slice(-2));
   var bangla=/[\u0980-\u09FF]/.test(words.join(" "));
   if(words.length===1)words=words.concat(bangla?["ভুল","হচ্ছে?"]:["Watch","This!"]);
@@ -2170,17 +2266,18 @@ function drawThumbnail(){
   /* ২) একটাই context object — লেখার নিচে, bottom-right থেকে দূরে */
   thumbContextObject(ctx,textRight?700:430,592,st);
   /* ৩) লেখা ৩-৫ শব্দ, বড় — 168px preview-তেও পড়া যায় (min 92px) */
-  var size=156,lines=[];
-  while(size>92){
+  var size=150,lines=[];
+  while(size>68){
     ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
     lines=thumbWrap(ctx,mainText,maxTextW);
     var widest=lines.reduce(function(m,l){return Math.max(m,ctx.measureText(l).width)},0);
-    if(lines.length<=3&&widest<=maxTextW)break;
+    if(lines.length<=3&&widest<=maxTextW&&lines.length*size*1.06<=430)break;
     size-=6;
   }
   ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
   lines=thumbWrap(ctx,mainText,maxTextW).slice(0,3);
-  var lineH=size*1.06,startY=238-(lines.length-1)*lineH/2;
+  var lineH=size*1.06;
+  var startY=Math.max(78+size/2,292-(lines.length-1)*lineH/2);
   ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineJoin="round";
   lines.forEach(function(line,i){
     var y=startY+i*lineH;
@@ -2423,16 +2520,20 @@ function render(pool,comp){
     +'</p>';
   $("titleCard").classList.remove("hidden");
   function titleScore(t){
-    var low=normKw(t),kw=normKw(state.best),sc=30,f=[];
-    if(low.indexOf(kw)===0){sc+=30;f.push("keyword শুরুতে")}else if(low.indexOf(kw)>-1){sc+=18;f.push("keyword আছে")}
-    if(t.length>=35&&t.length<=98){sc+=18;f.push("দৈর্ঘ্য ঠিক")}else f.push("দৈর্ঘ্য "+t.length+" অক্ষর");
-    if(/2026|new|full|best|step|guide|episode/.test(low)){sc+=12;f.push("click শব্দ আছে")}
-    if(/[0-9]/.test(t)){sc+=10;f.push("সংখ্যা/বছর আছে")}
-    return {score:Math.min(98,sc),factors:f.join(" · ")};
+    var low=normKw(t),kw=normKw(state.best),sc=10,f=[];
+    if(low.indexOf(kw)===0){sc+=30;f.push("keyword শুরুতে")}else if(low.indexOf(kw)>-1){sc+=15;f.push("keyword আছে")}
+    if(t.length>=85&&t.length<=98){sc+=22;f.push("85-98 অক্ষর")}else if(t.length>=55&&t.length<=100){sc+=12;f.push("দৈর্ঘ্য মোটামুটি")}
+    if(/complete guide|ultimate guide|easy guide|best tips|step by step/.test(low)){sc+=14;f.push("power word আছে")}
+    if(/2026/.test(low)){sc+=8;f.push("বছর আছে")}
+    var sec=(state.secondaryPhrases||[]).filter(function(ph){return low.indexOf(normKw(ph))>-1}).length;
+    sc+=Math.min(14,sec*3.5);if(sec)f.push(sec+"টি অর্থবহ phrase");
+    if(/[^\x00-\x7F\u0980-\u09FF]/.test(t.replace(/[—–]/g,"-")))sc-=15;
+    if(/\bhow to how to\b/.test(low))sc-=20;
+    return {score:Math.max(5,Math.min(98,Math.round(sc))),factors:f.join(" · ")};
   }
   function titleHtml(t,i){
     return '<div class="title-opt'+(i===state.selTitle?" sel":"")+'" data-i="'+i+'">'
-      +(i===0?"★ ":"")+esc(t)
+      +(i===0?"<b style=\"color:#facc15\">সেরা Title:</b> ":"")+esc(t)
       +'<div class="meta" style="margin-top:5px">Title strength (estimate): <b style="color:#0f6b4f">'+bnNum(titleScore(t).score)+'/১০০</b> · '+bnNum(t.length)+' অক্ষর'
       +(i===0?' · <b style="color:#0f6b4f">এই title-টাই হুবহু বসাও (tripled ঠিক আছে)</b>'
              :' · ⚠️ এই option নিলে tripled ভাঙতে পারে')+'</div></div>'}
@@ -2920,7 +3021,7 @@ function isRealTriplePhrase(n){
   n=normKw(n);
   if(/^on page (seo|optimization)\b/.test(n))return true;
   var w=n.split(" ").filter(Boolean);
-  if(w.length<2||n.length<8||GENERIC_TRIPLE[n])return false;
+  if(w.length<2||n.length<7||GENERIC_TRIPLE[n])return false;
   if(/^(for|the|and|in|on|of|to|a|an)\b/.test(n))return false;
   if(/\b(for|the|and|in|on|of|to|a|an)$/.test(n))return false;
   /* অন্তত একটা topic-বহনকারী শব্দ থাকতে হবে (seo, keyword, audit…) */
@@ -3101,7 +3202,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
