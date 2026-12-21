@@ -367,23 +367,37 @@ footer{padding:44px 0 0}
 
 </div></div></section>
 
+<style>
+/* About Me framed photo + Skills (2026-12-21) */
+.about-frame{position:relative;max-width:440px;margin:18px auto 6px;padding:0 18px 18px 0}
+.about-frame:before{content:"";position:absolute;inset:0 18px 18px 0;border:2px solid var(--dark);background:#fff}
+.about-frame-inner{position:relative;background:#f5c518;border:2px solid var(--dark);padding:clamp(18px,4vw,34px);margin:26px 0 0 26px}
+.about-frame-inner img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border:3px solid var(--dark);border-radius:22px;background:#fff}
+.about-kicker{font-size:clamp(1.9rem,4.5vw,2.9rem);font-weight:900;letter-spacing:.02em;color:var(--dark);margin:0 0 10px}
+.about-kicker:before{content:"— ";color:var(--green)}
+.about-sub{font-size:clamp(1.15rem,2.4vw,1.45rem);font-weight:800;color:var(--dark);line-height:1.35;margin-bottom:18px}
+.btn-hire-now{display:inline-block;background:#f5c518;color:#111!important;border:2px solid #111;border-radius:4px;font-weight:900;letter-spacing:.06em;padding:16px 42px;text-decoration:underline;text-underline-offset:4px;box-shadow:4px 4px 0 var(--dark)}
+.btn-hire-now:hover{background:#ffd83d}
+.skills-sec{background:#fbfbf8}
+.skills-head{text-align:center;max-width:860px;margin:0 auto 36px}
+.skills-head h2{font-size:clamp(2rem,5vw,3rem);font-weight:900;letter-spacing:.04em}
+.skills-head p{color:var(--muted);font-style:italic}
+.skill-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 56px;max-width:1080px;margin:0 auto}
+.skill label{display:block;font-weight:700;color:var(--dark);margin-bottom:8px}
+.skill-bar{height:14px;background:#e3e3e3;border-radius:2px;overflow:hidden}
+.skill-bar span{display:block;height:100%;background:#f5c518;border-radius:2px}
+@media(max-width:767px){.skill-grid{grid-template-columns:1fr;gap:18px}.about-frame{max-width:360px}}
+</style>
 <!-- 6. About Me -->
 <section id="about"><div class="container">
-<div class="section-head"><span class="eyebrow">About Me</span><h2>Meet Rojob Ali</h2></div>
 <div class="row g-5 align-items-center">
-<div class="col-lg-5"><div class="about-img"><img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEirucUF3cFDABxxHzTA4m9upuO_nt0SMTNaL8z0KVMTSP-ENWtA7_apEM8L-5ZwlhrmPs0wnPzIyRjlF65TJWss6xFwLWwDNUW9VQOh-7UCofgcyeqiqOS0U8uRvJ62XxRCOqRh4b3kLyVkHb6fSw3ey767NBm1xHOMSEyk-rb9VFGvPkZCAaAojYeowx8X/w400-h400-c-rw/Rojob-Ali.webp" width="400" height="400" loading="lazy" decoding="async" alt="Rojob Ali, Certified Digital Marketing Expert in Meherpur" style="width:150px;height:150px;object-fit:cover;border-radius:50%;border:4px solid #fff;margin-bottom:16px"><h3>Rojob Ali</h3><p>Certified Digital Marketing Expert &amp; Master SEO Expert<br>Meherpur, Khulna Division, Bangladesh</p></div></div>
+<div class="col-lg-5"><div class="about-frame"><div class="about-frame-inner"><img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEirucUF3cFDABxxHzTA4m9upuO_nt0SMTNaL8z0KVMTSP-ENWtA7_apEM8L-5ZwlhrmPs0wnPzIyRjlF65TJWss6xFwLWwDNUW9VQOh-7UCofgcyeqiqOS0U8uRvJ62XxRCOqRh4b3kLyVkHb6fSw3ey767NBm1xHOMSEyk-rb9VFGvPkZCAaAojYeowx8X/w800-h800-c-rw/Rojob-Ali-Certified-Digital-Marketing-Expert-in-Meherpur.webp" width="800" height="800" loading="lazy" decoding="async" alt="Rojob Ali, Certified Digital Marketing Expert in Meherpur, Bangladesh"></div></div></div>
 <div class="col-lg-7">
-<p>I am <strong>Rojob Ali</strong>, a Certified Digital Marketing Expert in Meherpur and SEO Expert in Bangladesh. I worked as a <strong>Digital Marketing Trainer at Rosni Computer, Meherpur (2018–2025)</strong>, teaching students practical SEO and digital marketing, and as <strong>Digital Marketing Manager at Shetu Mobile</strong>.</p>
-<p>I hold <strong>NSDA Digital Marketing Level 3 &amp; Level 4</strong> certification and <strong>Advanced SEO</strong> certification. Today I serve local businesses in Meherpur and Khulna, clients across Bangladesh, and international clients online — with honest work, clear prices and no fake promises.</p>
-<ul class="check-list">
-<li>NSDA Digital Marketing Level 3 &amp; 4 certified</li>
-<li>Advanced SEO certified</li>
-<li>Digital Marketing Trainer, Rosni Computer, Meherpur — 2018–2025</li>
-<li>Digital Marketing Manager, Shetu Mobile</li>
-<li>Daily Bangla SEO teaching on YouTube — SEOMasteryRojob</li>
-</ul>
-<a class="btn btn-hire me-2" href="https://www.linkedin.com/in/rojobali-seospecialist/" target="_blank" rel="noopener">Connect on LinkedIn</a>
-<a class="btn btn-wa" href="portfolio/">View Portfolio</a>
+<h2 class="about-kicker">ABOUT ME</h2>
+<div class="about-sub">Certified Digital Marketing Expert in Meherpur, Bangladesh</div>
+<p>Hello, I'm <strong>Rojob Ali</strong> — a Certified Digital Marketing Expert &amp; Master SEO Expert from Meherpur, Khulna Division. I hold <strong>NSDA Digital Marketing Level 3 &amp; Level 4</strong> certification and <strong>Advanced SEO</strong> certification, and I specialise in white-hat SEO, Local SEO &amp; Google Maps, and YouTube Video SEO.</p>
+<p>I worked as a <strong>Digital Marketing Trainer at Rosni Computer, Meherpur (2018–2025)</strong>, teaching students practical SEO and digital marketing, and as <strong>Digital Marketing Manager at Shetu Mobile</strong>. Today I help local businesses in Meherpur and Khulna, clients across Bangladesh, and international clients online get found on Google — with honest work, clear prices and no fake promises. I also teach daily in Bangla on YouTube at SEOMasteryRojob.</p>
+<div class="mt-4 d-flex flex-wrap gap-3"><a class="btn-hire-now" href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">HIRE ME NOW</a><a class="btn btn-wa btn-lg" href="https://wa.me/8801793419720?text=Assalamu%20alaikum%2C%20I%20want%20digital%20marketing%20service" target="_blank" rel="noopener">WhatsApp Me</a></div>
 </div></div></div>
 <!-- Certificates slider inside About -->
 <div id="certificates" class="cert-in-about">
@@ -400,6 +414,21 @@ footer{padding:44px 0 0}
 </div></div>
 </section>
 
+
+
+<!-- Skills -->
+<section id="skills" class="skills-sec"><div class="container">
+<div class="skills-head"><h2>SKILLS</h2><p>Rojob Ali, a Certified Digital Marketing Expert in Meherpur, Bangladesh, with experience since 2018 in these major areas:</p></div>
+<div class="skill-grid">
+<div class="skill"><label>Updated SEO</label><div class="skill-bar"><span style="width:95%"></span></div></div>
+<div class="skill"><label>Local SEO &amp; Google Maps</label><div class="skill-bar"><span style="width:96%"></span></div></div>
+<div class="skill"><label>Keyword Research</label><div class="skill-bar"><span style="width:94%"></span></div></div>
+<div class="skill"><label>YouTube Video SEO</label><div class="skill-bar"><span style="width:92%"></span></div></div>
+<div class="skill"><label>SEM (Google Ads)</label><div class="skill-bar"><span style="width:88%"></span></div></div>
+<div class="skill"><label>SMM (Social Media Marketing)</label><div class="skill-bar"><span style="width:90%"></span></div></div>
+<div class="skill"><label>Lead Generation</label><div class="skill-bar"><span style="width:89%"></span></div></div>
+<div class="skill"><label>Email Marketing</label><div class="skill-bar"><span style="width:85%"></span></div></div>
+</div></div></section>
 
 <!-- 8. Testimonials: CLIENT'S FEEDBACK grid, dark card + gold border (2026-12-21) -->
 <section id="testimonials"><div class="container">
