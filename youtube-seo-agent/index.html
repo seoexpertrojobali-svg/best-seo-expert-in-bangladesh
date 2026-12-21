@@ -654,8 +654,23 @@ function nicheCoverage(kw,base){var toks=nicheTokens(base),k=" "+normKw(kw)+" ";
   if(!toks.length)return{hit:0,total:0,ratio:1,missing:[]};
   var missing=toks.filter(function(w){return k.indexOf(" "+w+" ")<0});
   return{hit:toks.length-missing.length,total:toks.length,ratio:(toks.length-missing.length)/toks.length,missing:missing}}
+/* Core-token gate (স্যারের live test 2026-12-21 রাত): niche-এর আসল
+   বিষয় শব্দ keyword-এ থাকতেই হবে। "how to rank in ai search" niche-এ
+   শুধু "rank" মিললেই "rank math seo plugin tutorial" best হতে পারবে
+   না — "ai" (core) না থাকলে সরাসরি বাতিল, vidIQ MSV যত বড়ই হোক।
+   Common শব্দ (rank/search/seo/google...) core নয়। */
+var COMMON_TOKEN={rank:1,ranking:1,search:1,seo:1,google:1,youtube:1,
+  video:1,marketing:1,online:1,website:1,channel:1,growth:1,views:1,
+  subscribers:1,money:1,income:1,free:1,new:1,best:1,top:1};
+function coreTokens(base){return nicheTokens(base).filter(function(w){return !COMMON_TOKEN[w]})}
 function nicheRelevant(kw,base){var c=nicheCoverage(kw,base);
   if(!c.total)return true;
+  var core=coreTokens(base),k=" "+normKw(kw)+" ";
+  if(core.length){
+    var coreHit=core.filter(function(w){return k.indexOf(" "+w+" ")>-1}).length;
+    if(core.length<=2&&coreHit<core.length)return false;
+    if(core.length>=3&&coreHit<core.length-1)return false;
+  }
   if(c.total===1)return c.hit===1;
   if(c.total===2)return c.hit===2;
   return c.hit>=c.total-1&&c.ratio>=0.66}
@@ -695,7 +710,9 @@ function pickBest(base,sugg){
     if(k&&!seen[k]&&!hasRepeatedWord(k)&&scriptOk(k)){seen[k]=1;pool.push(k)}});
   var it=INTENT[typeKey()]||INTENT.tutorial;
   var relPool=pool.filter(function(k){return nicheRelevant(k,base)});
-  if(relPool.length>=3)pool=relPool;
+  /* base নিজেই সবসময় relevant, তাই relevant pool খালি হওয়ার কথা নয়।
+     Off-topic phrase pool-এ রাখাই যাবে না (rank math bug 2026-12-21)। */
+  if(relPool.length>=1)pool=relPool;
   var wanted=pool.filter(function(k){return it.want.test(k)&&!it.avoid.test(k)});
   if(wanted.length>=3)pool=wanted.concat(pool.filter(function(k){return wanted.indexOf(k)<0}));
   pool.sort(function(a,b){return scoreKeyword(b,base)-scoreKeyword(a,base)});
@@ -718,7 +735,7 @@ function competitorQueries(best,base){
 function fetchCompetitors(kw,lang,code,fallbacks,skipVidiq){
   return proxyFetch(code,{keyword:kw,lang:lang,order:"relevance",fallbacks:fallbacks||[],skipVidiq:!!skipVidiq,
     intent:($("intent")?$("intent").value:""),type:(typeof typeKey==="function"?typeKey():""),
-    base:($("keyword")?$("keyword").value:"")});
+    base:(state.nicheBase||($("keyword")?$("keyword").value:""))});
 }
 var CTYPE={
  tutorial:{seed:["tutorial","course","for beginners","step by step"],tag:"tutorial",title:"Step by Step 2026",desc:"ধাপে ধাপে শেখানো হয়েছে"},
@@ -3017,7 +3034,12 @@ function finish(){state.busy=false;$("goBtn").disabled=false}
 function run(){
   if(state.busy)return;
   state.aiPackage=null;state.aiSource="";
-  var base=normBase($("keyword").value);
+  var kwField=normBase($("keyword").value);
+  /* Niche flow-তে আসল niche-ই relevance-এর ভিত্তি — candidate keyword
+     দিয়ে base ছোট হয়ে গেলে core শব্দ হারিয়ে off-topic keyword
+     (rank math) gate পেরিয়ে যেত (2026-12-21 রাত)। */
+  var base=(state.forceBest&&state.forceBest===kwField&&state.nicheBase)
+    ?state.nicheBase:kwField;
   if(!base){toast("আগে বিষয় লেখো");$("keyword").focus();return}
   var code=$("code").value.trim();
   state.busy=true;$("goBtn").disabled=true;
@@ -3200,14 +3222,14 @@ $("nicheBtn").addEventListener("click",function(){
       if(posOf[x]==null||rank<posOf[x])posOf[x]=rank;
       if(!seenSeed[x]){seenSeed[x]=1;seedHits[x]=(seedHits[x]||0)+1}})});
     var itn=INTENT[typeKey()]||INTENT.tutorial;
-    var cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1||itn.want.test(k)})
+    var cands=pool.filter(function(k){return nicheRelevant(k,niche)})
       .sort(function(a,b){return scoreKeyword(b,niche)-scoreKeyword(a,niche)}).slice(0,8);
     if(!cands.length){
       return Promise.all(seeds.slice(0,3).map(googleSuggest)).then(function(gl){
         gl.forEach(function(l){l.forEach(function(x){x=String(x).toLowerCase().trim();
           if(x&&!hasRepeatedWord(x)&&pool.indexOf(x)<0){pool.push(x);
             if(posOf[x]==null)posOf[x]=8;seedHits[x]=(seedHits[x]||0)+1}})});
-        cands=pool.filter(function(k){return k.indexOf(niche.split(" ")[0])>-1||itn.want.test(k)})
+        cands=pool.filter(function(k){return nicheRelevant(k,niche)})
           .sort(function(a,b){return scoreKeyword(b,niche)-scoreKeyword(a,niche)}).slice(0,8);
         if(!cands.length){
           var derived=((typeKey()==="sell"&&isServiceNiche("",niche))?"best "+niche:niche+" "+itn.seed).replace(/\s+/g," ").trim();
@@ -3229,12 +3251,18 @@ function finishNiche(cands,pool,posOf,seedHits,seeds,niche,itn,st,out){
       var opp=Math.max(5,Math.min(98,Math.round(demand*0.6+(100-comp)*0.4)));
       return {k:k,demand:demand,comp:comp,opp:opp,pos:pos,hits:hits};
     }
+    /* Hard relevance gate: estimate (pos/hits) দিয়ে off-topic phrase
+       জিততে পারবে না। BD autocomplete "rank math seo" প্রতিটি seed-এ
+       উপরে দেয় বলে আগে সেটাই best হয়ে যাচ্ছিল (2026-12-21 রাত)। */
+    cands=cands.filter(function(k){return nicheRelevant(k,niche)});
+    if(!cands.length)cands=[niche];
     var scored=cands.map(estimate).sort(function(a,b){return b.opp-a.opp||a.comp-b.comp||a.pos-b.pos});
     state.nicheOpp={};scored.forEach(function(x){state.nicheOpp[x.k]=x.opp});
     state.candidates=scored;
     out.innerHTML="";
     st.innerHTML="🔍 Research চলছে — YouTube search panel, vidIQ, YouTube Data API parallel-এ মিলিয়ে ১টা best keyword বেছে নিচ্ছি… ("+esc(state.intentLabel||"")+ ")";
-    $("keyword").value=scored[0].k;state.forceBest=scored[0].k;run();
+    $("keyword").value=scored[0].k;state.forceBest=scored[0].k;
+    state.nicheBase=niche;run();
 }
 function normKw(x){return String(x||"").toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g," ").replace(/\s+/g," ").trim()}
 /* ===== vidIQ-নিয়মে tripled গোনা (Day-8 redo lesson 2026-12-19) =====
@@ -3449,7 +3477,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
