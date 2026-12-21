@@ -40,12 +40,19 @@ section{padding:72px 0}.band{background:#fff;border-top:1px solid var(--line);bo
 .btn-hire:hover{background:var(--green2);color:#fff!important}
 .btn-wa{background:#fff;color:var(--green)!important;font-weight:700;border:2px solid var(--green);padding:9px 22px;border-radius:999px}
 .btn-wa:hover{background:var(--mint);color:var(--dark)!important}
-/* Carousel */
+/* Carousel — clean solid background, no text image */
 .hero-carousel{background:var(--dark)}
 .hero-carousel .carousel-item{min-height:480px}
-.slide-bg{position:absolute;inset:0;background:var(--dark)}
-.slide-bg img{width:100%;height:100%;object-fit:cover;opacity:.32}
-.slide-inner{position:relative;z-index:2;min-height:480px;display:flex;align-items:center;padding:64px 0}
+.slide-bg{position:absolute;inset:0;overflow:hidden}
+.slide-bg:before,.slide-bg:after{content:"";position:absolute;border-radius:50%;background:#ffffff10}
+.slide-bg:before{width:460px;height:460px;right:-140px;top:-180px}
+.slide-bg:after{width:280px;height:280px;right:120px;bottom:-170px;background:#ffffff0d}
+.slide-bg-1{background:linear-gradient(135deg,#07331f,#0b6b3a)}
+.slide-bg-2{background:linear-gradient(135deg,#062a1b,#0a5c34)}
+.slide-bg-3{background:linear-gradient(135deg,#08301f,#117a45)}
+.slide-inner{position:relative;z-index:2;min-height:480px;display:flex;align-items:center;padding:64px 48px}
+.hero-carousel .carousel-control-prev,.hero-carousel .carousel-control-next{width:48px;z-index:3}
+.hero-carousel .carousel-indicators{margin-bottom:18px;z-index:3}
 .slide-inner .eyebrow{background:#ffffff22;color:#fff}
 .slide-inner h2{color:#fff;font-size:clamp(1.9rem,4.5vw,3.1rem);max-width:680px}
 .slide-inner p{color:#d9eee1;font-size:1.12rem;max-width:620px}
@@ -59,7 +66,7 @@ section{padding:72px 0}.band{background:#fff;border-top:1px solid var(--line);bo
 .hero-img{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 18px 40px rgba(10,46,28,.12)}
 .hero-img img{width:100%;height:100%;max-height:420px;object-fit:contain;background:var(--dark)}
 /* Cards */
-.card-x{background:#fff;border:1px solid var(--line);border-radius:18px;height:100%;padding:26px;transition:transform .2s,box-shadow .2s}
+.card-x{background:#fff;border:1px solid var(--line);border-radius:18px;height:100%;padding:24px 20px;transition:transform .2s,box-shadow .2s}
 .card-x:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(10,46,28,.10)}
 .icon{width:54px;height:54px;border-radius:14px;background:var(--mint);color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem;margin:0 auto 16px;text-align:center}
 .card-x h3{font-size:1.12rem;text-align:center}.card-x p{color:var(--muted);text-align:center}
@@ -105,7 +112,7 @@ footer h3{color:#fff;font-size:1.05rem;margin-bottom:16px}
 footer a{color:#cfe8d8;text-decoration:none;display:block;padding:4px 0}footer a:hover{color:#fff;text-decoration:underline}
 footer .social a{display:inline-block;margin-right:14px;font-weight:700;color:#fff}
 .copyright{border-top:1px solid #ffffff2a;margin-top:40px;padding:18px 0;text-align:center;font-size:.92rem}
-@media(max-width:767px){section{padding:48px 0}.hero-carousel .carousel-item,.slide-inner{min-height:430px}.slide-inner{padding:48px 0 64px}.slide-inner .btn,.hero .btn{display:block;width:100%;margin:0 0 10px}.t-slide{padding:34px 22px}.t-prev{left:4px}.t-next{right:4px}.map-box iframe{height:300px}}
+@media(max-width:767px){section{padding:48px 0}.hero-carousel .carousel-item,.slide-inner{min-height:430px}.slide-inner{padding:48px 4px 72px}.hero-carousel .carousel-control-prev,.hero-carousel .carousel-control-next{display:none}.slide-inner .btn,.hero .btn{display:block;width:100%;margin:0 0 10px}.t-slide{padding:34px 22px}.t-prev{left:4px}.t-next{right:4px}.map-box iframe{height:300px}}
 </style>
 </head><body id="home">
 
@@ -132,7 +139,7 @@ footer .social a{display:inline-block;margin-right:14px;font-weight:700;color:#f
 <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
 </div>
 <div class="carousel-inner">
-<div class="carousel-item active"><div class="slide-bg"><img src="images/short-google-maps.svg" width="506" height="900" fetchpriority="high" alt="Local SEO and Google Maps optimization by Certified Digital Marketing Expert in Meherpur"></div>
+<div class="carousel-item active"><div class="slide-bg slide-bg-1" aria-hidden="true"></div>
 <div class="container"><div class="slide-inner"><div>
 <span class="eyebrow">Local SEO · Google Maps</span>
 <h2>Get Found on Google Maps by Nearby Customers</h2>
@@ -140,7 +147,7 @@ footer .social a{display:inline-block;margin-right:14px;font-weight:700;color:#f
 <a class="btn btn-hire btn-lg me-2" href="https://www.fiverr.com/rojobali9/do-local-seo-and-google-business-profile-optimization-for-maps" target="_blank" rel="noopener">Hire on Fiverr</a>
 <a class="btn btn-wa btn-lg" href="https://wa.me/8801793419720?text=Assalamu%20alaikum%2C%20I%20want%20Local%20SEO%20service" target="_blank" rel="noopener">WhatsApp Me</a>
 </div></div></div></div>
-<div class="carousel-item"><div class="slide-bg"><img src="images/seo-thumbnail.svg" width="900" height="506" loading="lazy" alt="SEO Expert in Bangladesh Rojob Ali"></div>
+<div class="carousel-item"><div class="slide-bg slide-bg-2" aria-hidden="true"></div>
 <div class="container"><div class="slide-inner"><div>
 <span class="eyebrow">SEO Expert in Bangladesh</span>
 <h2>Rank Higher on Google with Honest SEO</h2>
@@ -148,7 +155,7 @@ footer .social a{display:inline-block;margin-right:14px;font-weight:700;color:#f
 <a class="btn btn-hire btn-lg me-2" href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Hire on Fiverr</a>
 <a class="btn btn-wa btn-lg" href="https://wa.me/8801793419720?text=Assalamu%20alaikum%2C%20I%20want%20SEO%20service" target="_blank" rel="noopener">WhatsApp Me</a>
 </div></div></div></div>
-<div class="carousel-item"><div class="slide-bg"><img src="images/short-smm.svg" width="506" height="900" loading="lazy" alt="YouTube SEO by SEOMasteryRojob"></div>
+<div class="carousel-item"><div class="slide-bg slide-bg-3" aria-hidden="true"></div>
 <div class="container"><div class="slide-inner"><div>
 <span class="eyebrow">YouTube SEO</span>
 <h2>Grow Your YouTube Channel with Better Video SEO</h2>
@@ -189,15 +196,18 @@ footer .social a{display:inline-block;margin-right:14px;font-weight:700;color:#f
 <section id="services" class="band"><div class="container">
 <div class="section-head"><span class="eyebrow">Services</span><h2>SEO Expert in Meherpur &amp; Khulna — My Services</h2><p>Everything a local business or online brand needs to get found, get calls and get clients. Clear starting prices, no hidden cost.</p></div>
 <div class="row g-4">
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">Map</div><h3>Local SEO &amp; Google Business Profile</h3><p>Get found by nearby customers on Google Maps — profile optimization for shops, clinics and service businesses.</p><p class="price">Ask for price</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9/do-local-seo-and-google-business-profile-optimization-for-maps" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Local%20SEO%20service" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">Key</div><h3>Keyword Research</h3><p>Search-intent keywords your real customers type, with difficulty and opportunity notes.</p><p class="price">From ৳300</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Keyword%20Research" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">SEO</div><h3>On-Page SEO</h3><p>Title, headings, content and internal links optimized page by page for Google.</p><p class="price">From ৳1,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20On-Page%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">Fix</div><h3>Technical SEO</h3><p>Site audit, indexing, speed and structure fixes that stop Google ignoring your pages.</p><p class="price">From ৳1,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Technical%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">Link</div><h3>Off-Page SEO &amp; Backlinks</h3><p>White-hat backlinks only — quality directories, guest posts and social shares. No spam.</p><p class="price">From ৳500</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Off-Page%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">SMM</div><h3>Social Media Marketing</h3><p>Facebook and social campaigns planned around leads and sales, not vanity likes.</p><p class="price">15% of ad budget · min ৳500</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Social%20Media%20Marketing" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">Mail</div><h3>Email Marketing</h3><p>Email setup and campaigns that turn subscribers into repeat customers.</p><p class="price">Setup ৳1,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Email%20Marketing" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">Lead</div><h3>Lead Generation</h3><p>Verified business lead lists with website opportunity notes and categorized outreach.</p><p class="price">From ৳3,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Lead%20Generation" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
-<div class="col-md-6 col-lg-4"><div class="card-x"><div class="icon">YT</div><h3>YouTube SEO</h3><p>Keyword, title, description and tags for videos and Shorts. Try my free <a href="youtube-seo-agent/">YouTube SEO Agent</a> and <a href="website-seo-agent/">Website SEO Agent</a> tools.</p><p class="price">৳300 / video</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20YouTube%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Map</div><h3>Local SEO &amp; Google Business Profile</h3><p>Get found by nearby customers on Google Maps — profile optimization for shops, clinics and service businesses.</p><p class="price">Ask for price</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9/do-local-seo-and-google-business-profile-optimization-for-maps" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Local%20SEO%20service" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Key</div><h3>Keyword Research</h3><p>Search-intent keywords your real customers type, with difficulty and opportunity notes.</p><p class="price">From ৳300</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Keyword%20Research" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">SEO</div><h3>On-Page SEO</h3><p>Title, headings, content and internal links optimized page by page for Google.</p><p class="price">From ৳1,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20On-Page%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Fix</div><h3>Technical SEO</h3><p>Site audit, indexing, speed and structure fixes that stop Google ignoring your pages.</p><p class="price">From ৳1,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Technical%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Link</div><h3>Off-Page SEO &amp; Backlinks</h3><p>White-hat backlinks only — quality directories, guest posts and social shares. No spam.</p><p class="price">From ৳500</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Off-Page%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">SMM</div><h3>Social Media Marketing</h3><p>Facebook and social campaigns planned around leads and sales, not vanity likes.</p><p class="price">15% of ad budget · min ৳500</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Social%20Media%20Marketing" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Mail</div><h3>Email Marketing</h3><p>Email setup and campaigns that turn subscribers into repeat customers.</p><p class="price">Setup ৳1,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Email%20Marketing" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Lead</div><h3>Lead Generation</h3><p>Verified business lead lists with website opportunity notes and categorized outreach.</p><p class="price">From ৳3,000</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Lead%20Generation" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">YT</div><h3>YouTube SEO</h3><p>Keyword, title, description and tags for videos and Shorts. Try my free <a href="youtube-seo-agent/">YouTube SEO Agent</a> and <a href="website-seo-agent/">Website SEO Agent</a> tools.</p><p class="price">৳300 / video</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20YouTube%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Ads</div><h3>Google Ads</h3><p>Search campaigns with keyword and negative-keyword care, so budget goes to real customers.</p><p class="price">Ask for price</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Google%20Ads" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Blog</div><h3>Content &amp; Article SEO</h3><p>Search-friendly articles and blog posts with headings, internal links and FAQ structure.</p><p class="price">Ask for price</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Content%20SEO" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
+<div class="col-md-6 col-lg-3"><div class="card-x"><div class="icon">Audit</div><h3>Website SEO Audit</h3><p>Full check of indexing, on-page, technical and local signals — with a clear fix list.</p><p class="price">Ask for price</p><div class="card-cta"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr →</a><a href="https://wa.me/8801793419720?text=I%20want%20Website%20SEO%20Audit" target="_blank" rel="noopener">WhatsApp →</a></div></div></div>
 </div>
 <p class="text-center mt-4"><a class="card-link" href="portfolio/">See my portfolio →</a> &nbsp;·&nbsp; <a class="card-link" href="https://rojobalidm.blogspot.com/2026/12/all-my-services-digital-marketing-expert-meherpur.html" target="_blank" rel="noopener">All services &amp; prices on my blog →</a></p>
 </div></section>
