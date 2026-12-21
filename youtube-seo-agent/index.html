@@ -3102,6 +3102,32 @@ try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
 <!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 -->
+<!-- search-power-2026-12-21: competitor lesson, additive only -->
+<section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
+<p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
+<button class="btn btn-main" id="searchPowerBtn" type="button">Search Power Check করো</button>
+<div id="searchPowerOut" style="margin-top:10px"></div></section>
+<script>
+(function(){function t(id){var e=document.getElementById(id);return e?(e.innerText||e.textContent||"").trim():""}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+document.getElementById("searchPowerBtn").addEventListener("click",function(){
+ var kw=t("bestKw").split("\n")[0].toLowerCase(),title=t("titles").split("\n")[0],desc=t("descOut"),tags=t("tagsOut"),out=[];
+ if(!kw||!title){out.push("⚠️ আগে Research করে package তৈরি করো।");}
+ var bn=/[\u0980-\u09FF]/.test(title+desc),en=/[a-z]{3,}/i.test(title);
+ out.push(bn&&en?"⚠️ Language mismatch সম্ভাবনা: title/description-এ Bangla+English মিশেছে — thumbnail, voice, title এক ভাষায় রাখো অথবা স্পষ্ট 'Bangla' target করো।":"✅ Language lock ঠিক আছে।");
+ var broad=(title.match(/seo|marketing|tips|guide|course/gi)||[]).length;
+ out.push(broad>4?"⚠️ Title-এ broad keyword বেশি ("+broad+") — এক video = এক query = এক promise; off-topic phrase বাদ দাও।":"✅ Title focus ঠিক আছে।");
+ if(/complete guide|full course/i.test(title))out.push("⚠️ 'Complete Guide/Full Course' promise duration-এর সঙ্গে মিলতে হবে, নইলে retention পড়বে।");
+ var first=desc.split("\n").slice(0,2).join(" ").toLowerCase(),rep=kw?first.split(kw).length-1:0;
+ out.push(rep>1?"⚠️ Description-এর প্রথম ২ লাইনে keyword repeat "+rep+" বার — একবার exact, তারপর human outcome লেখো।":"✅ Description opening ঠিক আছে।");
+ var ch=(desc.match(/\b\d{1,2}:\d{2}\b/g)||[]).length;
+ out.push(ch>=8?"✅ Chapters "+ch+"টি — ভালো density।":"⚠️ Chapters মাত্র "+ch+"টি — keyword + benefit দিয়ে ৮+ chapter দাও।");
+ if(kw){out.push("🎯 Winnable long-tail variant (search intent অনুযায়ী বেছে নাও):<br>• "+esc(kw)+" for beginners<br>• "+esc(kw)+" bangla<br>• "+esc(kw)+" mistakes<br>• "+esc(kw)+" step by step 2026");}
+ out.push("🔁 Cannibalization: একই intent-এর video গত ৩০ দিনে থাকলে নতুনটা subtopic/episode করো, duplicate নয়।");
+ out.push("📺 Series: Episode/Class নম্বর, playlist, আগের/পরের video link description-এ দাও।");
+ document.getElementById("searchPowerOut").innerHTML=out.map(function(x){return '<p class="status" style="margin:6px 0">'+x+'</p>'}).join("");
+});})();
+</script>
 <!-- RA shared Footer 4 column -->
 <footer class="ra-footer"><div class="ra-foot-in"><div class="ra-foot-grid">
 <div><h3>Rojob Ali</h3><p>Certified Digital Marketing Expert in Meherpur &amp; Master SEO Expert. SEO Expert in Khulna, Bangladesh — honest work, clear prices.</p><p class="ra-social"><a href="https://www.fiverr.com/rojobali9" target="_blank" rel="noopener">Fiverr</a><a href="https://www.linkedin.com/in/rojobali-seospecialist/" target="_blank" rel="noopener">LinkedIn</a><a href="https://www.youtube.com/@seomasteryrojob" target="_blank" rel="noopener">YouTube</a></p></div>
