@@ -52,7 +52,29 @@ section{padding:60px 5%}header{box-shadow:0 4px 18px rgba(0,0,0,.18)}
 .foot-bottom{text-align:center;margin-top:28px;padding-top:18px;border-top:1px solid rgba(255,255,255,.15)}
 @media(max-width:700px){.foot-grid{grid-template-columns:repeat(2,1fr);gap:16px;font-size:.92rem}}
 .call-btn{background:#f5c542;color:#063d2c!important;padding:9px 18px;border-radius:30px;font-weight:800}@media(max-width:600px){nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}nav a{margin-left:0;font-size:.88rem}header{justify-content:center;text-align:center}}
+.fb-slider{max-width:720px;margin:26px auto 6px;overflow:hidden;position:relative}
+.fb-track{display:flex;transition:transform .6s ease}
+.fb-card{min-width:100%;padding:6px}
+.fb-inner{background:#fff;color:#14352a;border-radius:20px;padding:30px 26px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.25)}
+.fb-avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:1.9rem;font-weight:800;color:#fff;background:linear-gradient(135deg,#0a5c42,#063d2c);border:3px solid #f5c542}
+.fb-inner .stars{font-size:1.3rem}
+.fb-inner h3{color:#063d2c;margin:8px 0 6px}
+.fb-dots{text-align:center;margin-top:14px}
+.fb-dots button{width:11px;height:11px;border-radius:50%;border:0;margin:0 5px;background:rgba(255,255,255,.4);cursor:pointer}
+.fb-dots button.on{background:#f5c542}
 </style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Dead phone কি ঠিক হয়?","acceptedAnswer":{"@type":"Answer","text":"অনেক ক্ষেত্রে motherboard বা IC repairing-এ dead phone চালু হয়। আগে check করে জানানো হয় ঠিক হবে কিনা ও খরচ কেমন হতে পারে।"}},
+{"@type":"Question","name":"Mobile repairing-এ খরচ কেমন?","acceptedAnswer":{"@type":"Answer","text":"সমস্যা ও মডেল অনুযায়ী খরচ আলাদা হয়। কাজ শুরুর আগেই সম্ভাব্য খরচ জানিয়ে দেওয়া হয়, আপনি রাজি হলেই কাজ শুরু হয়।"}},
+{"@type":"Question","name":"Repairing-এ কত সময় লাগে?","acceptedAnswer":{"@type":"Answer","text":"Display, battery, charging port-এর মতো সাধারণ কাজ সাধারণত একই দিনে হয়ে যায়। IC partition বা motherboard-এর সূক্ষ্ম কাজে বেশি সময় লাগতে পারে, আগে জানিয়ে দেওয়া হয়।"}},
+{"@type":"Question","name":"Repairing-এর সময় আমার data (ছবি, নম্বর) থাকবে তো?","acceptedAnswer":{"@type":"Answer","text":"সাধারণ hardware repairing-এ data মুছে যায় না। তবে software/flashing বা গুরুতর motherboard সমস্যায় data ঝুঁকিতে থাকতে পারে — এমন হলে কাজের আগেই জানিয়ে দেওয়া হয়।"}},
+{"@type":"Question","name":"Repairing-এর warranty আছে কি?","acceptedAnswer":{"@type":"Answer","text":"কাজ ও পার্টস অনুযায়ী warranty-র শর্ত আলাদা হতে পারে। কাজ দেওয়ার সময় শর্ত জেনে নিন, Policy Guideline page-এও বিস্তারিত আছে।"}},
+{"@type":"Question","name":"কোন কোন brand-এর ফোন repairing করা হয়?","acceptedAnswer":{"@type":"Answer","text":"Samsung, Xiaomi, vivo, OPPO, realme, Infinix, TECNO, itel, Symphony, Walton, iPhoneসহ প্রায় সব brand-এর মোবাইল repairing করা হয়।"}},
+{"@type":"Question","name":"ফোন পানিতে পড়লে কী করব?","acceptedAnswer":{"@type":"Answer","text":"সঙ্গে সঙ্গে ফোন বন্ধ করুন, charge দেবেন না, যত দ্রুত সম্ভব দোকানে আনুন। দেরি হলে motherboard নষ্ট হওয়ার ঝুঁকি বাড়ে।"}},
+{"@type":"Question","name":"দোকান কোথায়, কখন খোলা?","acceptedAnswer":{"@type":"Answer","text":"আমঝুপি–খোকসা রোড, আমঝুপি, মেহেরপুর সদর। শনিবার–বৃহস্পতিবার সকাল ৯টা–সন্ধ্যা ৬টা। Call: 01740-638278।"}}
+]}
+</script>
 </head>
 <body>
 <header>
@@ -130,22 +152,39 @@ section{padding:60px 5%}header{box-shadow:0 4px 18px rgba(0,0,0,.18)}
 <p class="brands" style="margin-top:26px">Samsung • Xiaomi • vivo • OPPO • realme • Infinix • TECNO • itel • Symphony • Walton • iPhone</p>
 </section>
 
-<section class="testi">
+<section class="testi" id="feedback">
 <h2>Customer Feedback</h2>
-<p class="sub">আমাদের customer-দের আসল মতামত Google Map ও Facebook-এ দেখুন</p>
-<div class="stars">★★★★★</div>
-<p style="text-align:center;max-width:640px;margin:14px auto 24px">আপনি আমাদের কাছ থেকে service নিয়ে থাকলে Google Map-এ review দিয়ে অন্য customer-দের সাহায্য করুন। আপনার মতামতই আমাদের সবচেয়ে বড় সম্পদ।</p>
-<p style="text-align:center"><a class="btn btn-call" href="https://share.google/PpFBizwQzYC8pHRqL" target="_blank" rel="noopener">⭐ Google Map-এ Review দেখুন / দিন</a>
-<a class="btn btn-fb" href="https://web.facebook.com/shetumobilecenter/" target="_blank" rel="noopener">Facebook Page দেখুন</a></p>
+<p class="sub">আমাদের customer-দের আসল মতামত Google Map ও Facebook-এ দেখুন — আপনিও review দিন</p>
+<div class="fb-slider" id="fbSlider">
+<div class="fb-track" id="fbTrack">
+<div class="fb-card"><div class="fb-inner"><div class="fb-avatar">G</div><div class="stars">★★★★★</div><h3>Google Map-এ Review দিন</h3><p>আমাদের কাছ থেকে service নিয়ে থাকলে Google Map-এ আপনার আসল মতামত লিখুন। আপনার review অন্য customer-দের সঠিক সিদ্ধান্ত নিতে সাহায্য করবে।</p><p style="margin-top:16px"><a class="btn btn-call" href="https://share.google/PpFBizwQzYC8pHRqL" target="_blank" rel="noopener">⭐ Google Review দিন</a></p></div></div>
+<div class="fb-card"><div class="fb-inner"><div class="fb-avatar">F</div><div class="stars">★★★★★</div><h3>Facebook Page-এ মতামত জানান</h3><p>Shetu Mobile Servicing Center-এর Facebook Page-এ message বা comment-এ আপনার অভিজ্ঞতা জানান, নতুন service ও অফারের খবরও পাবেন।</p><p style="margin-top:16px"><a class="btn btn-fb" href="https://web.facebook.com/shetumobilecenter/" target="_blank" rel="noopener">Facebook Page দেখুন</a></p></div></div>
+<div class="fb-card"><div class="fb-inner"><div class="fb-avatar">W</div><div class="stars">★★★★★</div><h3>WhatsApp-এ সরাসরি জানান</h3><p>Service নিয়ে কোনো মতামত, প্রশ্ন বা সমস্যা থাকলে WhatsApp-এ সরাসরি জানান — আমরা যত্নে উত্তর দেব।</p><p style="margin-top:16px"><a class="btn btn-wa" href="https://wa.me/8801740638278">💬 WhatsApp করুন</a></p></div></div>
+<div class="fb-card"><div class="fb-inner"><div class="fb-avatar">S</div><div class="stars">★★★★★</div><h3>দোকানে এসে service নিন</h3><p>আমঝুপি–খোকসা রোড, মেহেরপুর সদর। শনিবার–বৃহস্পতিবার সকাল ৯টা–সন্ধ্যা ৬টা। আপনার সন্তুষ্টিই আমাদের সবচেয়ে বড় সম্পদ।</p><p style="margin-top:16px"><a class="btn btn-call" href="tel:+8801740638278">📞 Call: 01740-638278</a></p></div></div>
+</div>
+<div class="fb-dots" id="fbDots"></div>
+</div>
+<script>
+(function(){var t=document.getElementById('fbTrack'),d=document.getElementById('fbDots'),n=t.children.length,i=0,timer;
+for(var k=0;k<n;k++){var b=document.createElement('button');b.setAttribute('aria-label','Feedback '+(k+1));(function(x){b.onclick=function(){go(x);restart();};})(k);d.appendChild(b);}
+function go(x){i=(x+n)%n;t.style.transform='translateX(-'+(i*100)+'%)';for(var k=0;k<n;k++)d.children[k].className=k===i?'on':'';}
+function restart(){clearInterval(timer);timer=setInterval(function(){go(i+1);},3000);}
+var s=document.getElementById('fbSlider');s.addEventListener('mouseenter',function(){clearInterval(timer);});s.addEventListener('mouseleave',restart);s.addEventListener('touchstart',function(){clearInterval(timer);},{passive:true});s.addEventListener('touchend',restart,{passive:true});
+go(0);restart();})();
+</script>
 </section>
 
-<section class="faq">
-<h2>সাধারণ প্রশ্ন</h2>
+<section class="faq" id="faq">
+<h2>সাধারণ প্রশ্ন (FAQ)</h2>
 <p class="sub">Mobile servicing নিয়ে যা জানতে চান</p>
-<details><summary>Display change করতে কত সময় লাগে?</summary><p>সাধারণত মডেল অনুযায়ী একই দিনে হয়ে যায়। আসার আগে call করে মডেল বললে display আছে কিনা জানিয়ে দেওয়া যাবে।</p></details>
+<details><summary>Dead phone কি ঠিক হয়?</summary><p>অনেক ক্ষেত্রে motherboard বা IC repairing-এ dead phone চালু হয়। আগে check করে জানানো হয় ঠিক হবে কিনা ও খরচ কেমন হতে পারে।</p></details>
+<details><summary>Mobile repairing-এ খরচ কেমন?</summary><p>সমস্যা ও মডেল অনুযায়ী খরচ আলাদা হয়। কাজ শুরুর আগেই সম্ভাব্য খরচ জানিয়ে দেওয়া হয়, আপনি রাজি হলেই কাজ শুরু হয়।</p></details>
+<details><summary>Repairing-এ কত সময় লাগে?</summary><p>Display, battery, charging port-এর মতো সাধারণ কাজ সাধারণত একই দিনে হয়ে যায়। IC partition বা motherboard-এর সূক্ষ্ম কাজে বেশি সময় লাগতে পারে, আগে জানিয়ে দেওয়া হয়। আসার আগে call করে মডেল বললে পার্টস আছে কিনা জানিয়ে দেওয়া যাবে।</p></details>
+<details><summary>Repairing-এর সময় আমার data (ছবি, নম্বর) থাকবে তো?</summary><p>সাধারণ hardware repairing-এ data মুছে যায় না। তবে software/flashing বা গুরুতর motherboard সমস্যায় data ঝুঁকিতে থাকতে পারে — এমন হলে কাজের আগেই জানিয়ে দেওয়া হয়।</p></details>
+<details><summary>Repairing-এর warranty আছে কি?</summary><p>কাজ ও পার্টস অনুযায়ী warranty-র শর্ত আলাদা হতে পারে। কাজ দেওয়ার সময় শর্ত জেনে নিন, <a href="policy-guideline/">Policy Guideline</a> page-এও বিস্তারিত আছে।</p></details>
+<details><summary>কোন কোন brand-এর ফোন repairing করা হয়?</summary><p>Samsung, Xiaomi, vivo, OPPO, realme, Infinix, TECNO, itel, Symphony, Walton, iPhoneসহ প্রায় সব brand-এর মোবাইল repairing করা হয়।</p></details>
 <details><summary>ফোন পানিতে পড়লে কী করব?</summary><p>সঙ্গে সঙ্গে ফোন বন্ধ করুন, charge দেবেন না, যত দ্রুত সম্ভব দোকানে আনুন। দেরি হলে motherboard নষ্ট হওয়ার ঝুঁকি বাড়ে।</p></details>
-<details><summary>Dead phone কি ঠিক হয়?</summary><p>অনেক ক্ষেত্রে motherboard/IC repairing-এ চালু হয়। আগে check করে জানানো হয় ঠিক হবে কিনা।</p></details>
-<details><summary>দোকান কোথায়, কখন খোলা?</summary><p>আমঝুপি–খোকসা রোড, আমঝুপি, মেহেরপুর সদর। শনিবার–বৃহস্পতিবার সকাল ৯টা–সন্ধ্যা ৬টা।</p></details>
+<details><summary>দোকান কোথায়, কখন খোলা?</summary><p>আমঝুপি–খোকসা রোড, আমঝুপি, মেহেরপুর সদর। শনিবার–বৃহস্পতিবার সকাল ৯টা–সন্ধ্যা ৬টা। Call: <a href="tel:+8801740638278">01740-638278</a>।</p></details>
 </section>
 
 <section id="contact">
