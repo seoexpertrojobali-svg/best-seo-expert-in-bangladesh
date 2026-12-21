@@ -760,7 +760,7 @@ function topicProfile(best,base){
   var t=(best+" "+base).toLowerCase();
   var P=[
    [/ai search|rank in ai|ai overview|answer engine|\bgeo\b|llm seo|chatgpt search|perplexity/,{key:"ai-search",
-     secondary:["ai overview","llm seo","ai citations","google ai mode","ai visibility","geo seo","chatgpt search","ai search optimization","answer engine optimization","search everywhere"],
+     secondary:["ai search optimization","ai search ranking","ai search visibility","ai search citations","ai search results","ai search seo","ai overview","llm seo","ai citations","google ai mode","ai visibility","geo seo","chatgpt search","answer engine optimization","search everywhere"],
      banned:["keyword research","local seo","youtube seo","technical seo"],
      steps:["AI search-এ নিজের topic search করে কারা cited হচ্ছে দেখা","প্রশ্নের সরাসরি উত্তর প্রথম অনুচ্ছেদে দেওয়া","Heading-এ আসল search প্রশ্ন ব্যবহার করা","তথ্য, উদাহরণ ও source দিয়ে বিশ্বাসযোগ্য করা","Schema ও পরিষ্কার structure যোগ করা","Google ও AI দুই জায়গাতেই visibility check করা"],
      related:"ai search overview optimization google mode citations answer engine chatgpt llm geo visibility seo ranking content"}],
@@ -905,12 +905,29 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      core শব্দসহ অর্থবহ phrase), আর title হুবহু কাঠামোয় হতে হবে:
      Keyword - Power Word | phrase, phrase & phrase 2026। একটুও এদিক-
      ওদিক হলে পুরো AI package বাতিল, template title আসবে। */
+  /* Core phrase gate (স্যার 2026-12-21 রাত): niche "how to rank in
+     ai search" হলে title/thumbnail-এ AI Search-ই প্রধান থাকবে,
+     AI Overview নয়। Secondary phrase-এ niche-এর core শব্দ
+     (ai + search) না থাকলে সেটা title-এ আসতে পারবে না — core-এর
+     বাইরের বিষয় প্রধান হয়ে উঠবে না। */
+  var corePhraseWords=normKw(base).split(" ").filter(function(w){
+    return w&&!NICHE_STOP[w]&&!/^(rank|ranking|tutorial|course|guide|tips|bangla|video|2026)$/.test(w)
+  }).slice(0,2);
+  function hasCorePhrase(ph){
+    if(!corePhraseWords.length)return true;
+    var n=" "+normKw(ph)+" ";
+    return corePhraseWords.every(function(w){return n.indexOf(" "+w+" ")>-1});
+  }
+  var coreBank=(profile.secondary||[]).filter(hasCorePhrase);
   var aiBank={};(profile.secondary||[]).forEach(function(ph){aiBank[normKw(ph)]=1});
   var aiCoreWords=normKw(best).split(" ").filter(function(w){
     return w.length>=4&&!TRIPLE_STOP[w]});
   function aiPhraseOk(ph){
     var n=normKw(ph);
     if(!n||profile.banned.indexOf(n)>-1||!isRealTriplePhrase(n))return false;
+    /* Core bank থাকলে AI secondary-তেও core শব্দ থাকতেই হবে —
+       "ai overview" জাতীয় বাইরের বিষয় title-এ ঢুকবে না। */
+    if(coreBank.length&&!hasCorePhrase(n))return false;
     if(aiBank[n])return true;
     if(profile.key!=="generic")return false;
     if(/^(how|what|why|when|where)\b/.test(n))return false;
@@ -1036,7 +1053,13 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     }
     var strongPower=powerWords.filter(function(p){return /guide|tips|step/i.test(p)});
     if(!strongPower.length)strongPower=powerWords;
-    var bankTop=bank.slice(0,6),combos=[];
+    /* Title-এর secondary শুধু core phrase-ওয়ালা (ai search ...) —
+       core bank থাকলে AI Overview/LLM SEO জাতীয় বাইরের বিষয়
+       title-এ আসবে না। Core bank না থাকলে আগের মতো, তবে সর্বোচ্চ
+       ১টা secondary যাতে বাইরের বিষয় প্রধান না হয়। */
+    var bankCore=bank.filter(hasCorePhrase);
+    var bankTop=(bankCore.length?bankCore:bank).slice(0,6),combos=[];
+    var maxSec=bankCore.length?3:1;
     function addCombo(sec,emo,power){
       var t=makeTitle(power,sec,emo);
       if(t.length>85)return;
@@ -1051,10 +1074,10 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     }
     var subsets=[[]];
     bankTop.forEach(function(ph){subsets.push([ph])});
-    for(var i1=0;i1<bankTop.length;i1++)
+    if(maxSec>=2)for(var i1=0;i1<bankTop.length;i1++)
       for(var i2=i1+1;i2<bankTop.length;i2++)
         subsets.push([bankTop[i1],bankTop[i2]]);
-    for(var j1=0;j1<Math.min(4,bankTop.length);j1++)
+    if(maxSec>=3)for(var j1=0;j1<Math.min(4,bankTop.length);j1++)
       for(var j2=j1+1;j2<Math.min(5,bankTop.length);j2++)
         for(var j3=j2+1;j3<Math.min(6,bankTop.length);j3++)
           subsets.push([bankTop[j1],bankTop[j2],bankTop[j3]]);
@@ -1073,7 +1096,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
       chosen=[];mainTitle=makeTitle(state.powerWord,[],"");
     }
     state.secondaryPhrases=chosen.concat(
-      bank.filter(function(x){return chosen.indexOf(x)<0}).slice(0,Math.max(0,4-chosen.length)));
+      (bankCore.length?bankCore:bank)
+        .filter(function(x){return chosen.indexOf(x)<0})
+        .slice(0,Math.max(0,4-chosen.length)));
     var altTitles=[];
     combos.forEach(function(c){
       if(altTitles.length<2&&c.title!==mainTitle&&c.title.length<=75&&
@@ -1843,7 +1868,8 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }
   var thumbCore=titleCase(thumbWords.slice(0,2).join(" ")||best);
   if(/^on page seo\b/.test(best))thumbCore="On Page SEO";
-  if(/ai search|ai overview/.test(best+" "+base))thumbCore="AI Search";
+  if(/ai search/.test(base)||/ai search/.test(best))thumbCore="AI Search";
+  else if(/ai overview/.test(base))thumbCore="AI Overview";
   state.thumbOptions=teach
     ?(lang==="en"?[thumbCore+" 5 Mistakes!",thumbCore+" Not Working?",thumbCore+" Watch First!"]
                  :[thumbCore+"-এ ৫টা ভুল!",thumbCore+" হচ্ছে না?",thumbCore+" আগে দেখুন!"])
@@ -1855,11 +1881,16 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      ভুল!" জাতীয় keyword-ছাড়া text বাতিল (স্যারের live test)। */
   if(aiPkg&&aiPkg.thumbnailText){
     var aiThumb=cleanThumbText(aiPkg.thumbnailText);
-    var aiLow=" "+aiThumb.toLowerCase()+" ";
-    var coreHit=thumbWords.slice(0,2).length>0&&
-      thumbWords.slice(0,2).every(function(w){
-        return aiLow.indexOf(w)>=0});
-    if(coreHit)state.thumbOptions[0]=aiThumb;
+    var aiNorm=normKw(aiThumb);
+    /* Core phrase হুবহু পাশাপাশি থাকতে হবে (AI Search), আর core-এর
+       বাইরের secondary বিষয় (AI Overview/LLM SEO) thumbnail-এ
+       প্রধান হতে পারবে না (স্যার 2026-12-21 রাত)। */
+    var coreHit=corePhraseWords.length>0&&
+      (" "+aiNorm+" ").indexOf(" "+corePhraseWords.join(" ")+" ")>-1;
+    var outsideHit=(profile.secondary||[]).some(function(ph){
+      return !hasCorePhrase(ph)&&
+        (" "+aiNorm+" ").indexOf(" "+normKw(ph)+" ")>-1});
+    if(coreHit&&!outsideHit)state.thumbOptions[0]=aiThumb;
   }
   state.thumbOptions=state.thumbOptions.map(cleanThumbText);
   state.thumb=state.thumbOptions[0];
@@ -3477,7 +3508,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 title-thumb-core-match-2026-12-21 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
