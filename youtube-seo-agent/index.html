@@ -1725,18 +1725,32 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }
   /* Thumbnail text (trusted note): ৩–৪ শব্দ, curiosity, title-এর
      হুবহু পুনরাবৃত্তি নয়, mobile-এ বড় করে পড়া যায়। */
+  /* Thumbnail text অবশ্যই keyword/title থেকে: core শব্দ best keyword
+     থেকে, দরকার হলে title-এর প্রথম অংশ থেকে পূরণ। সব option-এ
+     core থাকবে — বিষয়ের বাইরের লেখা আসবে না। */
+  var thumbGeneric={tutorial:1,guide:1,tips:1,bangla:1,beginners:1,beginner:1,step:1,steps:1,rank:1,ranking:1,course:1,video:1,"2026":1,"2025":1};
   var thumbWords=normKw(best).split(" ").filter(function(w){
-      return !NICHE_STOP[w]&&w!=="rank"&&w!=="ranking"});
+      return w&&!NICHE_STOP[w]&&!thumbGeneric[w]});
+  if(thumbWords.length<2){
+    normKw((state.titles&&state.titles[0])||"").split(" ").forEach(function(w){
+      if(thumbWords.length<2&&w&&!NICHE_STOP[w]&&!thumbGeneric[w]&&thumbWords.indexOf(w)<0)thumbWords.push(w);
+    });
+  }
   var thumbCore=titleCase(thumbWords.slice(0,2).join(" ")||best);
   if(/ai search|ai overview/.test(best+" "+base))thumbCore="AI Search";
   state.thumbOptions=teach
-    ?(lang==="en"?[thumbCore+" 5 Mistakes!",thumbCore+" Not Working?","STOP Doing This!"]
-                 :[thumbCore+"-এ ৫টা ভুল!",thumbCore+"-এ Rank হচ্ছে না?","আগে এটা দেখুন!"])
+    ?(lang==="en"?[thumbCore+" 5 Mistakes!",thumbCore+" Not Working?",thumbCore+" Watch First!"]
+                 :[thumbCore+"-এ ৫টা ভুল!",thumbCore+" হচ্ছে না?",thumbCore+" আগে দেখুন!"])
     :[titleCase(best).split(/\s+/).slice(0,3).join(" "),
-      lang==="en"?"Watch Till End!":"শেষটা অবশ্যই দেখুন!",
-      lang==="en"?"Full Video Inside!":"পুরো ভিডিওটা দেখুন!"];
-  if(aiPkg&&aiPkg.thumbnailText)
-    state.thumbOptions[0]=cleanThumbText(aiPkg.thumbnailText);
+      thumbCore+(lang==="en"?" Watch Till End!":" শেষটা দেখুন!"),
+      thumbCore+(lang==="en"?" Full Video!":" পুরোটা দেখুন!")];
+  /* AI thumbnail text শুধু তখনই, যখন তাতে keyword-এর core শব্দ আছে */
+  if(aiPkg&&aiPkg.thumbnailText){
+    var aiThumb=cleanThumbText(aiPkg.thumbnailText);
+    var aiLow=aiThumb.toLowerCase();
+    var coreHit=thumbWords.slice(0,2).some(function(w){return w.length>2&&aiLow.indexOf(w)>=0});
+    if(coreHit)state.thumbOptions[0]=aiThumb;
+  }
   state.thumbOptions=state.thumbOptions.map(cleanThumbText);
   state.thumb=state.thumbOptions[0];
   /* CTR + Retention + Review checklist (Creator trusted note,
@@ -2233,63 +2247,135 @@ function thumbContextObject(ctx,cx,cy,st){
   }
   ctx.restore();
 }
+/* Balanced line split: সব partition দেখে যেটায় লেখা সবচেয়ে বড়
+   ও সমান হয় সেটাই — এক লাইনে লম্বা, অন্য লাইনে ছোট নয়। */
+function thumbFitText(ctx,text,maxW,maxH){
+  var words=String(text||"").trim().split(/\s+/).filter(Boolean);
+  if(!words.length)words=["Watch","This!"];
+  function partitions(arr,k){
+    if(k===1)return[[arr.join(" ")]];
+    var out=[];
+    for(var i=1;i<=arr.length-k+1;i++){
+      partitions(arr.slice(i),k-1).forEach(function(rest){
+        out.push([arr.slice(0,i).join(" ")].concat(rest));
+      });
+    }
+    return out;
+  }
+  var best=null;
+  for(var size=172;size>=70;size-=4){
+    ctx.font='900 '+size+'px "Arial Black",Arial,"Noto Sans Bengali",sans-serif';
+    for(var k=1;k<=Math.min(3,words.length);k++){
+      if(k*size*1.04>maxH)continue;
+      partitions(words,k).forEach(function(lines){
+        var widest=lines.reduce(function(m,l){return Math.max(m,ctx.measureText(l).width)},0);
+        if(widest>maxW)return;
+        var score=size*10-k*6-(widest/maxW)*4;
+        if(!best||score>best.score)best={size:size,lines:lines,widest:widest,score:score};
+      });
+    }
+    if(best&&best.size===size)break;
+  }
+  if(!best){
+    var size2=70;ctx.font='900 '+size2+'px "Arial Black",Arial,"Noto Sans Bengali",sans-serif';
+    while(size2>40&&ctx.measureText(words.join(" ")).width>maxW){size2-=4;ctx.font='900 '+size2+'px "Arial Black",Arial,"Noto Sans Bengali",sans-serif'}
+    best={size:size2,lines:[words.join(" ")],widest:ctx.measureText(words.join(" ")).width};
+  }
+  return best;
+}
 function drawThumbnail(){
   var canvas=$("thumbCanvas");if(!canvas||!canvas.getContext)return;
   var ctx=canvas.getContext("2d"),W=1280,H=720;
   var st=THUMB_STYLES[state.thumbStyle||0]||THUMB_STYLES[0];
   var mainText=cleanThumbText((($("thumbTextInput")&&$("thumbTextInput").value)||state.thumb||"Watch This!"));
+  var subText=String((($("thumbSubInput")&&$("thumbSubInput").value)||"")).trim().toUpperCase().slice(0,44);
   var expr=state.thumbExpr||"thinking",hasFace=expr!=="none";
   var textRight=state.thumbSide==="right";
-  /* মুখ 40% width (512px), লেখা অন্যপাশে */
-  var faceW=512,faceX=textRight?28:W-faceW-28,faceY=18,faceH=512;
-  var textX=textRight?592:56,maxTextW=632;
+  /* Safe margin চারদিকে; person 560px (44% width) পুরো height,
+     লেখা অন্যপাশে 600px zone-এ — কেউ কাউকে ঢাকবে না। */
+  var faceW=hasFace?600:0,faceX=textRight?0:W-faceW,faceY=0,faceH=H;
+  var textX=hasFace?(textRight?632:48):120;
+  var maxTextW=hasFace?544:1020; /* stroke/shadow-এর জায়গাসহ safe */
   ctx.clearRect(0,0,W,H);
-  /* solid উজ্জ্বল background — gradient/diagonal clutter নয় */
-  ctx.fillStyle=st.to;ctx.fillRect(0,0,W,H);
-  /* ১) বড় মুখ: white outline cutout card, চোখ উপরের third-এ */
+  var grad=ctx.createLinearGradient(0,0,W,H);
+  grad.addColorStop(0,st.from);grad.addColorStop(0.55,st.mid);grad.addColorStop(1,st.to);
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  if(hasFace){
+    var glow=ctx.createRadialGradient(faceX+faceW/2,300,60,faceX+faceW/2,300,430);
+    glow.addColorStop(0,"rgba(255,255,255,0.28)");glow.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+  }
+  ctx.fillStyle=st.accent;ctx.fillRect(0,H-14,W,14);
+  /* ১) বড় person/expression: white outline card, মুখ উপরে */
   var photo=state.thumbBg||(hasFace?thumbPhoto(expr):null);
   if(photo){
-    ctx.save();
-    ctx.shadowColor="rgba(0,0,0,0.55)";ctx.shadowBlur=28;ctx.shadowOffsetY=12;
-    ctx.fillStyle="#ffffff";thumbRoundRect(ctx,faceX,faceY,faceW,faceH,36);ctx.fill();
+    /* Premium full-bleed person: card নয়, ছবি edge পর্যন্ত বড়,
+       text-এর দিকে gradient blend, মাঝে accent rim line। */
+    ctx.save();ctx.beginPath();ctx.rect(faceX,0,faceW,H);ctx.clip();
+    var scale=Math.max(faceW/photo.width,H/photo.height)*1.08;
+    var dw=photo.width*scale,dh=photo.height*scale;
+    try{ctx.filter="saturate(1.32) contrast(1.18) brightness(1.05)"}catch(e){}
+    ctx.drawImage(photo,faceX+(faceW-dw)/2,-((dh-H)*0.12),dw,dh);
+    try{ctx.filter="none"}catch(e){}
+    /* text-এর দিকের edge background-এ মিশিয়ে দাও */
+    function hexA(hex,a){var n=parseInt(hex.slice(1),16);return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")"}
+    var blend=ctx.createLinearGradient(textRight?faceW:faceX,0,textRight?faceW-120:faceX+120,0);
+    blend.addColorStop(0,hexA(st.mid,0.92));blend.addColorStop(1,hexA(st.mid,0));
+    ctx.fillStyle=blend;ctx.fillRect(faceX,0,faceW,H);
+    /* নিচে হালকা vignette — premium depth */
+    var vig=ctx.createLinearGradient(0,H-220,0,H);
+    vig.addColorStop(0,"rgba(0,0,0,0)");vig.addColorStop(1,"rgba(0,0,0,0.35)");
+    ctx.fillStyle=vig;ctx.fillRect(faceX,0,faceW,H);
     ctx.restore();
-    ctx.save();thumbRoundRect(ctx,faceX+14,faceY+14,faceW-28,faceH-28,28);ctx.clip();
-    /* square ছবি: width মিলিয়ে বসালে মুখ/চোখ উপরে থাকে */
-    var dw=faceW-28,dh=photo.height*(dw/photo.width);
-    if(dh<faceH-28){dh=faceH-28;dw=photo.width*(dh/photo.height)}
-    try{ctx.filter="saturate(1.2) contrast(1.14)"}catch(e){}
-    ctx.drawImage(photo,faceX+14+(faceW-28-dw)/2,faceY+14,dw,dh);
-    ctx.restore();
+    ctx.fillStyle=st.accent;
+    ctx.fillRect(textRight?faceW-6:faceX,0,6,H);
   }else if(hasFace){
     drawThumbPerson(ctx,expr,st,faceX+faceW/2,!textRight);
   }
-  /* ২) একটাই context object — লেখার নিচে, bottom-right থেকে দূরে */
-  thumbContextObject(ctx,textRight?700:430,592,st);
-  /* ৩) লেখা ৩-৫ শব্দ, বড় — 168px preview-তেও পড়া যায় (min 92px) */
-  var size=150,lines=[];
-  while(size>68){
-    ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
-    lines=thumbWrap(ctx,mainText,maxTextW);
-    var widest=lines.reduce(function(m,l){return Math.max(m,ctx.measureText(l).width)},0);
-    if(lines.length<=3&&widest<=maxTextW&&lines.length*size*1.06<=430)break;
-    size-=6;
-  }
-  ctx.font='900 '+size+'px Arial,"Noto Sans Bengali",sans-serif';
-  lines=thumbWrap(ctx,mainText,maxTextW).slice(0,3);
-  var lineH=size*1.06;
-  var startY=Math.max(78+size/2,292-(lines.length-1)*lineH/2);
+  /* ২) বিশাল bold লেখা: auto-fit, balanced lines, safe zone-এর ভেতরে */
+  var fit=thumbFitText(ctx,mainText,maxTextW,408);
+  var size=fit.size,lines=fit.lines,lineH=size*1.04,blockH=lines.length*lineH;
+  state.thumbFontSize=size;
+  var blockTop=Math.max(64,Math.min(300-blockH/2,512-blockH));
+  ctx.font='900 '+size+'px "Arial Black",Arial,"Noto Sans Bengali",sans-serif';
   ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineJoin="round";
+  var hl=lines.length-1;
+  lines.forEach(function(l,i){if(/[!?০-৯0-9]/.test(l))hl=i});
   lines.forEach(function(line,i){
-    var y=startY+i*lineH;
-    ctx.save();
-    ctx.shadowColor="rgba(0,0,0,0.6)";ctx.shadowBlur=14;ctx.shadowOffsetX=4;ctx.shadowOffsetY=6;
-    ctx.lineWidth=Math.max(14,size*0.15);ctx.strokeStyle="rgba(0,0,0,0.92)";
-    ctx.strokeText(line,textX,y,maxTextW);
-    ctx.fillStyle=(i%2===0)?st.accent:"#ffffff";
-    ctx.fillText(line,textX,y,maxTextW);
-    ctx.restore();
+    var y=blockTop+lineH*i+lineH/2;
+    var lw=ctx.measureText(line).width;
+    if(i===hl&&lines.length>1){
+      ctx.save();
+      ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=16;ctx.shadowOffsetY=7;
+      ctx.fillStyle=st.accent;
+      thumbRoundRect(ctx,textX-16,y-size*0.49,Math.min(lw+36,maxTextW+36),size*0.98,18);ctx.fill();
+      ctx.restore();
+      ctx.fillStyle=st.badgeText;ctx.fillText(line,textX+2,y+2,maxTextW);
+    }else{
+      ctx.save();
+      ctx.shadowColor="rgba(0,0,0,0.65)";ctx.shadowBlur=14;ctx.shadowOffsetX=4;ctx.shadowOffsetY=7;
+      ctx.lineWidth=Math.max(13,size*0.14);ctx.strokeStyle="rgba(0,0,0,0.92)";
+      ctx.strokeText(line,textX,y,maxTextW);
+      ctx.fillStyle=(lines.length===1||i%2===0)?"#ffffff":st.accent;
+      ctx.fillText(line,textX,y,maxTextW);
+      ctx.restore();
+    }
   });
-  /* bottom-right corner (x>1040,y>620) ইচ্ছে করে খালি — duration overlay */
+  /* ৩) নিচে sub-text badge pill — duration corner থেকে দূরে */
+  if(subText){
+    var subSize=36;
+    ctx.font='800 '+subSize+'px Arial,"Noto Sans Bengali",sans-serif';
+    while(subSize>22&&ctx.measureText(subText).width>540){subSize-=2;ctx.font='800 '+subSize+'px Arial,"Noto Sans Bengali",sans-serif'}
+    var subW=Math.min(ctx.measureText(subText).width+52,600);
+    var badgeY=Math.min(blockTop+blockH+30,548);
+    ctx.save();
+    ctx.shadowColor="rgba(0,0,0,0.45)";ctx.shadowBlur=14;ctx.shadowOffsetY=6;
+    ctx.fillStyle="#ffffff";thumbRoundRect(ctx,textX-8,badgeY,subW,56,28);ctx.fill();
+    ctx.restore();
+    ctx.fillStyle=st.badgeText;ctx.textAlign="left";ctx.textBaseline="middle";
+    ctx.fillText(subText,textX+18,badgeY+30,subW-40);
+  }
+  /* bottom-right duration overlay zone (x>1060,y>610) খালি */
 }
 function setupThumbnail(){
   var card=$("thumbCard");if(!card)return;
@@ -3202,7 +3288,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v2-2026-12-21 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
