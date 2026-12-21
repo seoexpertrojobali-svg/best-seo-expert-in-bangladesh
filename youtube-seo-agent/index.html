@@ -900,21 +900,32 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }
   var AI_POWER={"Complete Guide":1,"Ultimate Guide":1,"Easy Guide":1,
     "Best Guide":1,"Best Tips":1,"Ultimate Tips":1,"Step by Step":1};
+  /* Title formula (স্যার 2026-12-21): Keyword + Power Word + Emotional
+     + Modifier। Title বড় হবে না (প্রায় ৬০-৭৫ অক্ষর; keyword লম্বা হলে
+     সামান্য বেশি, সর্বোচ্চ ৮৫)। Keyword-এর দৈর্ঘ্য দেখে Emotional
+     থাকবে কিনা auto — বড় হয়ে গেলে Emotional বাদ। AI title-ও এই
+     নিয়ম না মানলে বাতিল, template title আসবে। */
+  var EMOTIONAL=["৫টা ভুল করছেন?","ভুল করছেন না তো?","আগে এটা দেখুন!",
+    "এই ভুলটা করবেন না!","Stop Making Mistakes","Avoid These Mistakes"];
   function aiTitleOk(title,secs){
     title=String(title||"");
-    if(title.length<85||title.length>98)return false;
+    if(title.length<40||title.length>85)return false;
     if(/[★☆✦✧]/.test(title))return false;
     if(/[^\x00-\x7F\u0980-\u09FF]/.test(title.replace(/[—–]/g,"-")))return false;
     if(/\bhow to how to\b/i.test(title))return false;
-    var m=title.match(/^(.+?) - ([A-Za-z ]+?) \| (.+) 2026$/);
+    var m=title.match(/^(.+?) - ([A-Za-z ]+?)(?: \| (.+))? (2026|For Beginners)$/);
     if(!m||normKw(m[1])!==normKw(best)||!AI_POWER[m[2]])return false;
-    var parts=m[3].split(/, | & /).map(normKw);
-    if(parts.length<4)return false;
+    if(!m[3])return true; /* Emotional auto বাদ (লম্বা keyword) */
+    var parts=m[3].split(/, | & /);
+    if(parts.length>2)return false;
     var secN=(secs||[]).map(normKw);
-    return parts.every(function(p){return secN.indexOf(p)>-1&&aiPhraseOk(p)});
+    return parts.every(function(p){
+      p=p.trim();
+      return EMOTIONAL.indexOf(p)>-1||
+        (secN.indexOf(normKw(p))>-1&&aiPhraseOk(p))});
   }
   var aiPkg=(state.aiPackage&&state.aiPackage.best===best
-    &&(state.aiPackage.secondaryPhrases||[]).length>=4
+    &&(state.aiPackage.secondaryPhrases||[]).length>=1
     &&(state.aiPackage.secondaryPhrases||[]).every(aiPhraseOk)
     &&aiTitleOk(state.aiPackage.title,state.aiPackage.secondaryPhrases)
     )?state.aiPackage:null;
@@ -928,24 +939,24 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   }
   else if(tk==="natok"){state.powerWord="New Bangla Natok";
     state.secondaryPhrases=["new bangla natok","bangla drama","full episode","family drama","romantic natok"];
-    state.titles=[B+" - New Bangla Natok | Full Episode, Bangla Drama, Family Drama & Romantic Natok 2026",B+" — পুরো নাটকটি দেখুন",B+" | Eid Special Bangla Natok"];}
+    state.titles=[B+" - New Bangla Natok | Full Episode 2026",B+" — পুরো নাটকটি দেখুন",B+" | Eid Special Bangla Natok"];}
   else if(tk==="music"){state.powerWord="New Bangla Song";state.titles=[B+" - New Bangla Song | Official Music Video 2026",B+" — Official Music Video",B+" | Hit Song Collection"];}
   else if(tk==="movie"){state.powerWord="Full Movie";state.titles=[B+" - Full Movie | Bangla Cinema 2026",B+" — New Bangla Movie 2026",B+" | Bangla Cinema"];}
   else if(tk==="series"){state.powerWord="New Web Series";state.titles=[B+" - New Web Series | Episode 1 Bangla 2026",B+" — New Web Series Bangla",B+" | Season 1 Episode 1"];}
-  else if(tk==="news"){state.powerWord="Latest Update";state.titles=[B+" - Latest Update | Bangla News Today, Breaking News 2026",B+" — সর্বশেষ আপডেট",B+" | Bangla News Today"];}
-  else if(tk==="funny"){state.powerWord="Funny Video";state.titles=[B+" - Funny Video | Hasir Video, Bangla Comedy Moments 2026",B+" — হাসতে হাসতে শেষ!",B+" | Bangla Comedy Video"];}
+  else if(tk==="news"){state.powerWord="Latest Update";state.titles=[B+" - Latest Update | Bangla News 2026",B+" — সর্বশেষ আপডেট",B+" | Bangla News Today"];}
+  else if(tk==="funny"){state.powerWord="Funny Video";state.titles=[B+" - Funny Video | Hasir Video 2026",B+" — হাসতে হাসতে শেষ!",B+" | Bangla Comedy Video"];}
   else if(sellService&&/doctor|clinic|hospital|dentist/.test((best+" "+base).toLowerCase())){
     state.powerWord="Best Doctor";
-    state.titles=[B+" - Best Doctor | Specialist Review, Doctor Near Me & Health Tips 2026",B+" — Appointment ও Review",B+" | Specialist Doctor in Bangladesh"];}
+    state.titles=[B+" - Best Doctor | Specialist Review 2026",B+" — Appointment ও Review",B+" | Specialist Doctor in Bangladesh"];}
   else if(sellService){
     state.powerWord="Best Service";
-    state.titles=[B+" - Best Service | Trusted Service, Customer Review & Specialist Review 2026",B+" — Review ও Appointment",B+" | Trusted Service in Bangladesh"];}
+    state.titles=[B+" - Best Service | Customer Review 2026",B+" — Review ও Appointment",B+" | Trusted Service in Bangladesh"];}
   else if(tk==="sell"&&sellNat==="recipe"){state.powerWord="Easy Recipe";
     state.secondaryPhrases=["bangla recipe","homemade recipe","recipe at home","cooking tips"];
-    state.titles=[B+" - Easy | Bangla Recipe, Homemade Recipe, Recipe at Home & Cooking Tips 2026",B+" — সহজ রান্না, ধাপে ধাপে",B+" | Bangla Recipe 2026"];}
+    state.titles=[B+" - Easy Recipe | Bangla Recipe 2026",B+" — সহজ রান্না, ধাপে ধাপে",B+" | Bangla Recipe 2026"];}
   else if(sellContent){state.powerWord="Full Video";state.titles=[B+" - Full Video | Best Video Bangla 2026",B+" — পুরো ভিডিওটি দেখুন",B+" | Best Video Bangla"];}
-  else if(tk==="sell"){state.powerWord="Best Price";state.titles=[B+" - Best Price | Product Review, Buy Online & Price in Bangladesh 2026",B+" — কেনার আগে Review দেখুন",B+" | Best Price & Offer"];}
-  else if(tk==="blog"){state.powerWord="Daily Vlog";state.titles=[B+" - Daily Vlog | Bangla Vlog, Daily Life 2026",B+" — আজকের দিনটা যেমন গেল",B+" | Daily Life Vlog"];} 
+  else if(tk==="sell"){state.powerWord="Best Price";state.titles=[B+" - Best Price | Product Review 2026",B+" — কেনার আগে Review দেখুন",B+" | Best Price & Offer"];}
+  else if(tk==="blog"){state.powerWord="Daily Vlog";state.titles=[B+" - Daily Vlog | Bangla Vlog 2026",B+" — আজকের দিনটা যেমন গেল",B+" | Daily Life Vlog"];} 
   else if(teach){
     /* Title নিয়ম (স্যার 2026-12-19): Keyword - Power Word And Year।
        Best keyword শুরুতে exact, তারপর power word (Complete Guide /
@@ -981,64 +992,58 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
           (" "+normKw(best)+" ").indexOf(" "+w+" ")>-1})});
     if(noRepeat.length)powerWords=noRepeat;
     if(!powerWords.length)powerWords=["Complete Guide"];
-    function makeTitle(phrases,power){
-      var list=phrases.map(titleCase);
-      var joined=list.length>1
-        ?list.slice(0,-1).join(", ")+" & "+list[list.length-1]
-        :(list[0]||"");
-      return head+" - "+power+(joined?" | "+joined:"")+" 2026";
+    /* Title formula (স্যার 2026-12-21): Keyword + Power Word +
+       Emotional + Modifier (2026)। Title প্রায় ৬০-৭৫ অক্ষর, mobile-এ
+       পড়া যায়। Keyword-এর দৈর্ঘ্য দেখে auto সিদ্ধান্ত: জায়গা থাকলে
+       Emotional থাকবে, title বড় হয়ে গেলে Emotional বাদ। Tripled-এর
+       জন্য জায়গা থাকলে ১টা অর্থবহ secondary phrase-ও থাকবে — কম
+       tripled চলবে, কিন্তু title বড় করে নয়। */
+    var emotional=(tk==="tips"?"ভুল করছেন না তো?":"৫টা ভুল করছেন?");
+    var modifier="2026";
+    function makeTitle(power,secondary,emo){
+      var parts=[];
+      if(secondary)parts.push(titleCase(secondary));
+      if(emo)parts.push(emo);
+      return head+" - "+power+(parts.length?" | "+parts.join(", "):"")
+        +" "+modifier;
     }
-    /* ৪টা (দরকার হলে ৫টা) secondary phrase-এর সব combination দেখে
-       85-98 chars-এর মধ্যে সেরাটা বাছো: bank-এর আগের phrase আগে,
-       দৈর্ঘ্য 94-এর কাছাকাছি হলে ভালো। */
-    var chosen=null,mainTitle=null;
-    function tryCombos(count){
-      var bestPick=null;
-      function rec(start,pick){
-        if(pick.length===count){
-          for(var pi=0;pi<powerWords.length;pi++){
-            var t=makeTitle(pick,powerWords[pi]);
-            if(t.length<85||t.length>98)continue;
-            var powerPenalty=/guide|tips/i.test(powerWords[pi])?pi*2:40+pi*2;
-            var score=pick.reduce(function(s,x){return s+bank.indexOf(x)},0)
-              +Math.abs(t.length-94)*0.2+powerPenalty;
-            if(!bestPick||score<bestPick.score)
-              bestPick={score:score,phrases:pick.slice(),title:t,power:powerWords[pi]};
-          }
-          return;
-        }
-        for(var i=start;i<bank.length;i++){pick.push(bank[i]);rec(i+1,pick);pick.pop()}
+    var chosen=[],mainTitle=null;
+    /* ধাপ ১: সেরা secondary + Emotional দুটোই (bank-এর আগের phrase আগে) */
+    for(var bi2=0;bi2<bank.length&&!mainTitle;bi2++)
+      for(var pi2=0;pi2<powerWords.length;pi2++){
+        var t1=makeTitle(powerWords[pi2],bank[bi2],emotional);
+        if(t1.length<=75){chosen=[bank[bi2]];mainTitle=t1;
+          state.powerWord=powerWords[pi2];break}
       }
-      rec(0,[]);
-      return bestPick;
+    /* ধাপ ২: secondary বাদ, Emotional থাকবে */
+    for(var pi3=0;pi3<powerWords.length&&!mainTitle;pi3++){
+      var t2=makeTitle(powerWords[pi3],null,emotional);
+      if(t2.length<=75){mainTitle=t2;state.powerWord=powerWords[pi3]}
     }
-    var pick4=tryCombos(4);
-    if(pick4){chosen=pick4.phrases;mainTitle=pick4.title;state.powerWord=pick4.power}
-    else{
-      var pick5=tryCombos(5);
-      if(pick5){chosen=pick5.phrases;mainTitle=pick5.title;state.powerWord=pick5.power}
-      else{var pick3=tryCombos(3);
-        if(pick3){chosen=pick3.phrases;mainTitle=pick3.title;state.powerWord=pick3.power}}
+    /* ধাপ ৩: keyword লম্বা — Emotional auto বাদ, secondary থাকতে পারে */
+    for(var bi3=0;bi3<bank.length&&!mainTitle;bi3++)
+      for(var pi4=0;pi4<powerWords.length;pi4++){
+        var t3=makeTitle(powerWords[pi4],bank[bi3],null);
+        if(t3.length<=80){chosen=[bank[bi3]];mainTitle=t3;
+          state.powerWord=powerWords[pi4];break}
+      }
+    /* ধাপ ৪: শুধু Keyword + Power + Modifier */
+    for(var pi5=0;pi5<powerWords.length&&!mainTitle;pi5++){
+      var t4=makeTitle(powerWords[pi5],null,null);
+      if(t4.length<=85){mainTitle=t4;state.powerWord=powerWords[pi5]}
     }
     if(!mainTitle){
-      /* কোনো combination-ই 85-98-এ মেলেনি (খুব লম্বা/ছোট keyword):
-         ছোট power word + ছোট secondary দিয়ে যতটা কাছে যাওয়া যায়। */
+      /* keyword খুবই লম্বা: সবচেয়ে ছোট power word, emotional বাদ */
       state.powerWord=powerWords[powerWords.length-1];
-      chosen=bank.slice().sort(function(a,b){return a.length-b.length}).slice(0,4);
-      mainTitle=makeTitle(chosen,state.powerWord);
-      while(mainTitle.length>98&&chosen.length>2){
-        chosen.pop();mainTitle=makeTitle(chosen,state.powerWord);
-      }
-      for(var bi=0;bi<bank.length&&mainTitle.length<85;bi++){
-        if(chosen.indexOf(bank[bi])>-1)continue;
-        var candT=makeTitle(chosen.concat([bank[bi]]),state.powerWord);
-        if(candT.length<=98){chosen.push(bank[bi]);mainTitle=candT}
-      }
+      chosen=[];mainTitle=makeTitle(state.powerWord,null,null);
     }
-    state.secondaryPhrases=chosen.slice();
+    /* Description/tags-এর জন্য secondary bank থাকবে, কিন্তু title-এ
+       শুধু chosen phrase-টাই tripled হবে। */
+    state.secondaryPhrases=chosen.concat(
+      bank.filter(function(x){return chosen.indexOf(x)<0}).slice(0,3));
     state.titles=[mainTitle,
-      B+" - "+state.powerWord+" 2026 | "+titleCase(chosen[0]||core0+" tips"),
-      "How to Learn "+B+" — Practical Guide with Examples"];
+      B+" - "+state.powerWord+" | "+emotional+" "+modifier,
+      B+" - "+state.powerWord+" "+modifier];
   }
   else{state.powerWord="Complete Guide";
     state.titles=[B+" - Complete Guide | "+ctype().title.replace(/\s*2026\s*$/,"")+" 2026","কিভাবে "+B+" করবেন? "+aud.bn+" সম্পূর্ণ গাইড",B+" — যে ভুলগুলো সবাই করে, আপনি করবেন না"];}
@@ -2642,7 +2647,7 @@ function render(pool,comp){
   var rankable=state.tags.filter(function(t){return t.split(" ").length>=4&&scriptOk(t)&&!mechanicalTag(t)}).slice(0,6);
   var tripleHint=(function(){
     var tk2=typeKey();
-    if(tk2==="tutorial"||tk2==="tips")return "Title ৮৫–৯৮ অক্ষরে ৪টা প্রাসঙ্গিক secondary phrase (keyword research / website seo / seo audit জাতীয় অর্থবহ phrase) রাখো";
+    if(tk2==="tutorial"||tk2==="tips")return "Title Keyword + Power Word + Emotional + Modifier (প্রায় ৬০–৭৫ অক্ষর) রাখো; বড় হলে Emotional বাদ";
     if(tk2==="sell"&&state.sellNature==="service")return "Title-এ best / near me / appointment / review / in bangladesh জাতীয় service phrase রাখো";
     if(tk2==="sell"&&state.sellNature==="recipe")return "Title-এ easy recipe / at home / bangla recipe জাতীয় phrase রাখো";
     if(tk2==="sell")return "Title-এ price in bangladesh / best price / product review / buy online জাতীয় phrase রাখো";
@@ -2680,7 +2685,7 @@ function render(pool,comp){
     +srow("Keywords in description (আসল check)",kwDesc)
     +srow("Tripled keywords ("+bnNum(tripledCount)+"টি phrase title+description+tags-এ)",tk)
     +(tripledCount?'<p class="meta" style="margin:4px 0 0">✓ Tripled phrase: <b style="color:#0f6b4f">'+tripleInfo.tripled.slice(0,8).map(function(r){return esc(r.tag)}).join(", ")+'</b></p>':"")
-    +(tripledCount<5?'<p class="meta" style="margin:4px 0 0">⚠️ Tripled phrase ৫টার কম (লক্ষ্য অন্তত ৫টা অর্থবহ phrase; generic/nested phrase vidIQ গোনে না)। '+tripleHint+', সেই phrase tag-এর প্রথমে রাখো, description-এ হুবহু বসাও।'
+    +(tripledCount<5?'<p class="meta" style="margin:4px 0 0">ℹ️ Tripled phrase কম — title বড় করে বাড়ানো হয়নি (স্যারের নিয়ম: Keyword + Power Word + Emotional + Modifier, প্রায় ৬০–৭৫ অক্ষর)। '+tripleHint+', সেই phrase tag-এর প্রথমে রাখো, description-এ হুবহু বসাও।'
       +(function(){var near=(tripleInfo.rows||[]).filter(function(r){return r.count===2}).slice(0,4);
         return near.length?'<br>আরেকটু হলেই tripled হবে: <b>'+near.map(function(r){return esc(r.tag)+" ("+(!r.inTitle?"title":!r.inDesc?"description":"")+"-এ নেই)"}).join(", ")+'</b>':""})()
       +'</p>':"")
@@ -2696,7 +2701,7 @@ function render(pool,comp){
   function titleScore(t){
     var low=normKw(t),kw=normKw(state.best),sc=10,f=[];
     if(low.indexOf(kw)===0){sc+=30;f.push("keyword শুরুতে")}else if(low.indexOf(kw)>-1){sc+=15;f.push("keyword আছে")}
-    if(t.length>=85&&t.length<=98){sc+=22;f.push("85-98 অক্ষর")}else if(t.length>=55&&t.length<=100){sc+=12;f.push("দৈর্ঘ্য মোটামুটি")}
+    if(t.length>=55&&t.length<=75){sc+=22;f.push("55-75 অক্ষর, mobile-এ পড়া যায়")}else if(t.length>=45&&t.length<=85){sc+=12;f.push("দৈর্ঘ্য মোটামুটি")}else if(t.length>85){sc-=10;f.push("title বেশি বড়")}
     if(/complete guide|ultimate guide|easy guide|best tips|step by step/.test(low)){sc+=14;f.push("power word আছে")}
     if(/2026/.test(low)){sc+=8;f.push("বছর আছে")}
     var sec=(state.secondaryPhrases||[]).filter(function(ph){return low.indexOf(normKw(ph))>-1}).length;
@@ -3263,7 +3268,7 @@ $("videoAuditBtn").addEventListener("click",function(){
   auditFetch("video",url).then(function(res){
     if(!res.ok){out.innerHTML='<p class="status fail">⚠️ '+(res.data.error==="Secret code required"?"Secret code ঠিক নেই।":"ভিডিও পাওয়া যায়নি, link ঠিক আছে কিনা দেখো।")+"</p>";return}
     var v=res.data,score=0,fixes=[];
-    if(v.title.length>=30&&v.title.length<=100)score+=25;else fixes.push("Title keyword দিয়ে শুরু করে ৮৫–৯৮ অক্ষরে ৩–৪টা secondary phraseসহ রাখো (Day-7 lesson)");
+    if(v.title.length>=30&&v.title.length<=100)score+=25;else fixes.push("Title keyword দিয়ে শুরু করে Keyword + Power Word + Emotional + Modifier, প্রায় ৬০–৭৫ অক্ষরে রাখো; বড় হলে Emotional বাদ");
     if(v.description.length>=200)score+=25;else fixes.push("Description আরো বড় করো, প্রথম লাইনে keyword রাখো");
     var tagCharsAudit=(v.tags||[]).join(", ").length;
     if((v.tags||[]).length>=25&&tagCharsAudit>=450)score+=25;
@@ -3279,9 +3284,9 @@ $("videoAuditBtn").addEventListener("click",function(){
       tripleHtml='<p class="status ok" style="margin:8px 0 0">✓ Tripled keyword <b>'+bnNum(tc.tripled.length)+'টি</b> phrase (title + description + tags): <b>'+tc.tripled.slice(0,8).map(function(r){return esc(r.tag)}).join(", ")+'</b></p>';
       if(tc.tripled.length<5){
         var nearA=(tc.rows||[]).filter(function(r){return r.count===2}).slice(0,4);
-        tripleHtml+='<p class="status" style="margin:8px 0 0">⚠️ Tripled ৫টার কম (লক্ষ্য অন্তত ৫টা অর্থবহ phrase; for beginners / step by step / full course জাতীয় generic আর nested sub-phrase vidIQ গোনে না)। Fix: title ৮৫–৯৮ অক্ষরে ৪টা প্রাসঙ্গিক secondary phrase (keyword research / website seo / seo audit জাতীয়) রাখো, সেই phrase exact tag করে description-এর শুরুর দিকে হুবহু বসাও, junk tag বাদ দাও (Day-8 redo lesson: tool ৭ বললেও vidIQ 2/5)।'
+        tripleHtml+='<p class="status" style="margin:8px 0 0">ℹ️ Tripled কম — generic/nested phrase vidIQ গোনে না, আর title বড় করে tripled বাড়ানো যাবে না। Title বড় করে tripled বাড়াবে না (স্যারের নিয়ম 2026-12-21): Keyword + Power Word + Emotional + Modifier, প্রায় ৬০–৭৫ অক্ষর; জায়গা থাকলে ১টা অর্থবহ secondary phrase, সেই phrase exact tag করে description-এর শুরুর দিকে হুবহু বসাও, junk tag বাদ দাও।'
           +(nearA.length?'<br>আরেকটু হলেই tripled হবে: <b>'+nearA.map(function(r){return esc(r.tag)+" ("+(!r.inTitle?"title":!r.inDesc?"description":"")+"-এ নেই)"}).join(", ")+'</b>':"")+'</p>';
-        fixes.push("Tripled phrase অন্তত ৫টা অর্থবহ করো: title-এ secondary phrase + exact tag + description-এ হুবহু (এখন "+tc.tripled.length+"টি)");
+        fixes.push("Tripled phrase অর্থবহ রাখো: title-এ জায়গা থাকলে ১টা secondary phrase + exact tag + description-এ হুবহু; title বড় করে নয় (এখন "+tc.tripled.length+"টি)");
       }
     }else if(tc.best){
       var missing=[];if(!tc.best.inTitle)missing.push("title");if(!tc.best.inDesc)missing.push("description");
@@ -3386,7 +3391,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
