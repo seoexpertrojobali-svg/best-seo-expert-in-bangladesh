@@ -1381,6 +1381,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     var seoTopic=/\bseo\b|search engine|keyword|backlink|on page|technical seo/.test((best+" "+base).toLowerCase());
     var pat=[];
     if(!/beginners/.test(best)&&(best+" for beginners").length<=45)pat.push(best+" for beginners");
+    if(coreKw.split(" ").length<=3)pat.push(coreKw+" full tutorial");
     if(!/step by step/.test(best)&&(best+" step by step").length<=45)pat.push(best+" step by step");
     pat.push(coreKw);
     if(profile.key==="technical-seo"||profile.key==="seo")pat.push(coreKw+" audit");
@@ -1476,8 +1477,14 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   /* Tag-volume fix: high-volume short tags get priority slots right after
      tier-0 phrases so they are not crowded out by competitor/autocomplete. */
   (function(){
-    var hvPri=allTags.filter(function(t){return tiers[0].indexOf(t)<0&&state.highVolume.indexOf(t)>-1&&t.length<=26}).slice(0,10);
-    allTags=tiers[0].concat(hvPri).concat(allTags.filter(function(t){return tiers[0].indexOf(t)<0&&hvPri.indexOf(t)<0}));
+    /* Ranked-tag study (2026-12-22): ranked tag = ওই tag-এ search
+       rank; ছোট channel broad tag-এ জেতে না, জেতে long-tail/
+       question phrase-এ (autocomplete = আসল demand, কম competition)।
+       তাই real long-tail phrase আগে, broad high-volume সর্বোচ্চ ৫টা। */
+    var longTail=allTags.filter(function(t){
+      return tiers[0].indexOf(t)<0&&t.split(" ").length>=4&&t.length<=42}).slice(0,8);
+    var hvPri=allTags.filter(function(t){return tiers[0].indexOf(t)<0&&longTail.indexOf(t)<0&&state.highVolume.indexOf(t)>-1&&t.length<=26}).slice(0,5);
+    allTags=tiers[0].concat(longTail).concat(hvPri).concat(allTags.filter(function(t){return tiers[0].indexOf(t)<0&&longTail.indexOf(t)<0&&hvPri.indexOf(t)<0}));
   })();
   /* Day-7 lesson: low-volume long tags (title tag, on page optimization,
      internal linking, meta description, how-to-do phrases) go last. */
@@ -1837,9 +1844,11 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     var rest2=state.tags.filter(function(t){return t!==best&&tp2.indexOf(t)<0&&pat2.indexOf(t)<0&&hv2.indexOf(t)<0});
     /* Manual-quality fix (2026-12-22): short high-demand tag লম্বা
        variant-এর আগে — ranked tag হওয়ার সম্ভাবনা short tag-এরই বেশি। */
-    var hvShort=hv2.filter(function(t){return t.length<=20});
-    var hvLong=hv2.filter(function(t){return t.length>20});
-    state.tags=[best].concat(tp2).concat(hvShort).concat(pat2).concat(hvLong).concat(rest2).slice(0,30);
+    var hvShort=hv2.filter(function(t){return t.length<=20}).slice(0,5);
+    var hvLong=hv2.filter(function(t){return hvShort.indexOf(t)<0});
+    /* Order: exact keyword, title phrase, long-tail/specific pattern,
+       তারপর অল্প broad — ranked হওয়ার সম্ভাবনা long-tail-এরই বেশি। */
+    state.tags=[best].concat(tp2).concat(pat2).concat(hvShort).concat(rest2).concat(hvLong).slice(0,30);
   })();
   /* Hashtag final validation: description-এর hashtag line হুবহু
      cleaned list, কোথাও double # থাকবে না। */
@@ -3587,7 +3596,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 title-thumb-core-match-2026-12-21 semantic-thumbnail-object-outcome-2026-12-21 manual-quality-tripled-desc-tags-2026-12-22 analysis-fix-tripled-thumb-tags-2026-12-22 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 title-thumb-core-match-2026-12-21 semantic-thumbnail-object-outcome-2026-12-21 manual-quality-tripled-desc-tags-2026-12-22 analysis-fix-tripled-thumb-tags-2026-12-22 ranked-tag-longtail-2026-12-22 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
