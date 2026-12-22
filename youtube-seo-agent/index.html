@@ -841,7 +841,7 @@ function topicProfile(best,base){
      steps:["Website audit করা","সমস্যার list বানানো","Title/meta ঠিক করা","Internal link সাজানো","Search Console-এ index request"],
      related:"seo website audit tips checklist google ranking search console backlink wordpress marketing traffic"}],
    [/marketing/,{key:"marketing",
-     secondary:["digital marketing","marketing strategy","content marketing","lead generation","social media marketing","brand growth","email marketing"],
+     secondary:["digital marketing","marketing strategy","content marketing","lead generation","social media marketing","brand growth","email marketing","marketing tips","online marketing","business growth","marketing plan"],
      banned:["keyword research","technical seo"],
      steps:["Target audience ঠিক করা","Content plan বানানো","Campaign চালানো","Result মেপে optimize করা"],
      related:"digital marketing strategy content lead generation social media brand email"}]
@@ -887,7 +887,10 @@ function tagTopicRelated(t,profile,coreKw){
    bare "AI Search-এ ৫টা ভুল!" নয়, কারণ তাতে মনে হয় AI search
    করাই শেখানো হচ্ছে, website-কে AI search-এ আনা নয়। */
 function semanticThumbnail(best,base,title,lang){
-  var norm=String((best||"")+" "+(base||"")+" "+(title||"")).toLowerCase()
+  /* Analysis fix (2026-12-22): object+place শুধু keyword/niche থেকে —
+     title-এর secondary ("Video Ranking") থেকে নিলে youtube seo-তে
+     ভুল করে "Video YouTube-এ আসবে?" হতো। */
+  var norm=String((best||"")+" "+(base||"")).toLowerCase()
     .replace(/[^a-z0-9\u0980-\u09FF]+/g," ").replace(/\s+/g," ").trim();
   var place=/\bai search\b/.test(norm)?"AI Search"
     :/\bai overview\b/.test(norm)?"AI Overview"
@@ -1098,8 +1101,12 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
        title-এ আসবে না। Core bank না থাকলে আগের মতো, তবে সর্বোচ্চ
        ১টা secondary যাতে বাইরের বিষয় প্রধান না হয়। */
     var bankCore=bank.filter(hasCorePhrase);
-    var bankTop=(bankCore.length?bankCore:bank).slice(0,6),combos=[];
-    var maxSec=bankCore.length?3:1;
+    /* Analysis fix (2026-12-22): core gate শুধু ai-search-এ কড়া —
+       অন্য niche-এ profile bank-ই topic-relevant, কিন্তু maxSec=1
+       থাকায় tripled ২টায় আটকে যেত। এখন ২টা secondary পর্যন্ত,
+       core bank শক্ত হলে ৩টা; Emotional জায়গা থাকলেই। */
+    var bankTop=(bankCore.length>=2?bankCore:bank).slice(0,6),combos=[];
+    var maxSec=bankCore.length>=3?3:2;
     function addCombo(sec,emo,power){
       var t=makeTitle(power,sec,emo);
       if(t.length>85)return;
@@ -1731,6 +1738,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
       /^(how|what|why) (basics|mistakes|results|tips|guide|tutorial|checklist|examples|strategy|tools)$/.test(t)||
       /^get your\b/.test(t)||/\bstep by step$/.test(t)&&t.split(" ").length>4||
       /^how to (tutorial|guide|tips|checklist|examples|strategy|tools|mistakes)\b/.test(t)||
+      /\bexplained$/.test(t)||/^learn\b/.test(t)||
       /\b(guide guide|tips tips|tutorial tutorial)\b/.test(t)}
     state.tags=state.tags.filter(function(t){return !junkTag(t)&&(t.split(" ").length>1||/^(seo|ai|youtube|facebook|instagram|wordpress|freelancing)$/.test(t)||t===best)});
     var variants=[];
@@ -1742,12 +1750,15 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      .concat((profile.secondary||[]).map(function(ph){return ph+" explained"}))
      .concat((profile.secondary||[]).map(function(ph){return ph+" guide"}))
      .concat((profile.secondary||[]).map(function(ph){return ph+" checklist"}))
+     .concat((profile.secondary||[]).map(function(ph){return ph+" tips"}))
+     .concat([coreKw+" bangla",coreKw+" course",coreKw+" bangla tutorial"])
      .concat((profile.secondary||[]).map(function(ph){return ph+" step by step"}))
      .concat((function(){var sc=coreKw.replace(/^(how to|what is|why|how)\s+/,"")
          .split(" ").filter(function(w){
            return !/^(how|to|in|on|for|the|a|an|of|rank|ranking)$/.test(w)})
          .slice(0,2).join(" ");
        return [sc+" tutorial",sc+" guide",sc+" checklist",sc+" tips",
+         sc+" bangla",
          sc+" for beginners",sc+" step by step"]})())
      .concat(state.highVolume||[])
      .forEach(function(t){t=String(t).toLowerCase().trim();
@@ -1782,7 +1793,13 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
             splitDone=true;
           }
         }
-        if(!splitDone)break;
+        if(!splitDone){
+          /* Analysis fix (2026-12-22): লম্বা tag-এ জায়গা আটকে count
+             ২৫-এর নিচে থাকলে সবচেয়ে লম্বা অপ্রয়োজনীয় tag ফেলে
+             ছোট tag-এর জায়গা করো — count বাড়ানোই আগে। */
+          if(victim>=0&&state.tags.length<25&&chars>450){
+            state.tags.splice(victim,1);continue}
+          break}
         continue;
       }
       unused.sort(function(a,b){return b.length-a.length});
@@ -1911,7 +1928,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   /* Thumbnail text অবশ্যই keyword/title থেকে: core শব্দ best keyword
      থেকে, দরকার হলে title-এর প্রথম অংশ থেকে পূরণ। সব option-এ
      core থাকবে — বিষয়ের বাইরের লেখা আসবে না। */
-  var thumbGeneric={tutorial:1,guide:1,tips:1,bangla:1,beginners:1,beginner:1,step:1,steps:1,rank:1,ranking:1,course:1,video:1,"2026":1,"2025":1};
+  var thumbGeneric={tutorial:1,guide:1,tips:1,bangla:1,beginners:1,beginner:1,step:1,steps:1,rank:1,ranking:1,course:1,video:1,videos:1,do:1,make:1,get:1,use:1,learn:1,start:1,create:1,build:1,your:1,with:1,for:1,"2026":1,"2025":1};
   var thumbWords=normKw(best).split(" ").filter(function(w){
       return w&&!NICHE_STOP[w]&&!thumbGeneric[w]});
   if(!thumbWords.length){
@@ -3389,7 +3406,7 @@ function isRealTriplePhrase(n){
      ব্যতিক্রম: লম্বা আসল topic শব্দ + tutorial/course (wordpress
      tutorial) চলবে। */
   var topicWords=w.filter(function(x){
-    return !TRIPLE_STOP[x]&&(x.length>=3||x==="seo"||x==="ai")});
+    return !TRIPLE_STOP[x]&&(x.length>=3||x==="seo"||x==="ai"||x==="ad"||x==="ads")});
   if(topicWords.length>=2)return true;
   return topicWords.length===1&&topicWords[0].length>=5&&
     w.every(function(x){return x===topicWords[0]||TRIPLE_STOP[x]||
@@ -3570,7 +3587,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 title-thumb-core-match-2026-12-21 semantic-thumbnail-object-outcome-2026-12-21 manual-quality-tripled-desc-tags-2026-12-22 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 title-thumb-core-match-2026-12-21 semantic-thumbnail-object-outcome-2026-12-21 manual-quality-tripled-desc-tags-2026-12-22 analysis-fix-tripled-thumb-tags-2026-12-22 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
