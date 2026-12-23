@@ -985,7 +985,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
      থাকবে কিনা auto — বড় হয়ে গেলে Emotional বাদ। AI title-ও এই
      নিয়ম না মানলে বাতিল, template title আসবে। */
   var EMOTIONAL=["৫টা ভুল করছেন?","৫টা ভুল!","ভুল করছেন না তো?","আগে এটা দেখুন!",
-    "এই ভুলটা করবেন না!","Stop Making Mistakes","Avoid These Mistakes","5 Mistakes!"];
+    "এই ভুলটা করবেন না!","Stop Making Mistakes","Avoid These Mistakes","5 Mistakes!","Client পাওয়ার উপায়!"];
   function aiTitleOk(title,secs){
     title=String(title||"");
     if(title.length<40||title.length>85)return false;
@@ -995,13 +995,9 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     var m=title.match(/^(.+?) - ([A-Za-z ]+?)(?: \| (.+))? (2026|For Beginners)$/);
     if(!m||normKw(m[1])!==normKw(best)||!AI_POWER[m[2]])return false;
     if(!m[3])return true; /* Emotional auto বাদ (লম্বা keyword) */
-    var parts=m[3].split(/, | & /);
-    if(parts.length>3)return false;
-    var secN=(secs||[]).map(normKw);
-    return parts.every(function(p){
-      p=p.trim();
-      return EMOTIONAL.indexOf(p)>-1||
-        (secN.indexOf(normKw(p))>-1&&aiPhraseOk(p))});
+    /* অর্থ-ঠিক fix (2026-12-23): AI title-এও secondary phrase নয় —
+       শুধু Emotional অংশ থাকবে, নইলে পুরো AI package বাতিল। */
+    return EMOTIONAL.indexOf(m[3].trim())>-1;
   }
   var aiPkg=(state.aiPackage&&state.aiPackage.best===best
     &&(state.aiPackage.secondaryPhrases||[]).length>=1
@@ -1037,127 +1033,74 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   else if(tk==="sell"){state.powerWord="Best Price";state.titles=[B+" - Best Price | Product Review 2026",B+" — কেনার আগে Review দেখুন",B+" | Best Price & Offer"];}
   else if(tk==="blog"){state.powerWord="Daily Vlog";state.titles=[B+" - Daily Vlog | Bangla Vlog 2026",B+" — আজকের দিনটা যেমন গেল",B+" | Daily Life Vlog"];} 
   else if(teach){
-    /* Title নিয়ম (স্যার 2026-12-19): Keyword - Power Word And Year।
-       Best keyword শুরুতে exact, তারপর power word (Complete Guide /
-       Ultimate Guide / Easy Guide / Best Tips — intent অনুযায়ী), মাঝে
-       topic-এর ৪টা অর্থবহ secondary phrase, শেষে 2026। Secondary
-       phrase প্রতিটা tag + description-এ exact থাকবে, তাই bestসহ
-       অন্তত ৫টা সত্যিকারের tripled phrase হবে। Generic pad দিয়ে
-       title ভরানো বন্ধ — ওগুলো vidIQ tripled গোনে না। */
-    var core0=best.replace(/\s+(tutorial|bangla|2026|tips|full course|course)$/,"").replace(/\s+(tutorial|bangla|2026|tips|full course|course)$/,"");
+    /* Title অর্থ-ঠিক fix (স্যার 2026-12-23): title শুধু
+       Keyword + Power Word + Emotional + Modifier (2026), ৬০-৭৫
+       অক্ষর। Secondary phrase title-এ ঢুকবে না — ওগুলো tripled-এর
+       লোভে title-এর অর্থ বদলে দিত (যেমন Lead Generation Strategy
+       title-এ "Landing Page, Sales Funnel")। Secondary phrase
+       description + tags-এ থাকবে, title keyword-এর অর্থেই থাকবে।
+       Keyword লম্বা হলে Emotional auto বাদ, তারপর ছোট Power Word। */
     var topic=(best+" "+base).toLowerCase();
-    var banglaTitle=/bangla/.test(topic);
-    /* Secondary phrase আসল practical বিষয় থেকে (Creator শিক্ষা):
-       Technical SEO-তে Keyword Research জাতীয় off-topic নয়। */
-    var bank=profile.secondary.slice();
-    /* best keyword-এর ভেতরে থাকা phrase (nested) secondary হবে না */
-    bank=bank.filter(function(x){
+    var bank=profile.secondary.slice().filter(function(x){
       return isRealTriplePhrase(x)&&
         (" "+normKw(best)+" ").indexOf(" "+normKw(x)+" ")<0&&
         normKw(x).indexOf(normKw(best))<0});
-    var head=B+((banglaTitle&&!/bangla/.test(best))?" Bangla":"");
-    /* Power word intent অনুযায়ী; best keyword-এ আগে থেকে থাকলে বাদ।
-       লম্বা power word-এ title 98 ছাড়ালে ছোটটা (Easy/Best Guide) নেওয়া
-       হয়, যাতে ৪টা secondary phrase-ই থাকে আর tripled অন্তত ৫টা হয়। */
+    /* Keyword-এর শেষে 2026 থাকলে Modifier দুবার নয় — বছরটা শেষেই
+       একবার আসবে, keyword-এর বাকি অর্থ হুবহু থাকবে। Bangla জুড়ে
+       keyword বদলানোও বন্ধ। */
+    var head=titleCase(best.replace(/\s+2026$/,""));
     var powerWords=(tk==="tips"
-      ?["Best Tips","Easy Guide","Ultimate Tips","Complete Guide","Best","Easy","Ultimate"]
-      :["Complete Guide","Ultimate Guide","Easy Guide","Best Guide","Step by Step","Complete","Ultimate","Easy"])
-      .filter(function(p){return (" "+normKw(best)+" ").indexOf(" "+normKw(p)+" ")<0});
-    /* best keyword-এ Tips/Guide আগে থাকলে সেই শব্দের power word বাদ —
-       "Youtube SEO Tips - Best Tips" জাতীয় পুনরাবৃত্তি নয়। */
-    var noRepeat=powerWords.filter(function(p){
-      return !normKw(p).split(" ").some(function(w){
+      ?["Best Tips","Easy Guide","Ultimate Tips","Complete Guide"]
+      :["Complete Guide","Easy Guide","Ultimate Guide","Best Guide","Step by Step"])
+      .filter(function(pw){return (" "+normKw(best)+" ").indexOf(" "+normKw(pw)+" ")<0});
+    var noRepeat=powerWords.filter(function(pw){
+      return !normKw(pw).split(" ").some(function(w){
         return /^(tips|guide|tutorial|course)$/.test(w)&&
           (" "+normKw(best)+" ").indexOf(" "+w+" ")>-1})});
     if(noRepeat.length)powerWords=noRepeat;
-    if(!powerWords.length)powerWords=["Complete Guide"];
-    /* Title formula (স্যার 2026-12-21): Keyword + Power Word +
-       Emotional + Modifier (2026)। Title প্রায় ৬০-৭৫ অক্ষর, mobile-এ
-       পড়া যায়। Keyword-এর দৈর্ঘ্য দেখে auto সিদ্ধান্ত: জায়গা থাকলে
-       Emotional থাকবে, title বড় হয়ে গেলে Emotional বাদ। Tripled-এর
-       জন্য জায়গা থাকলে ১টা অর্থবহ secondary phrase-ও থাকবে — কম
-       tripled চলবে, কিন্তু title বড় করে নয়। */
-    /* Ahrefs/Semrush study (2026-12-21): search title ৫০-৬৫ অক্ষরে
-       সবচেয়ে পরিষ্কার, keyword সামনে, number/power word, thumbnail
-       curiosity বিক্রি করে। স্যারের formula-র ভেতরেই (Keyword +
-       Power Word + Emotional + Modifier, ৬০-৭৫) সব combination
-       হিসাব করে সেরাটা auto বাছা হয়: অর্থবহ secondary phrase যত
-       বেশি (tripled), Emotional থাকলে বাড়তি, কিন্তু ৭৫ ছাড়ালে
-       Emotional/secondary auto বাদ — title বড় করে tripled নয়। */
-    var emotionalOpts=tk==="tips"
-      ?["ভুল করছেন না তো?","৫টা ভুল!",""]
-      :["৫টা ভুল করছেন?","৫টা ভুল!",""];
+    if(!powerWords.length)powerWords=["Easy Guide"];
+    /* Emotional keyword-এর অর্থ অনুযায়ী: keyword-এই mistakes/problem
+       থাকলে আবার "৫টা ভুল" নয়; client/sell intent-এ ভুলের ভয় নয়। */
+    var emotionalOpts;
+    if(/\b(mistakes?|errors?|problems?|why)\b/.test(topic))
+      emotionalOpts=["আগে এটা দেখুন!","এই ভুলটা করবেন না!",""];
+    else if(state.intentMode==="client"||/\b(services|expert|agency|consultant)\b/.test(topic))
+      emotionalOpts=["Client পাওয়ার উপায়!","আগে এটা দেখুন!",""];
+    else if(tk==="tips")
+      emotionalOpts=["ভুল করছেন না তো?","৫টা ভুল!","আগে এটা দেখুন!",""];
+    else
+      emotionalOpts=["৫টা ভুল করছেন?","৫টা ভুল!","আগে এটা দেখুন!",""];
     var modifier="2026";
-    function makeTitle(power,secondaries,emo){
-      var parts=(secondaries||[]).map(titleCase);
-      if(emo)parts.push(emo);
-      return head+" - "+power+(parts.length?" | "+parts.join(", "):"")
-        +" "+modifier;
+    function makeTitle(power,emo){
+      return head+" - "+power+(emo?" | "+emo:"")+" "+modifier;
     }
-    var strongPower=powerWords.filter(function(p){return /guide|tips|step/i.test(p)});
-    if(!strongPower.length)strongPower=powerWords;
-    /* Title-এর secondary শুধু core phrase-ওয়ালা (ai search ...) —
-       core bank থাকলে AI Overview/LLM SEO জাতীয় বাইরের বিষয়
-       title-এ আসবে না। Core bank না থাকলে আগের মতো, তবে সর্বোচ্চ
-       ১টা secondary যাতে বাইরের বিষয় প্রধান না হয়। */
-    var bankCore=bank.filter(hasCorePhrase);
-    /* Analysis fix (2026-12-22): core gate শুধু ai-search-এ কড়া —
-       অন্য niche-এ profile bank-ই topic-relevant, কিন্তু maxSec=1
-       থাকায় tripled ২টায় আটকে যেত। এখন ২টা secondary পর্যন্ত,
-       core bank শক্ত হলে ৩টা; Emotional জায়গা থাকলেই। */
-    var bankTop=(bankCore.length>=2?bankCore:bank).slice(0,6),combos=[];
-    var maxSec=bankCore.length>=3?3:2;
-    function addCombo(sec,emo,power){
-      var t=makeTitle(power,sec,emo);
-      if(t.length>85)return;
-      /* Manual-quality fix (2026-12-22): অর্থবহ secondary phrase-ই
-         tripled বাড়ায়, Emotional নয়। লম্বা keyword-এ Emotional
-         secondary-কে হারিয়ে tripled ১টায় আটকে রাখত — এখন secondary
-         আগে, জায়গা থাকলে তবেই Emotional (স্যারের নিয়ম)। */
-      var secScore=sec.reduce(function(a,ph){
-        return a+36-bank.indexOf(ph)*2-Math.max(0,ph.length-16)*0.4},0);
-      var score=secScore+(emo?(emo.length>10?26:22):0)
-        +(/complete|ultimate/i.test(power)?12:/guide|tips|step/i.test(power)?8:0)
-        -(t.length>75?(t.length-75)*4:0)
-        -(t.length<55?(55-t.length)*0.5:0)
-        -strongPower.indexOf(power)*1.5;
-      combos.push({title:t,sec:sec.slice(),emo:emo,power:power,score:score});
-    }
-    var subsets=[[]];
-    bankTop.forEach(function(ph){subsets.push([ph])});
-    if(maxSec>=2)for(var i1=0;i1<bankTop.length;i1++)
-      for(var i2=i1+1;i2<bankTop.length;i2++)
-        subsets.push([bankTop[i1],bankTop[i2]]);
-    if(maxSec>=3)for(var j1=0;j1<Math.min(4,bankTop.length);j1++)
-      for(var j2=j1+1;j2<Math.min(5,bankTop.length);j2++)
-        for(var j3=j2+1;j3<Math.min(6,bankTop.length);j3++)
-          subsets.push([bankTop[j1],bankTop[j2],bankTop[j3]]);
-    subsets.forEach(function(sec){
-      emotionalOpts.forEach(function(emo){
-        strongPower.slice(0,3).forEach(function(pw){addCombo(sec,emo,pw)});
+    var combos=[];
+    powerWords.forEach(function(pw,pi){
+      emotionalOpts.forEach(function(emo,ei){
+        var t=makeTitle(pw,emo);
+        var score=0;
+        if(t.length>=60&&t.length<=75)score+=100-Math.abs(68-t.length);
+        else if(t.length<60)score+=40-(60-t.length)*2;
+        else score+=40-(t.length-75)*6;
+        if(emo)score+=25-ei*3;
+        score-=pi*2;
+        combos.push({title:t,emo:emo,power:pw,score:score});
       });
     });
     combos.sort(function(a,b){return b.score-a.score||a.title.length-b.title.length});
-    var within=combos.filter(function(c){return c.title.length<=75});
-    var pick=(within.length?within:combos)[0];
-    var chosen=pick?pick.sec:[],mainTitle=pick?pick.title:null;
-    if(pick)state.powerWord=pick.power;
-    if(!mainTitle){
-      state.powerWord=powerWords[powerWords.length-1];
-      chosen=[];mainTitle=makeTitle(state.powerWord,[],"");
-    }
-    state.secondaryPhrases=chosen.concat(
-      (bankCore.length?bankCore:bank)
-        .filter(function(x){return chosen.indexOf(x)<0})
-        .slice(0,Math.max(0,4-chosen.length)));
+    var pick=combos[0];
+    state.powerWord=pick.power;
+    /* Secondary শুধু description/tags-এর জন্য, title-এর জন্য নয়। */
+    var bankCore=bank.filter(hasCorePhrase);
+    state.secondaryPhrases=(bankCore.length?bankCore:bank).slice(0,4);
     var altTitles=[];
     combos.forEach(function(c){
-      if(altTitles.length<2&&c.title!==mainTitle&&c.title.length<=75&&
+      if(altTitles.length<2&&c.title!==pick.title&&c.title.length<=78&&
          altTitles.indexOf(c.title)<0)altTitles.push(c.title);
     });
-    state.titles=[mainTitle].concat(altTitles);
+    state.titles=[pick.title].concat(altTitles);
     while(state.titles.length<3)
-      state.titles.push(B+" - "+state.powerWord+" "+modifier);
+      state.titles.push(head+" - "+state.powerWord+" "+modifier);
   }
   else{state.powerWord="Complete Guide";
     state.titles=[B+" - Complete Guide | "+ctype().title.replace(/\s*2026\s*$/,"")+" 2026","কিভাবে "+B+" করবেন? "+aud.bn+" সম্পূর্ণ গাইড",B+" — যে ভুলগুলো সবাই করে, আপনি করবেন না"];}
@@ -2764,7 +2707,7 @@ function render(pool,comp){
     el.innerHTML=(tc0.tripled.length>=5
       ?"✅ <b>Tripled keyword "+bnNum(tc0.tripled.length)+"টি</b> (অর্থবহ phrase, title + description + tags exact): <b>"+tc0.tripled.slice(0,8).map(function(r){return esc(r.tag)}).join(", ")+"</b><br>⚠️ <b>Title, Description, Tags হুবহু বসাও — একটা tag-ও বাদ দেবে না, title ছোট/বদল করবে না।</b> সব tag relevant করে সাজানো, junk নেই; বাদ দিলেই tripled ও tag volume ভেঙে vidIQ score কমবে (Day-8 redo lesson)।"
       :"⚠️ <b>Tripled keyword মাত্র "+bnNum(tc0.tripled.length)+"টি</b> (লক্ষ্য অন্তত ৫টা অর্থবহ phrase)। Title, Description, Tags হুবহু বসাও, একটা tag-ও বাদ দেবে না।")
-      +"<br>🏷️ <b>Title গঠন: Keyword - Power Word + Curiosity hook | secondary phrase Year</b>"+(state.aiSource?" · 🤖 <b>AI title</b> ("+esc(state.aiSource)+")":" · template title (AI আসেনি)")+" · Description-এর প্রথম লাইনে keyword · Tag #1-এ best keyword।"
+      +"<br>🏷️ <b>Title গঠন: Keyword + Power Word + Emotional + Modifier (2026), ৬০–৭৫ অক্ষর</b>"+(state.aiSource?" · 🤖 <b>AI title</b> ("+esc(state.aiSource)+")":" · template title (AI আসেনি)")+" · Description-এর প্রথম লাইনে keyword · Tag #1-এ best keyword।"
       +"<br>📋 <b>Title, Description, Tags copy করলেই</b> (বা নিচে Copy All চাপলেই) এখানে <b>Score</b> দেখাবে।";
   })();
   $("moreDetails").classList.remove("hidden");
@@ -3596,7 +3539,7 @@ $("keyword").addEventListener("keydown",function(e){if(e.key==="Enter")run()});
 try{sessionStorage.removeItem("ytSeoCode")}catch(e){} $("code").value="";
 })();
 </script>
-<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 title-thumb-core-match-2026-12-21 semantic-thumbnail-object-outcome-2026-12-21 manual-quality-tripled-desc-tags-2026-12-22 analysis-fix-tripled-thumb-tags-2026-12-22 ranked-tag-longtail-2026-12-22 -->
+<!-- version: weekly-backend-data-2026-12-16 deploy-retry-2026-12-17 score-align-2026-12-17 tripled-audit-2026-12-17 intent-fix-2026-12-17 real-data-2026-12-17 fallback-chain-2026-12-17 unlock-retry-2026-12-17 stale-code-fix-2026-12-17 bugfix-live-test-2026-12-17 sell-intent-tagfill-2026-12-17 growth-audit-2026-12-17 tripled-phrases-2026-12-17 vidiq-optional-2026-12-17 vidiq-handshake-2026-12-17 vidiq-tool-discovery-2026-12-17 vidiq-table-2026-12-17 compact-research-2026-12-17 tripled-6-8-lesson-2026-12-17 doctor-service-script-fix-2026-12-17 blank-intent-parallel-2026-12-17 tripled-guarantee-2026-12-18 tripled-real-title-junkfix-2026-12-19 keyword-powerword-year-2026-12-19 sir-tag-pattern-2026-12-19 ai-title-curiosity-2026-12-19 creator-topic-lesson-2026-12-19 trusted-note-redev-2026-12-19 total-audit-fix-2026-12-19 tag-volume-suggested-study-2026-12-19 ahrefs-backend-2026-12-19 thumbnail-generator-2026-12-19 thumbnail-ctr-design-2026-12-19 thumbnail-expression-auto-topic-2026-12-19 thumbnail-professional-figure-2026-12-19 canva-thumbnail-permanent-2026-12-19 thumbnail-emotion-auto-2026-12-19 thumbnail-real-reaction-photo-2026-12-19 thumbnail-more-reactions-2026-12-19 thumbnail-3element-rule-2026-12-19 weekly-autocomplete-description-score-2026-12-21 quality-fix-2026-12-21 thumbnail-canva-v3-example-style-2026-12-21 strict-ai-validation-2026-12-21b title-formula-keyword-power-emotional-modifier-2026-12-21 quality-auto-output-2026-12-21 ahrefs-study-complete-2026-12-21 keyword-core-gate-rankmath-fix-2026-12-21 title-thumb-core-match-2026-12-21 semantic-thumbnail-object-outcome-2026-12-21 manual-quality-tripled-desc-tags-2026-12-22 analysis-fix-tripled-thumb-tags-2026-12-22 ranked-tag-longtail-2026-12-22 title-meaning-formula-2026-12-23 -->
 <!-- search-power-2026-12-21: competitor lesson, additive only -->
 <section class="card" id="searchPowerCard"><div class="head"><h2>🚀 Search Ranking Power Check</h2></div>
 <p class="meta">Low-subscriber video search-এ ওপরে আসে exact long-tail + language match + এক video এক promise হলে। Research-এর পর check করো।</p>
