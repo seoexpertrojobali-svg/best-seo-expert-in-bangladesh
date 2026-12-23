@@ -13,6 +13,8 @@ Official website and free SEO tools by [Rojob Ali](https://seoexpertrojobali.git
 - See [recent work and portfolio](https://seoexpertrojobali.github.io/best-seo-expert-in-bangladesh/portfolio/).
 - Connect on [LinkedIn](https://www.linkedin.com/in/rojobali-seospecialist/) and watch tutorials on [YouTube](https://www.youtube.com/@seomasteryrojob).
 
+Start here: [Meherpur SEO services and price overview](https://seoexpertrojobali.github.io/best-seo-expert-in-bangladesh/) — what is offered, what it costs, and how to get a free quote.
+
 ## Services
 
 SEO, local SEO and Google Maps, keyword research, on-page and technical SEO, social media marketing, lead generation, and YouTube SEO for businesses in Meherpur, Khulna, Bangladesh, and internationally. Start from [the homepage](https://seoexpertrojobali.github.io/best-seo-expert-in-bangladesh/) to get a quote.
