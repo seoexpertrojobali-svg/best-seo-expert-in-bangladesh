@@ -176,7 +176,7 @@
   document.head.appendChild(css);
 
   var state = { rows:[], shown:PAGE, q:'', group:'All keywords', intent:'all', source:'all', maxKd:100, minMsv:0, sort:'rank', dir:1, selected:new Set() };
-  function decorate(rows){ rows.forEach(function(r){ r._intent=intentOf(r.keyword); r._groups=groupsOf(r); }); return rows; }
+  function decorate(rows){ rows.forEach(function(r){ r.best=!!(r.best||r.highlight); if(r.msv==null&&r.msvLabel) r.msv=Number(String(r.msvLabel).replace(/[^0-9.]/g,''))||null; if(r.da==null&&r.daSummary) r.da=r.daSummary; if(r.pa==null&&r.paSummary) r.pa=r.paSummary; if(r.msvSource==='estimate'||r.cpcSource==='estimate') r.estimate=true; r._intent=intentOf(r.keyword); r._groups=groupsOf(r); }); return rows; }
   function groupCounts(rows){
     var counts={ 'All keywords':rows.length }, topics={};
     var stop={the:1,and:1,for:1,with:1,your:1,near:1,best:1,how:1,what:1,free:1,online:1};
