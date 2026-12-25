@@ -370,11 +370,11 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
     <div class="thumb-grid">
       <div>
         <label for="thumbTextInput">বড় লেখা — ৩–৫ শব্দ (বেশি হলে tool ছোট করে দেবে)</label>
-        <input id="thumbTextInput" type="text" maxlength="52" autocomplete="off" placeholder="যেমন: Technical SEO ৫টা ভুল!">
+        <input id="thumbTextInput" type="text" autocomplete="off" placeholder="যেমন: Technical SEO ৫টা ভুল!">
       </div>
       <div>
         <label for="thumbSubInput">নিচের ছোট লেখা</label>
-        <input id="thumbSubInput" type="text" maxlength="44" autocomplete="off" value="STEP BY STEP • FULL GUIDE">
+        <input id="thumbSubInput" type="text" autocomplete="off" value="STEP BY STEP • FULL GUIDE">
       </div>
     </div>
     <label>Style বেছে নাও</label>
@@ -919,7 +919,7 @@ function semanticThumbnail(best,base,title,lang){
       ?[obj+" in "+place+"?","Get "+obj+" in "+place+"!",obj+" "+place+" Ready?"]
       :[obj+" "+place+"-\u098f \u0986\u09b8\u09ac\u09c7?",obj+" "+place+"-\u098f \u0986\u09a8\u09c1\u09a8!",place+"-\u098f "+obj+" \u09a6\u09c7\u0996\u09be\u09ac\u09c7?"]};
 }
-function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
+/* Priya 12:43 final gate: title=keyword+power+emotional+modifier 60-75 chars, no secondary angle; description topic-only, exactly 3 hashtags; tags 25-30, 480-498 chars, relevant, best first; tripled honest (real only, never padded). */ function priyaTitle(best,teach,bangla){var kw=titleCase(best);var powers=teach?["Complete Guide","Step-by-Step Complete Guide","Full Practical Guide","Complete Beginner Guide","Practical Step-by-Step Guide"].concat(kw.length>40?["Guide"]:[]):["Full Video","Complete Full Video","Watch the Full Video","Full Episode"];var emos=bangla?(teach?["৫টা ভুল করছেন?","এই ভুলগুলো কি আপনিও করছেন?","শুরু করার আগে এটা জানুন!","ভুল করছেন?","না জানলে পিছিয়ে পড়বেন!"]:["শেষ পর্যন্ত দেখুন!","না দেখলে মিস করবেন!","শেষটা দেখলেই বুঝবেন!"]):(teach?["5 Mistakes to Avoid!","Are You Making These Mistakes?","Watch This Before You Start!","Mistakes to Avoid!","Don't Fall Behind!"]:["Watch Till the End!","Don't Miss the Ending!"]);var mods=teach?(bangla?["2026","Bangla Tutorial 2026","(2026 Update)","Tutorial 2026"]:["2026","Tutorial 2026","(2026 Update)"]):["2026","(2026)","New 2026"];var cands=[];powers.forEach(function(p){emos.forEach(function(e){mods.forEach(function(m){cands.push(kw+" - "+p+" | "+e+" "+m);});});});var ok=cands.filter(function(t){return t.length>=60&&t.length<=75;});ok.sort(function(a,b){return Math.abs(a.length-67)-Math.abs(b.length-67);});if(ok.length)return ok[0];cands.sort(function(a,b){var pa=a.length<60?60-a.length:a.length-75,pb=b.length<60?60-b.length:b.length-75;return pa-pb;});return cands[0];} function enforcePriya(best,base,teach,bangla,coreKw){var NL=String.fromCharCode(10);var kw=normKw(best),core=normKw(coreKw||best);state.titles=(state.titles||[]).filter(function(t){return t&&t.length>=60&&t.length<=75&&normKw(t).indexOf(kw)===0;});if(!state.titles.length)state.titles=[priyaTitle(kw,teach,bangla)];state.title=state.titles[0];state.altTitles=state.titles.slice(1);function hash(s){return "#"+titleCase(s).replace(/[^A-Za-z0-9]/g,"");}var tags3=[];[kw,core+(teach?" tutorial":""),core+(bangla?" bangla":teach?" guide":" 2026"),core+" tips",core+" guide",kw+" 2026"].forEach(function(s){var h=hash(s);if(h.length>2&&tags3.indexOf(h)<0&&tags3.length<3)tags3.push(h);});var topic=kw+" "+core;var desc=String(state.desc||"").replace(/#[^ #]+/g,"").split(NL).map(function(l){return l.replace(/ +/g," ").trim();}).filter(function(l){if(!l)return false;if(/whatsapp|fiverr|hire me|order now/i.test(l)&&!/whatsapp|fiverr/.test(topic))return false;return true;}).join(NL);state.desc=desc+NL+NL+tags3.join(" ");state.hashtags=tags3;var topicWords={};(kw+" "+core+" "+normKw(base||"")).split(" ").forEach(function(w){if(w.length>=3)topicWords[w]=1;});var generic=/^(viral|trending|youtube|bangla video|full video|new video|digital marketing|small business|content creator|online income|near me|bangladesh|service review|product review)/;var pool=[];function pushTag(t){t=normKw(t||"");if(!t||t.length>60||pool.indexOf(t)>=0)return;if(generic.test(t)&&!topicWords[t])return;if(typeof mechanicalTag==="function"&&mechanicalTag(t))return;var shared=t.split(" ").filter(function(w){return topicWords[w];}).length;var known=(state.patternTags||[]).indexOf(t)>=0||(state.titlePhrases||[]).indexOf(t)>=0||(state.secondaryPhrases||[]).indexOf(t)>=0;if(!shared&&!known)return;pool.push(t);}(state.tags||[]).forEach(pushTag);(state.patternTags||[]).forEach(pushTag);(state.secondaryPhrases||[]).forEach(pushTag);var suffixes=teach?[" tutorial"," guide"," tips"," for beginners"," step by step"," checklist"," mistakes"," explained"," complete guide"," tutorial for beginners"," guide for beginners"," practical guide"," full tutorial"," course"," 2026"]:[" full video"," 2026"," new"," review"," episode"];if(bangla)suffixes=suffixes.concat([" bangla"," bangla tutorial"," bangla guide"]);[kw,core].concat(state.secondaryPhrases||[]).forEach(function(ph){suffixes.forEach(function(s){pushTag(ph+s);});if(teach){pushTag("learn "+ph);pushTag("best "+ph);}});function relScore(t){if(t===kw)return 100;if(t===core)return 90;var sh=t.split(" ").filter(function(w){return topicWords[w];}).length;return sh*10+((state.patternTags||[]).indexOf(t)>=0?5:0);}pool.sort(function(a,b){return relScore(b)-relScore(a)||b.length-a.length;});var sel=[],len=0;function tryAdd(t){if(sel.indexOf(t)>=0||sel.length>=30)return false;var add=t.length+(sel.length?2:0);if(len+add>498)return false;sel.push(t);len+=add;return true;}pool.forEach(function(t){if(sel.length<25||len<480)tryAdd(t);});var guard=0;while((sel.length<25||len<480)&&guard++<80){var unused=pool.filter(function(t){return sel.indexOf(t)<0;}).sort(function(a,b){return b.length-a.length;});var added=false;for(var i=0;i<unused.length;i++){if(tryAdd(unused[i])){added=true;break;}}if(added)continue;var swapped=false;for(var j=sel.length-1;j>=2&&!swapped;j--){for(var k=0;k<unused.length;k++){var nl=len-sel[j].length+unused[k].length;if(nl<=498&&unused[k].length>sel[j].length){len=nl;sel[j]=unused[k];swapped=true;break;}}}if(!swapped)break;}sel.sort(function(a,b){return relScore(b)-relScore(a)||b.length-a.length;});state.tags=sel;state.tagsText=sel.join(", ");var trip=(typeof realTripled==="function")?realTripled(sel,state.title,state.desc):[];state.tripled=trip;state.tripledPhrases=trip;state.tripledCount=trip.length;state.analysisText=(state.analysisText||"")+NL+"Priya check: title "+state.title.length+" chars (60-75, keyword+power+emotional+modifier, no secondary angle); description topic-only with exactly 3 hashtags; tags "+sel.length+" tags / "+len+" chars (25-30 / 480-498, relevant, best first); tripled "+state.tripled.length+" real (honest count, not padded).";} function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
   var lang=$("lang").value,type=$("vtype").value,goal=$("goal").value;
   var aud=AUD[$("audience").value]||AUD.beginner;
   var B=titleCase(best),tk=typeKey();
@@ -988,13 +988,13 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     "এই ভুলটা করবেন না!","Stop Making Mistakes","Avoid These Mistakes","5 Mistakes!","Client পাওয়ার উপায়!"];
   function aiTitleOk(title,secs){
     title=String(title||"");
-    if(title.length<40||title.length>85)return false;
+    if(title.length<60||title.length>75)return false;/* Priya: 60-75 */
     if(/[★☆✦✧]/.test(title))return false;
     if(/[^\x00-\x7F\u0980-\u09FF]/.test(title.replace(/[—–]/g,"-")))return false;
     if(/\bhow to how to\b/i.test(title))return false;
     var m=title.match(/^(.+?) - ([A-Za-z ]+?)(?: \| (.+))? (2026|For Beginners)$/);
     if(!m||normKw(m[1])!==normKw(best)||!AI_POWER[m[2]])return false;
-    if(!m[3])return true; /* Emotional auto বাদ (লম্বা keyword) */
+    if(!m[3])return false;/* Priya: emotional part required */ /* Emotional auto বাদ (লম্বা keyword) */
     /* অর্থ-ঠিক fix (2026-12-23): AI title-এও secondary phrase নয় —
        শুধু Emotional অংশ থাকবে, নইলে পুরো AI package বাতিল। */
     return EMOTIONAL.indexOf(m[3].trim())>-1;
@@ -1931,7 +1931,7 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     .replace(/\bwhy why\b/gi,"why");
   /* CTR + Retention + Review checklist (Creator trusted note,
      official YouTube signal অনুযায়ী; guarantee নয়)। */
-  state.growth=[
+  enforcePriya(best,base,teach,lang!=="en",coreKw);state.growth=[
    state.analysisText,"",
    "🎯 CTR (click পাওয়া):",
    "• Thumbnail লেখা ৩–৫ শব্দ, high contrast, mobile-এ পড়া যায়; title হুবহু thumbnail-এ আবার নয়",
@@ -2113,7 +2113,7 @@ function cleanThumbText(text){
   var words=String(text||"").replace(/[|•·]+/g," ").trim().split(/\s+/).filter(Boolean);
   if(!words.length)return "আগে এটা দেখুন!";
   if(/^how$/i.test(words[0]||"")&&/^to$/i.test(words[1]||""))words=words.slice(2);
-  if(words.length>5)words=words.slice(0,3).concat(words.slice(-2));
+  /* Priya: thumbnail text not cut - keep every word; canvas wraps/shrinks instead. */
   var bangla=/[\u0980-\u09FF]/.test(words.join(" "));
   if(words.length===1)words=words.concat(bangla?["ভুল","হচ্ছে?"]:["Watch","This!"]);
   else if(words.length===2)words.push(bangla?"দেখুন!":"Watch!");
@@ -2463,7 +2463,7 @@ function thumbFitText(ctx,text,maxW,maxH){
         });
       }
     }
-    if(!best)best={size:36,lines:words.slice(0,3),widest:maxW};
+    if(!best){/* Priya: never cut words - shrink to 24px and wrap up to 5 lines, else one word per line. */for(var size3=34;size3>=24&&!best;size3-=2){ctx.font='900 '+size3+'px "Arial Black",Arial,"Noto Sans Bengali",sans-serif';for(var k3=Math.min(5,words.length);k3>=1&&!best;k3--){if(k3*size3*1.04>maxH)continue;partitions(words,k3).forEach(function(lines){var widest=lines.reduce(function(m,l){return Math.max(m,ctx.measureText(l).width)},0);if(!best&&widest<=maxW)best={size:size3,lines:lines,widest:widest};});}}}if(!best)best={size:24,lines:words.slice(),widest:maxW};}
   }
   return best;
 }
@@ -2472,7 +2472,7 @@ function drawThumbnail(){
   var ctx=canvas.getContext("2d"),W=1280,H=720;
   var st=THUMB_STYLES[state.thumbStyle||0]||THUMB_STYLES[0];
   var mainText=cleanThumbText((($("thumbTextInput")&&$("thumbTextInput").value)||state.thumb||"Watch This!"));
-  var subText=String((($("thumbSubInput")&&$("thumbSubInput").value)||"")).trim().toUpperCase().slice(0,44);
+  var subText=String((($("thumbSubInput")&&$("thumbSubInput").value)||"")).trim().toUpperCase()/* Priya: subtext not cut; canvas maxWidth shrinks it */;
   var expr=state.thumbExpr||"thinking",hasFace=expr!=="none";
   var textRight=state.thumbSide==="right";
   /* Safe margin চারদিকে; person 560px (44% width) পুরো height,
