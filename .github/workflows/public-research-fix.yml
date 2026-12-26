@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 jobs:
-  inspect:
+  fix:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -17,10 +17,59 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Inspect gate and clean exports
+      - name: Patch public research gate off
+        run: |
+          node <<'NODE'
+          const fs=require('fs');const p='youtube-seo-agent/index.html';let s=fs.readFileSync(p,'utf8');
+          const rep=(a,b)=>{if(s.includes(a)){s=s.split(a).join(b);console.log('REPLACED',a.slice(0,60))}else console.log('NOTFOUND',a.slice(0,60))};
+          rep('../assets/seo-agent-clean.js','../assets/seo-agent-clean.js?v=clean-7.0.0-public-20261226');
+          rep('<div id="lockedArea" class="hidden">','<div id="lockedArea">');
+          rep('🔒 Locked — unlock করলে Step 1 research + package খুলবে।','✅ Public — secret code ছাড়াই Step 1 research + package চলবে।');
+          rep('🔓 Unlock Step 1','✅ Public Research ON');
+          rep('if(!$("code").value.trim()){','if(false){');
+          if(!s.includes('PUBLIC_RESEARCH_FIX_V1')){
+          const inj=`<script>/*PUBLIC_RESEARCH_FIX_V1 gate OFF public research*/
+          (function(){
+          function $(id){return document.getElementById(id)}
+          window.removeManualSections=function(){try{if(window.SEOAgentClean&&SEOAgentClean.removeManualSections)return SEOAgentClean.removeManualSections()}catch(e){}document.querySelectorAll('.manual-section,[data-manual]').forEach(function(e){e.remove()})};
+          function out(html){var o=$('publicResearchOut');if(!o){o=document.createElement('div');o.id='publicResearchOut';o.style.cssText='margin:12px 0;padding:12px;border:1px solid #ccc;border-radius:10px;white-space:pre-wrap';var b=$('nicheBtn');if(b&&b.parentNode)b.parentNode.insertBefore(o,b.nextSibling);else document.body.appendChild(o)}o.innerHTML=html;return o}
+          function esc(x){return String(x==null?'':x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+          window.runResearch=async function(topic){
+            topic=String(topic||'').trim();
+            if(!topic){out('⚠️ অনুগ্রহ করে আগে niche/topic লিখুন।');return null}
+            if(!window.SEOAgentClean||!SEOAgentClean.runAuto){out('❌ Research engine লোড হয়নি। পেজ reload করুন, তবু না হলে পরে আবার চেষ্টা করুন।');return null}
+            out('⏳ Research চলছে: '+esc(topic)+' ...');
+            try{
+              var pkg=await SEOAgentClean.runAuto(topic,{});
+              var tags=(pkg.tags||[]).join(', ');
+              out('✅ Public research সম্পন্ন\nTitle: '+esc(pkg.title)+'\nHashtags: '+esc((pkg.hashtags||[]).join(' '))+'\nTags ('+(pkg.tags||[]).length+'/'+pkg.tagChars+' chars, '+esc(pkg.tagStatus)+', ready='+pkg.readyToUpload+'): '+esc(tags)+'\nTripled: '+esc((pkg.tripledPhrases||[]).join(' | ')));
+              return pkg;
+            }catch(e){out('❌ Research ব্যর্থ হয়েছে: '+esc(e&&e.message||e)+'। আবার চেষ্টা করুন।');return null}
+          };
+          function unlock(){var l=$('lockedArea');if(l){l.classList.remove('hidden');l.style.display=''}var st=$('unlockStatus');if(st)st.textContent='✅ Public — secret code ছাড়াই Step 1 research + package চলবে।';var c=$('code');if(c){c.value='public';c.style.display='none'}var u=$('unlockBtn');if(u){u.textContent='✅ Public Research ON';u.disabled=true}try{window.removeManualSections()}catch(e){}}
+          document.addEventListener('DOMContentLoaded',unlock);unlock();
+          document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#nicheBtn'):null;if(!b)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();var inp=$('niche')||$('topic')||document.querySelector('#lockedArea input[type="text"],#lockedArea input:not([type])');window.runResearch(inp?inp.value:'')},true);
+          })();
+          <\/script>`;
+          s=s.replace('</body>',inj+'\n</body>');console.log('INJECTED public script')}
+          fs.writeFileSync(p,s);
+          const m=s.match(/PUBLIC_RESEARCH_FIX_V1[\s\S]*?<\/script>/);if(!m)throw new Error('inject missing');
+          console.log('PATCH_OK cachebust',s.includes('clean-7.0.0-public'),'lockedHidden',s.includes('id="lockedArea" class="hidden"'));
+          NODE
+      - name: Syntax and live research test
         run: |
           node --check assets/seo-agent-clean.js && echo CLEAN_SYNTAX_OK
-          grep -n "seo-agent-clean" youtube-seo-agent/index.html | head -20
-          grep -n "removeManualSections\|runResearch\|lockedArea\|nicheBtn\|accessCode\|unlock" youtube-seo-agent/index.html | head -80
-          tail -40 assets/seo-agent-clean.js
-          grep -n "window\.\|globalThis\|module.exports" assets/seo-agent-clean.js | tail -30
+          grep -c PUBLIC_RESEARCH_FIX_V1 youtube-seo-agent/index.html
+          grep -n "clean-7.0.0-public" youtube-seo-agent/index.html
+          node <<'NODE'
+          const api=require('./assets/seo-agent-clean.js');
+          (async()=>{for(const t of ['facebook marketing tutorial','keyword research tutorial']){const p=await api.runAuto(t,{});console.log('LIVE',t,p.title,p.tags.length,p.tagChars,p.tagStatus,p.readyToUpload);if(!p.tags.length)process.exit(1)}})();
+          NODE
+      - name: Commit fix and remove workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm .github/workflows/public-research-fix.yml
+          git add youtube-seo-agent/index.html .github/workflows/public-research-fix.yml
+          git commit -m "Make YouTube research public: gate off, cache bust, Bangla errors"
+          git push origin HEAD:seo-agent-clean-v2-fix
