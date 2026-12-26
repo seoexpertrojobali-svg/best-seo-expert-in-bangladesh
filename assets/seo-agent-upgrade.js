@@ -1,4 +1,9 @@
-/* YouTube SEO Agent upgrade 2026-12-26 (Priya spec)
+/* YouTube SEO Agent upgrade v2 2026-12-26 (Priya spec + boss: more)
+   v2: competitor tag frequency + autocomplete rank scoring with per-tag
+   breakdown, title CTR variants (heuristic, NOT predicted CTR), description
+   chapters + hashtag guards, thumbnail text guard, honest validation
+   dashboard data (checklist completion, NOT an SEO score; unavailable
+   metrics stay null).
    Pure, dependency-free normalizer. No fake volume/score: ranking signals
    (autocomplete rank, competitor frequency, volume) are used only when the
    caller supplies them; otherwise order is relevance-based and labelled so.
@@ -83,18 +88,26 @@
       add(r,820-i*10,'topic-related');
       if(r.split(' ').length<=3){add(r+' tutorial',760-i*10,'topic-related');add(r+' tips',720-i*10,'topic-related');add(r+' guide',700-i*10,'topic-related');}
     });
-    /* Supplied real signals only: [{tag, autocompleteRank, competitorFreq, volume}] */
-    (supplied||[]).forEach(function(s){
-      if(!s||!s.tag)return;
-      var t=norm(s.tag), coreToks=core.split(' ').filter(function(w){return w.length>2;});
+    /* Supplied real signals only. Accepted shapes:
+       [{tag, autocompleteRank, competitorFreq, volume, competitorCount}]
+       or {signals:[...], competitors:[{tags:[...]}|[...tags]], autocomplete:[tag,...]}
+       Competitor frequency = in how many competitor videos the tag appears
+       (counted here from supplied lists, or caller-supplied competitorFreq).
+       Autocomplete rank = best (lowest) supplied rank. Volume used ONLY if
+       caller supplies it; never invented. */
+    var agg=aggregateSignals(supplied);
+    agg.list.forEach(function(s){
+      var t=s.tag, coreToks=core.split(' ').filter(function(w){return w.length>2;});
       var rel=coreToks.some(function(w){return (' '+t+' ').indexOf(' '+w+' ')>-1;}) ||
         related.some(function(r){return t===r||t.indexOf(r)>-1||r.indexOf(t)>-1;});
       if(!rel)return; /* off-topic competitor/autocomplete tags never enter */
-      var score=600;
-      if(s.autocompleteRank)score+=Math.max(0,120-s.autocompleteRank*10);
-      if(s.competitorFreq)score+=Math.min(120,s.competitorFreq*15);
-      if(s.volume)score+=Math.min(120,Math.log10(s.volume+1)*25);
-      add(t,score,'supplied-signal');
+      var sc=scoreSignal(s,agg.competitorTotal);
+      if(map[t]){ /* boost existing candidate, keep breakdown */
+        map[t].score+=sc.total; map[t].source='supplied-signal';
+        map[t].signals=sc; return;
+      }
+      add(t,600+sc.total,'supplied-signal');
+      if(map[t])map[t].signals=sc;
     });
     return out.sort(function(a,b){return b.score-a.score;});
   }
@@ -156,6 +169,166 @@
     return {description:lines.join('\n'),hashtags:hashtags};
   }
 
+
+  /* ---------- v2: signal scoring ---------- */
+  function aggregateSignals(supplied){
+    var map={},list=[],competitorTotal=0;
+    function get(tag){tag=norm(tag);if(!tag)return null;
+      if(!map[tag]){map[tag]={tag:tag,autocompleteRank:null,competitorFreq:0,
+        competitorCount:null,volume:null,sources:[]};list.push(map[tag]);}
+      return map[tag];}
+    function addObj(o){
+      if(!o)return; if(typeof o==='string')o={tag:o};
+      var e=get(o.tag); if(!e)return;
+      if(o.autocompleteRank!=null&&o.autocompleteRank>0)
+        e.autocompleteRank=e.autocompleteRank==null?o.autocompleteRank:Math.min(e.autocompleteRank,o.autocompleteRank);
+      if(o.competitorFreq!=null)e.competitorFreq=Math.max(e.competitorFreq,o.competitorFreq);
+      if(o.competitorCount!=null)e.competitorCount=o.competitorCount;
+      if(o.volume!=null&&o.volume>0)e.volume=o.volume; /* supplied only */
+      if(e.sources.indexOf('supplied')<0)e.sources.push('supplied');
+    }
+    if(Array.isArray(supplied))supplied.forEach(addObj);
+    else if(supplied&&typeof supplied==='object'){
+      (supplied.signals||[]).forEach(addObj);
+      (supplied.autocomplete||[]).forEach(function(t,i){
+        var e=get(typeof t==='string'?t:t.tag); if(!e)return;
+        var r=(t&&t.rank)||i+1;
+        e.autocompleteRank=e.autocompleteRank==null?r:Math.min(e.autocompleteRank,r);
+        if(e.sources.indexOf('autocomplete')<0)e.sources.push('autocomplete');});
+      (supplied.competitors||[]).forEach(function(c){
+        var tags=Array.isArray(c)?c:(c.tags||[]); competitorTotal++;
+        var seen={};
+        tags.forEach(function(t){var e=get(t);if(!e||seen[e.tag])return;seen[e.tag]=1;
+          e.competitorFreq++; if(e.sources.indexOf('competitor')<0)e.sources.push('competitor');});
+      });
+    }
+    list.forEach(function(e){if(e.competitorCount==null&&competitorTotal)e.competitorCount=competitorTotal;});
+    return {list:list,competitorTotal:competitorTotal};
+  }
+  /* Transparent points, shown in dashboard. No volume => 0 + unavailable. */
+  function scoreSignal(s,competitorTotal){
+    var ac=s.autocompleteRank?Math.max(0,120-(s.autocompleteRank-1)*12):0;
+    var total=s.competitorCount||competitorTotal||0;
+    var ratio=total?s.competitorFreq/total:0;
+    var comp=Math.min(140,Math.round(ratio*140)+(s.competitorFreq?Math.min(30,s.competitorFreq*5):0));
+    var vol=s.volume?Math.min(80,Math.round(Math.log10(s.volume+1)*20)):0;
+    return {autocompleteRank:s.autocompleteRank,autocompletePoints:ac,
+      competitorFreq:s.competitorFreq,competitorCount:total||null,
+      competitorRatio:total?Math.round(ratio*100)/100:null,competitorPoints:comp,
+      volume:s.volume||null,volumePoints:vol,
+      volumeStatus:s.volume?'supplied':'unavailable',
+      sources:s.sources,total:ac+comp+vol};
+  }
+
+  /* ---------- v2: title CTR variants (heuristic only) ---------- */
+  function titleVariants(best,n){
+    best=norm(best); n=n||3;
+    var head=titleCase(best.replace(/\s+2026$/,''));
+    var powers=['Complete Guide','Step by Step Guide','Practical Guide','Easy Guide','Ultimate Guide','Full Guide'];
+    var emotions=['ধাপে ধাপে শিখুন!','আজই শিখুন!','সহজে শিখুন!','আগে এটা দেখুন!',''];
+    var out=[],seen={};
+    powers.forEach(function(p){emotions.forEach(function(e){
+      var t=head+' - '+p+(e?' | '+e:'')+' 2026';
+      if(seen[t]||(BANNED_ANGLE.test(t)&&!BANNED_ANGLE.test(best)))return; seen[t]=1;
+      var reasons=[],score=0;
+      if(t.length>=60&&t.length<=75){score+=40;reasons.push('60-75 chars, no truncation');}
+      else reasons.push('length '+t.length+' outside 60-75');
+      if(norm(t).indexOf(best.replace(/\s+2026$/,''))===0){score+=30;reasons.push('exact keyword first');}
+      if(e){score+=15;reasons.push('emotional hook');}
+      if(/Step by Step|Complete|Practical/.test(p)){score+=15;reasons.push('clear promise: '+p);}
+      out.push({title:t,chars:t.length,ctrHeuristic:score,reasons:reasons,
+        note:'heuristic ranking only — not predicted CTR'});
+    });});
+    out.sort(function(a,b){return b.ctrHeuristic-a.ctrHeuristic||Math.abs(68-a.chars)-Math.abs(68-b.chars);});
+    /* distinct power phrases for real A/B choice */
+    var picked=[],usedPower={};
+    out.forEach(function(v){var pw=v.title.split(' - ')[1].split(' |')[0];
+      if(picked.length<n&&!usedPower[pw]){usedPower[pw]=1;picked.push(v);}});
+    return picked;
+  }
+
+  /* ---------- v2: chapters + hashtag guards ---------- */
+  function parseTime(t){if(typeof t==='number')return t;
+    var m=String(t||'').match(/^(?:(\d+):)?(\d{1,2}):(\d{2})$/);if(!m)return null;
+    return (+(m[1]||0))*3600+(+m[2])*60+(+m[3]);}
+  function fmtTime(sec){sec=Math.round(sec);var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;
+    var mm=(m<10?'0':'')+m,ss=(x<10?'0':'')+x;return (h?h+':':'')+mm+':'+ss;}
+  function validateChapters(chapters,durationSec){
+    var issues=[];
+    if(!chapters||!chapters.length)return {ok:false,issues:['no chapters supplied'],chapters:[]};
+    var normCh=chapters.map(function(c){return {time:parseTime(c.time),label:String(c.label||'').trim()};});
+    if(normCh[0].time!==0)issues.push('first chapter must be 00:00');
+    if(normCh.length<3)issues.push('need at least 3 chapters');
+    normCh.forEach(function(c,i){
+      if(c.time==null)issues.push('chapter '+(i+1)+' bad timestamp');
+      if(!c.label)issues.push('chapter '+(i+1)+' empty label');
+      if(i&&c.time!=null&&normCh[i-1].time!=null){
+        if(c.time<=normCh[i-1].time)issues.push('chapters not ascending at '+(i+1));
+        else if(c.time-normCh[i-1].time<10)issues.push('chapter '+(i+1)+' under 10s after previous');}
+      if(durationSec&&c.time!=null&&c.time>=durationSec)issues.push('chapter '+(i+1)+' at/after video end');
+    });
+    return {ok:issues.length===0,issues:issues,
+      chapters:normCh.map(function(c){return {time:c.time==null?null:fmtTime(c.time),seconds:c.time,label:c.label};})};
+  }
+  function chapterPlan(best){ /* labels only — timestamps must come from real edit */
+    var prof=profileFor(norm(best));
+    var labels=['Intro: সমস্যাটা কী'];
+    (prof?prof.steps:['ধাপ ১','ধাপ ২','ধাপ ৩']).forEach(function(s){labels.push(s);});
+    labels.push('Checklist ও শেষ কথা');
+    return {labels:labels,timestamps:'unavailable — fill from final edit, then validateChapters()'};
+  }
+  function guardHashtags(description,hashtags){
+    var tags=[];(hashtags||[]).forEach(function(h){h='#'+String(h).replace(/^#+/,'').replace(/\s+/g,'');
+      if(h.length>1&&tags.indexOf(h)<0&&tags.length<3)tags.push(h);});
+    var body=String(description||'').replace(/#[\p{L}\p{N}_]+/gu,'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+    return {description:body+'\n\n'+tags.join(' '),hashtags:tags,
+      ok:tags.length===3,issue:tags.length===3?null:'hashtags '+tags.length+' != 3'};
+  }
+
+  /* ---------- v2: thumbnail text guard ---------- */
+  function thumbnailText(best){
+    var core=titleCase(coreOf(norm(best)));
+    var words=core.split(' ');
+    var text=words.slice(0,3).join(' ')+(words.length>3?'':' শিখুন!');
+    if(text.split(' ').length>4)text=words.slice(0,4).join(' ');
+    return text;
+  }
+  function validateThumbnailText(text,title,best){
+    var issues=[],words=String(text||'').trim().split(/\s+/).filter(Boolean);
+    if(!words.length)issues.push('empty thumbnail text');
+    if(words.length>4)issues.push(words.length+' words > 4 (unreadable at small size)');
+    if(String(text).length>28)issues.push('over 28 chars, truncation risk');
+    if(title&&norm(text)===norm(title))issues.push('repeats full title');
+    if(BANNED_ANGLE.test(text)&&!(best&&BANNED_ANGLE.test(best)))issues.push('inserted angle');
+    return {ok:issues.length===0,issues:issues,words:words.length,chars:String(text||'').length};
+  }
+
+  /* ---------- v2: honest validation dashboard data ---------- */
+  function dashboard(best,pkg){
+    var v=pkg.validation;
+    function row(id,label,value,target,ok){return {id:id,label:label,value:value,target:target,
+      status:ok==null?'unavailable':(ok?'pass':'fail')};}
+    var rows=[
+      row('title-length','Title length',pkg.title.length,'60-75',pkg.title.length>=60&&pkg.title.length<=75),
+      row('title-keyword','Exact keyword in title',norm(pkg.title).indexOf(norm(best).replace(/\s+2026$/,''))>-1,'yes',norm(pkg.title).indexOf(norm(best).replace(/\s+2026$/,''))>-1),
+      row('tag-count','Tag count',pkg.tags.length,'25-30',pkg.tags.length>=25&&pkg.tags.length<=30),
+      row('tag-chars','Tag characters',v.tagChars,'480-498',v.tagChars>=480&&v.tagChars<=498),
+      row('best-first','Best keyword first tag',pkg.tags[0],'= keyword',pkg.tags[0]===norm(best)),
+      row('hashtags','Hashtags',v.hashtagCount,'exactly 3',v.hashtagCount===3),
+      row('tripled','Tripled (honest)',v.tripledCount,'report only',null),
+      row('thumbnail','Thumbnail text',pkg.thumbnailText,'<=4 words',pkg.thumbnailValidation.ok),
+      row('chapters','Chapters',pkg.chapters?pkg.chapters.chapters.length:0,'>=3, 00:00 first',pkg.chapters?pkg.chapters.ok:null),
+      row('volume','Search volume',null,'supplied source only',null),
+      row('ctr','Actual CTR',null,'YouTube Analytics after publish',null)
+    ];
+    var scored=rows.filter(function(r){return r.status!=='unavailable';});
+    var passed=scored.filter(function(r){return r.status==='pass';}).length;
+    return {rows:rows,checklistPassed:passed,checklistTotal:scored.length,
+      checklistPercent:scored.length?Math.round(passed/scored.length*100):null,
+      note:'checklist completion only — not an SEO score, not predicted views/CTR',
+      signalCoverage:pkg.signalReport};
+  }
+
   function validate(best,pkg){
     best=norm(best); var issues=[];
     if(pkg.title.length<60||pkg.title.length>75)issues.push('title length '+pkg.title.length+' outside 60-75');
@@ -175,15 +348,41 @@
       tripled:tripled,tripledCount:tripled.length};
   }
 
-  function buildPackage(best,supplied){
-    best=norm(best);
-    var title=buildTitle(best);
+  function buildPackage(best,supplied,options){
+    best=norm(best); options=options||{};
+    var variants=titleVariants(best,3);
+    var title=variants[0].title;
     var sel=selectTags(best,supplied);
     var d=buildDescription(best,title);
-    var pkg={keyword:best,title:title,description:d.description,hashtags:d.hashtags,
-      tags:sel.tags,tagChars:sel.chars,tagSources:sel.sources||[],exactTagFit:sel.exact};
+    var chapters=options.chapters?validateChapters(options.chapters,options.durationSec):null;
+    var desc=d.description;
+    if(chapters&&chapters.ok){ /* only real, valid timestamps enter description */
+      desc=desc.replace(/\n\n#[^\n]*$/,'')+'\n\n⏱ Chapters:\n'+
+        chapters.chapters.map(function(c){return c.time+' '+c.label;}).join('\n')+
+        '\n\n'+d.hashtags.join(' ');
+    }
+    var guarded=guardHashtags(desc,d.hashtags);
+    var thumb=options.thumbnailText||thumbnailText(best);
+    var agg=aggregateSignals(supplied);
+    var pkg={keyword:best,title:title,titleVariants:variants,
+      description:guarded.description,hashtags:guarded.hashtags,
+      tags:sel.tags,tagChars:sel.chars,tagSources:sel.sources||[],exactTagFit:sel.exact,
+      chapters:chapters,chapterPlan:chapterPlan(best),
+      thumbnailText:thumb,thumbnailValidation:validateThumbnailText(thumb,title,best),
+      signalReport:{suppliedTags:agg.list.length,competitors:agg.competitorTotal,
+        withAutocomplete:agg.list.filter(function(e){return e.autocompleteRank;}).length,
+        withCompetitorFreq:agg.list.filter(function(e){return e.competitorFreq;}).length,
+        withVolume:agg.list.filter(function(e){return e.volume;}).length,
+        volumeStatus:agg.list.some(function(e){return e.volume;})?'supplied for some tags':'unavailable — not invented'}};
     pkg.validation=validate(best,pkg);
+    if(!pkg.thumbnailValidation.ok)pkg.validation.issues.push('thumbnail: '+pkg.thumbnailValidation.issues.join(', '));
+    if(chapters&&!chapters.ok)pkg.validation.issues.push('chapters: '+chapters.issues.join(', '));
+    pkg.validation.ok=pkg.validation.issues.length===0;
+    pkg.dashboard=dashboard(best,pkg);
     return pkg;
   }
-  return {buildTitle:buildTitle,buildPackage:buildPackage,validate:validate,tagCandidates:tagCandidates};
+  return {buildTitle:buildTitle,buildPackage:buildPackage,validate:validate,tagCandidates:tagCandidates,
+    titleVariants:titleVariants,aggregateSignals:aggregateSignals,scoreSignal:scoreSignal,
+    validateChapters:validateChapters,chapterPlan:chapterPlan,guardHashtags:guardHashtags,
+    thumbnailText:thumbnailText,validateThumbnailText:validateThumbnailText,dashboard:dashboard,version:'2.0.0'};
 });
