@@ -1931,7 +1931,8 @@ function buildPackage(best,base,realTags,compTags,backendTags,extraPhrases){
     .replace(/\bwhy why\b/gi,"why");
   /* CTR + Retention + Review checklist (Creator trusted note,
      official YouTube signal অনুযায়ী; guarantee নয়)। */
-  state.growth=[
+  if(teach&&window.SEOAgentUpgrade){var suppliedSignals=[].concat(realTags||[],compTags||[],backendTags||[],(extraPhrases&&extraPhrases.google)||[],(extraPhrases&&extraPhrases.wiki)||[]).map(function(t,i){return{tag:String((t&&t.tag)||t),autocompleteRank:i+1,competitorFreq:(t&&t.competitorFreq)||(t&&t.freq)||0}});var up=window.SEOAgentUpgrade.buildPackage(best,suppliedSignals);if(up){if(up.title&&state.titles)state.titles[0]=up.title;if(up.tags)state.tags=up.tags;if(up.hashtags){state.hashtags=up.hashtags;state.desc=String(state.desc||'').replace(/(?:\s*#[^\s#]+)+\s*$/,'')+'
+'+up.hashtags.join(' ');}state.upgradeValidation=up.validation;}}state.growth=[
    state.analysisText,"",
    "🎯 CTR (click পাওয়া):",
    "• Thumbnail লেখা ৩–৫ শব্দ, high contrast, mobile-এ পড়া যায়; title হুবহু thumbnail-এ আবার নয়",
