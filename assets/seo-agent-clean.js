@@ -1,4 +1,14 @@
-/* SEO Agent CLEAN v7 (2026-12-26) — REAL-RESEARCH-ONLY TAGS.
+/* SEO Agent CLEAN v8 (2026-12-26) — BROWSER JSONP SUGGEST + BROWSER
+   COMPETITOR RESEARCH, inside this script (no page-level fetch override).
+   Why: in the browser, fetch() to suggestqueries is CORS-blocked, so
+   v7 returned only the best-keyword tag live even though Node gave
+   29 tags. v8 loads YouTube/Google autocomplete via JSONP <script>
+   callback in browser environments (the old suggest() path), falling
+   back JSONP alt-host -> fetch; Node keeps plain fetch. Competitor
+   research in the browser uses CORS-enabled public Piped/Invidious
+   APIs (search + video-detail tags/subscribers), honest fallback when
+   every instance fails — never invented competitor data.
+   REAL-RESEARCH-ONLY TAGS.
    Tags come ONLY from research evidence: competitor video tags (with
    frequency) and/or autocomplete suggestions (with source + rank + seed).
    NO generated permutations, NO keyword-relevance filler, NO tripled-phrase
@@ -36,9 +46,13 @@
    Honest data: volume/CPC/difficulty/KGR null/unavailable unless a real
    source returns them. No inserted angle unless in keyword. */
 (function(g){'use strict';
-var CONFIG={version:'clean-7.0.0',public:true,secretCodeRequired:false,
+var CONFIG={version:'clean-8.0.0',public:true,secretCodeRequired:false,
  removedSections:['Video Audit','Channel Audit','Search Ranking Power Check','More APIs: Search Suggestion Expansion'],
- workerProxyUrl:'',competitorEndpoint:'',competitorLimit:30,maxCompetitors:50,suggestConcurrency:6,cacheTtlMs:24*3600*1000,cachePrefix:'seoClean:',
+ workerProxyUrl:'',competitorEndpoint:'',competitorLimit:30,maxCompetitors:50,suggestConcurrency:6,
+ suggestTransport:'auto',jsonpTimeoutMs:6000,competitorBrowser:true,
+ competitorTimeoutMs:6000,competitorDetailLimit:12,
+ pipedInstances:['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.yt','https://pipedapi.reallyaweso.me'],
+ invidiousInstances:['https://inv.nadeko.net','https://invidious.nerdvpn.de','https://inv.tux.pizza','https://invidious.privacyredirect.com'],cacheTtlMs:24*3600*1000,cachePrefix:'seoCleanV8:',
  outlier:{maxSubscribers:5000,minViews:50000,badge:'🔥 Outlier'},
  superOutlier:{ratio:3,badge:'🔥 Super Outlier'},
  quota:{youtubeDailyUnits:10000,searchCostUnits:100,commentsCostUnits:1},
@@ -71,12 +85,8 @@ function removeManualSections(doc){
    var h=el.querySelector&&el.querySelector('h1,h2,h3,h4,legend');
    var txt=h?h.textContent.trim():'';
    if(txt===name||txt.indexOf(name)===0){el.remove();removed.push(name);break;}}});
- var codeEl=doc.getElementById('code');
- if(codeEl){var card=codeEl.closest?codeEl.closest('section,div.card,form'):null;if(card)card.style.display='none';}
- doc.querySelectorAll('.badge').forEach(function(el){if(/code protected/i.test(el.textContent||''))el.style.display='none';});
- doc.querySelectorAll('.sub').forEach(function(el){el.textContent='Niche + Intent (blank রাখলেও হবে) → Research। সব API মিলে একটা best keyword (ভালো MSV, কম competition) আর তার Title, Description, Tags।';});
- var locked=doc.getElementById('lockedArea');
- if(locked){locked.classList.remove('hidden');locked.style.display='';}
+ doc.querySelectorAll('[id*="secret" i],[class*="secret" i],[id*="lock" i],[class*="lock" i]').forEach(function(el){
+  if(/secret|code|unlock/i.test(el.textContent||''))el.style.display='none';});
  doc.querySelectorAll('[disabled]').forEach(function(el){el.removeAttribute('disabled');});
  return {removed:removed,public:true,secretCodeRequired:false};}
 
@@ -91,12 +101,70 @@ function suggestUrls(seed){var q=encodeURIComponent(seed);return [
  {source:'youtube',url:'https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&q='+q},
  {source:'google',url:'https://suggestqueries.google.com/complete/search?client=firefox&q='+q}];}
 function parseSuggest(source,raw){try{if(Array.isArray(raw)){
- if(Array.isArray(raw[1]))return raw[1].map(String);
- return raw.map(function(x){return String(x.phrase||x);});}}catch(e){}return [];}
+ /* YouTube JSONP returns data[1] as [phrase, ...] tuples; Google
+    firefox returns plain strings. Handle both. */
+ if(Array.isArray(raw[1]))return raw[1].map(function(x){
+  return String(Array.isArray(x)?x[0]:(x&&x.phrase)||x);});
+ return raw.map(function(x){return String(Array.isArray(x)?x[0]:(x&&x.phrase)||x);});}}catch(e){}return [];}
 function fetchJson(url,fetchFn){var f=fetchFn||(typeof fetch!=='undefined'?fetch:null);
  if(!f)return Promise.reject(new Error('fetch unavailable'));
  var target=CONFIG.workerProxyUrl?CONFIG.workerProxyUrl.replace(/\/$/,'')+'/?url='+encodeURIComponent(url):url;
  return f(target).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
+/* ---- v8 browser JSONP suggest transport (inside this script) ----
+   fetch() to suggestqueries.google.com is CORS-blocked in browsers;
+   a <script> JSONP callback is not. Transport choice:
+   opts.suggestTransport 'jsonp'|'fetch'|'auto' (default auto: JSONP
+   when a document is available, fetch in Node). Injectable for tests:
+   opts.document, opts.globalObject, opts.jsonpTimeoutMs. Fallback
+   chain in browser: JSONP suggestqueries -> JSONP clients1 -> fetch.
+   Every attempt is reported; failure stays honest unavailable. */
+var jsonpSeq=0;
+function browserDoc(opts){opts=opts||{};
+ return opts.document||(typeof document!=='undefined'?document:null);}
+function suggestTransport(opts){opts=opts||{};
+ var t=opts.suggestTransport||CONFIG.suggestTransport||'auto';
+ if(t==='jsonp'||t==='fetch')return t;
+ return browserDoc(opts)?'jsonp':'fetch';}
+function jsonpRequest(url,opts){opts=opts||{};
+ var doc=browserDoc(opts),glob=opts.globalObject||g;
+ if(!doc||!doc.createElement)return Promise.reject(new Error('JSONP unavailable: no document'));
+ var cb='__seoCleanJsonp'+(++jsonpSeq)+'_'+Date.now().toString(36);
+ var sep=url.indexOf('?')>=0?'&':'?';
+ var src=url+sep+'jsonp='+encodeURIComponent(cb);
+ return new Promise(function(resolve,reject){
+  var script=doc.createElement('script'),done=false;
+  var timer=setTimeout(function(){finish(new Error('JSONP timeout'));},
+   opts.jsonpTimeoutMs||CONFIG.jsonpTimeoutMs);
+  function cleanup(){clearTimeout(timer);
+   try{delete glob[cb];}catch(e){glob[cb]=undefined;}
+   try{if(script.remove)script.remove();
+    else if(script.parentNode&&script.parentNode.removeChild)
+     script.parentNode.removeChild(script);}catch(e){}}
+  function finish(err,data){if(done)return;done=true;cleanup();
+   if(err)reject(err);else resolve(data);}
+  glob[cb]=function(data){finish(null,data);};
+  script.async=true;script.src=src;
+  script.onerror=function(){finish(new Error('JSONP script error'));};
+  var host=doc.head||doc.documentElement||doc.body;
+  if(!host||!host.appendChild){finish(new Error('JSONP unavailable: no script host'));return;}
+  try{host.appendChild(script);}
+  catch(e){finish(e);}});}
+function fetchSuggestJson(url,opts){opts=opts||{};
+ var transport=suggestTransport(opts);
+ if(transport==='fetch')
+  return fetchJson(url,opts.fetchFn).then(function(raw){
+   return {raw:raw,transport:'fetch',attempts:['fetch']};});
+ var alt=url.replace('suggestqueries.google.com','clients1.google.com');
+ var attempts=[];
+ function tryJsonp(u,label){attempts.push(label);
+  return jsonpRequest(u,opts).then(function(raw){
+   return {raw:raw,transport:label,attempts:attempts.slice()};});}
+ return tryJsonp(url,'jsonp')
+  .catch(function(){return alt!==url?tryJsonp(alt,'jsonp-alt')
+   :Promise.reject(new Error('JSONP failed'));})
+  .catch(function(){attempts.push('fetch');
+   return fetchJson(url,opts.fetchFn).then(function(raw){
+    return {raw:raw,transport:'fetch-fallback',attempts:attempts.slice()};});});}
 /* Expanded seed plan (v6). Seeds are only queries; they never become
    tags. A tag still needs a returned autocomplete item or competitor
    tag. Why short/alphabet seeds: suggest completions extend the seed,
@@ -282,6 +350,121 @@ function dedupeCompetitors(list,limit){var out=[],seen={};
   if(!key||seen[key])return;seen[key]=1;
   out.push(Object.assign({},c,{tags:Array.from(new Set((c.tags||[]).map(norm).filter(Boolean)))}));});
  return out;}
+
+/* ---- v8 browser competitor research (Piped/Invidious public APIs) ----
+   CORS-enabled JSON APIs usable directly from the browser: search for
+   competitor videos, then video-detail calls for real tags +
+   subscriber counts on the top results. Instances race (first success
+   wins, others aborted where possible); if every instance fails the
+   result is honest unavailable/fallback, never invented. Injectable:
+   opts.pipedInstances / opts.invidiousInstances / opts.fetchFn /
+   opts.competitorTimeoutMs / opts.competitorDetailLimit. */
+function fetchJsonTimeout(url,opts){opts=opts||{};
+ var f=opts.fetchFn||(typeof fetch!=='undefined'?fetch:null);
+ if(!f)return Promise.reject(new Error('fetch unavailable'));
+ var ms=opts.competitorTimeoutMs||CONFIG.competitorTimeoutMs;
+ var ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+ var timer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},ms):null;
+ var call;
+ try{call=f(url,ctrl?{signal:ctrl.signal}:undefined);}
+ catch(e){call=Promise.reject(e);}
+ var raceTimer=null;
+ return Promise.race([Promise.resolve(call),
+   new Promise(function(_,rej){raceTimer=setTimeout(function(){
+    rej(new Error('competitor timeout'));},ms+250);})])
+  .then(function(r){if(timer)clearTimeout(timer);if(raceTimer)clearTimeout(raceTimer);
+   if(!r||r.ok===false)throw new Error('HTTP '+(r&&r.status));
+   return r.json();})
+  .catch(function(e){if(timer)clearTimeout(timer);if(raceTimer)clearTimeout(raceTimer);throw e;});}
+function videoIdFromUrl(u){var m=String(u||'').match(/[?&]v=([\w-]{4,})/)
+ ||String(u||'').match(/\/watch\/([\w-]{4,})/);return m?m[1]:null;}
+function normalizePipedItem(it,base){
+ var id=it.videoId||videoIdFromUrl(it.url);
+ return {videoId:id,title:it.title||'',channel:it.uploaderName||it.uploader||'',
+  url:id?'https://www.youtube.com/watch?v='+id:(it.url||null),
+  views:it.views!=null?it.views:it.viewCount,
+  subscribers:it.uploaderSubscriberCount!=null?it.uploaderSubscriberCount:null,
+  durationSec:it.duration!=null?it.duration:null,
+  publishedAt:it.uploaded?new Date(it.uploaded).toISOString():(it.uploadedDate||null),
+  tags:it.tags||[],thumbnail:it.thumbnail||null,
+  _source:'piped',_base:base};}
+function normalizeInvidiousItem(it,base){
+ var id=it.videoId||videoIdFromUrl(it.url);
+ return {videoId:id,title:it.title||'',channel:it.author||'',
+  url:id?'https://www.youtube.com/watch?v='+id:null,
+  views:it.viewCount!=null?it.viewCount:null,
+  subscribers:it.subCount!=null?it.subCount:null,
+  durationSec:it.lengthSeconds!=null?it.lengthSeconds:null,
+  publishedAt:it.published?new Date(it.published*1000).toISOString():(it.publishedText||null),
+  tags:it.keywords||[],thumbnail:(it.videoThumbnails&&it.videoThumbnails[0]
+   &&it.videoThumbnails[0].url)||null,
+  _source:'invidious',_base:base};}
+function competitorSearchAttempts(query,limit,opts){
+ var piped=opts.pipedInstances||CONFIG.pipedInstances;
+ var inv=opts.invidiousInstances||CONFIG.invidiousInstances;
+ var attempts=[];
+ piped.forEach(function(base){attempts.push({source:'piped',base:base,
+  url:base.replace(/\/$/,'')+'/search?q='+encodeURIComponent(query)+'&filter=videos',
+  parse:function(raw){var items=(raw&&raw.items)||[];
+   return items.filter(function(x){return x&&x.title;})
+    .map(function(x){return normalizePipedItem(x,base);});}});});
+ inv.forEach(function(base){attempts.push({source:'invidious',base:base,
+  url:base.replace(/\/$/,'')+'/api/v1/search?q='+encodeURIComponent(query)+'&type=video',
+  parse:function(raw){var items=Array.isArray(raw)?raw:[];
+   return items.filter(function(x){return x&&(x.title||x.videoId);})
+    .map(function(x){return normalizeInvidiousItem(x,base);});}});});
+ return attempts;}
+function raceFirstSuccess(attempts,opts){
+ return new Promise(function(resolve,reject){
+  var pending=attempts.length,errors=[];
+  if(!pending){reject(new Error('no competitor instances configured'));return;}
+  var settled=false;
+  attempts.forEach(function(a){
+   fetchJsonTimeout(a.url,opts).then(function(raw){
+    var items=a.parse(raw);
+    if(!items.length)throw new Error(a.source+' '+a.base+' returned no videos');
+    if(settled)return;settled=true;
+    resolve({items:items,source:a.source,base:a.base,errors:errors});})
+   .catch(function(e){errors.push(a.source+' '+a.base+': '+String(e&&e.message||e));
+    if(--pending===0&&!settled)
+     reject(new Error('all competitor instances failed — '+errors.join('; ')));});});});}
+function enrichCompetitorDetails(videos,opts){
+ var limit=opts.competitorDetailLimit!=null?opts.competitorDetailLimit
+  :CONFIG.competitorDetailLimit;
+ var targets=videos.filter(function(v){return v.videoId&&v._base;}).slice(0,limit);
+ if(!targets.length)return Promise.resolve(videos);
+ return Promise.all(targets.map(function(v){
+  var url=v._source==='piped'
+   ?v._base.replace(/\/$/,'')+'/streams/'+encodeURIComponent(v.videoId)
+   :v._base.replace(/\/$/,'')+'/api/v1/videos/'+encodeURIComponent(v.videoId);
+  return fetchJsonTimeout(url,opts).then(function(raw){
+   if(v._source==='piped'){
+    if(Array.isArray(raw.tags)&&raw.tags.length)v.tags=raw.tags;
+    if(v.subscribers==null&&raw.uploaderSubscriberCount!=null)
+     v.subscribers=raw.uploaderSubscriberCount;
+    if(v.views==null&&raw.views!=null)v.views=raw.views;
+    if(v.durationSec==null&&raw.duration!=null)v.durationSec=raw.duration;
+   }else{
+    if(Array.isArray(raw.keywords)&&raw.keywords.length)v.tags=raw.keywords;
+    if(v.subscribers==null&&raw.subCount!=null)v.subscribers=raw.subCount;
+    if(v.views==null&&raw.viewCount!=null)v.views=raw.viewCount;
+    if(v.durationSec==null&&raw.lengthSeconds!=null)
+     v.durationSec=raw.lengthSeconds;
+    if(!v.channel&&raw.author)v.channel=raw.author;}
+   v._detail='live';return v;})
+  .catch(function(e){v._detail='unavailable: '+String(e&&e.message||e);return v;});}))
+  .then(function(){return videos;});}
+function fetchCompetitorBrowser(query,limit,opts){opts=opts||{};
+ var attempts=competitorSearchAttempts(query,limit,opts);
+ return raceFirstSuccess(attempts,opts).then(function(hit){
+  var videos=hit.items.slice(0,Math.max(limit,10));
+  return enrichCompetitorDetails(videos,opts).then(function(enriched){
+   return {status:'live',query:query,items:enriched,
+    transport:'browser-'+hit.source,instance:hit.base,
+    detailTags:enriched.filter(function(v){return (v.tags||[]).length;}).length,
+    errors:hit.errors};});})
+ .catch(function(e){return {status:'unavailable',query:query,items:[],
+  transport:'browser-fallback',reason:String(e&&e.message||e)};});}
 function fetchCompetitors(keyword,opts){
  var limit=Math.min(opts.competitorLimit||CONFIG.competitorLimit,CONFIG.maxCompetitors);
  var supplied=opts.competitors||[];
@@ -302,6 +485,14 @@ function fetchCompetitors(keyword,opts){
    +'keyword='+encodeURIComponent(q)+'&limit='+perQuery,opts.fetchFn)
   .then(function(r){return {status:'live',query:q,items:Array.isArray(r)?r:(r&&r.competitors)||[]};})
   .catch(function(e){return {status:'unavailable',query:q,items:[],reason:String(e&&e.message||e)};}));});
+ /* v8: browser competitor research — default ON in browser env when no
+    provider/endpoint is configured; explicit opts.competitorBrowser
+    true forces it (tests), false disables it. */
+ var useBrowserCompetitor=opts.competitorBrowser===true
+  ||(opts.competitorBrowser!==false&&CONFIG.competitorBrowser
+     &&!!browserDoc(opts)&&typeof opts.competitorProvider!=='function'&&!endpoint);
+ if(useBrowserCompetitor)queries.forEach(function(q){
+  jobs.push(fetchCompetitorBrowser(q,perQuery,opts));});
  if(!jobs.length)return Promise.resolve({competitors:dedupeCompetitors(supplied,limit),
   status:supplied.length?'supplied':'unavailable',requestedLimit:limit,
   reason:supplied.length?null:'no competitor provider/endpoint/supplied competitors — competitor tags unavailable, not invented'});
@@ -310,7 +501,7 @@ function fetchCompetitors(keyword,opts){
   var deduped=dedupeCompetitors(all,limit);
   return {competitors:deduped,requestedLimit:limit,
    status:deduped.length?'live':'unavailable',
-   queries:queries,sources:parts.map(function(x){return {status:x.status,query:x.query||null,count:(x.items||[]).length,reason:x.reason||null};}),
+   queries:queries,sources:parts.map(function(x){return {status:x.status,query:x.query||null,count:(x.items||[]).length,transport:x.transport||null,instance:x.instance||null,detailTags:x.detailTags!=null?x.detailTags:null,reason:x.reason||null};}),
    reason:deduped.length?null:'competitor research returned none — unavailable, not invented'};});}
 function runLimited(jobs,limit){var out=new Array(jobs.length),next=0;
  function worker(){if(next>=jobs.length)return Promise.resolve();
@@ -324,12 +515,12 @@ function fetchSuggestSeeds(seedPlan,kw,opts){
  var jobs=[];
  seedPlan.forEach(function(sp){suggestUrls(sp.seed).forEach(function(s){
   jobs.push(function(){
-   var key='v7:'+s.source+':'+sp.seed,cached=opts.noCache?null:cacheGetRaw(key);
-   if(cached)return Promise.resolve({source:s.source,seed:sp.seed,seedKind:sp.kind,tier:sp.tier||null,items:cached,status:'cache'});
-   return fetchJson(s.url,opts.fetchFn).then(function(raw){
-    var items=Array.from(new Set(parseSuggest(s.source,raw).map(norm).filter(Boolean)));
+   var key='v8:'+s.source+':'+sp.seed,cached=opts.noCache?null:cacheGetRaw(key);
+   if(cached)return Promise.resolve({source:s.source,seed:sp.seed,seedKind:sp.kind,tier:sp.tier||null,items:cached,status:'cache',transport:'cache'});
+   return fetchSuggestJson(s.url,opts).then(function(res){
+    var items=Array.from(new Set(parseSuggest(s.source,res.raw).map(norm).filter(Boolean)));
     if(!opts.noCache)cacheSetRaw(key,items);
-    return {source:s.source,seed:sp.seed,seedKind:sp.kind,tier:sp.tier||null,items:items,status:'live'};})
+    return {source:s.source,seed:sp.seed,seedKind:sp.kind,tier:sp.tier||null,items:items,status:'live',transport:res.transport,attempts:res.attempts};})
    .catch(function(e){return {source:s.source,seed:sp.seed,seedKind:sp.kind,tier:sp.tier||null,items:[],status:'unavailable',reason:String(e&&e.message||e)};});});});});
  return runLimited(jobs,opts.suggestConcurrency||CONFIG.suggestConcurrency);}
 function buildRanked(results,competitors,kw){
@@ -423,7 +614,7 @@ function autoResearch(keyword,opts){opts=opts||{};var kw=norm(keyword);
     competitorTags:ranked.filter(function(r){return r.competitorFreq>0;}),
     competitorCount:competitors.length,competitors:competitors,
     competitorResearch:{status:comp.status,requestedLimit:comp.requestedLimit,
-     returned:competitors.length,reason:comp.reason||null,sources:comp.sources||[]},
+     returned:competitors.length,reason:comp.reason||null,queries:comp.queries||[],sources:comp.sources||[]},
     suggestResults:results.map(function(r){return {source:r.source,seed:r.seed,
      seedKind:r.seedKind,tier:r.tier,status:r.status,items:r.items};}),
     sources:results.map(function(r){return {source:r.source,seed:r.seed,seedKind:r.seedKind,
@@ -433,10 +624,12 @@ function autoResearch(keyword,opts){opts=opts||{};var kw=norm(keyword);
      stages:stages,stoppedEarly:stoppedEarly,stopReason:stopReason,
      poolTags:st.poolTags,shortTags:st.shortTags,avgPoolTagChars:st.avgTagChars,
      exactFitFeasible:sel.exact,
-     sources:['youtube-suggest','google-suggest'],rawAutocompleteItems:built.rawCount,
+     sources:['youtube-suggest','google-suggest'],
+     suggestTransport:suggestTransport(opts),
+     transportsUsed:Array.from(new Set(results.map(function(r){return r.transport||r.status;}))),rawAutocompleteItems:built.rawCount,
      relevantAutocompleteItems:built.relevantCount,excludedItems:built.excludedCount,irrelevantItems:built.irrelevantCount,uniqueRelevantAutocompleteTags:uniqueAutocomplete,
      uniqueEvidenceTags:ranked.length,competitorCount:competitors.length,
-     deduped:true,relevance:'strict v7: core phrase / synonym intent / distinctive+intent, off-intent terms excluded, competitor consensus no bypass',
+     deduped:true,relevance:'strict v7/v8: core phrase / synonym intent / distinctive+intent, off-intent terms excluded, competitor consensus no bypass',
      note:'seeds are queries only; tags require returned evidence'},
     metrics:{volume:null,cpcUsd:null,difficulty:null,note:'unavailable until real source'}};});});}
 /* Transparent evidence score: competitor frequency dominates, then
@@ -1080,7 +1273,7 @@ var api={version:CONFIG.version,config:CONFIG,removeManualSections:removeManualS
  thumbnailAnalysis:thumbnailAnalysis,drawThumbnail:drawThumbnail,
  scriptBlueprint:scriptBlueprint,cacheGet:cacheGet,cacheSet:cacheSet,
  runCached:runCached,quotaManager:quotaManager,exportAll:exportAll,
- attachCopyButtons:attachCopyButtons,bannedIn:bannedIn,enrich:enrich,topicHashtags:topicHashtags,researchSeeds:researchSeeds,seedTiers:seedTiers,coreKeyword:coreKeyword,shortCoreKeyword:shortCoreKeyword,dedupeCompetitors:dedupeCompetitors,fetchCompetitors:fetchCompetitors,relevantAutocomplete:relevantAutocomplete,relevantTag:relevantTag,relevanceReason:relevanceReason,intentProfile:intentProfile,excludedIn:excludedIn,EXCLUDED_TERMS:EXCLUDED_TERMS,isRealTag:isRealTag,isFragmentTag:isFragmentTag,sharesCore:sharesCore,evidenceScore:evidenceScore,tagProof:tagProof,titleMeta:titleMeta};
-g.SEOAgentClean=api;g.SEOAgentCleanV7=api;
+ attachCopyButtons:attachCopyButtons,bannedIn:bannedIn,enrich:enrich,topicHashtags:topicHashtags,researchSeeds:researchSeeds,seedTiers:seedTiers,coreKeyword:coreKeyword,shortCoreKeyword:shortCoreKeyword,dedupeCompetitors:dedupeCompetitors,fetchCompetitors:fetchCompetitors,relevantAutocomplete:relevantAutocomplete,relevantTag:relevantTag,relevanceReason:relevanceReason,intentProfile:intentProfile,excludedIn:excludedIn,EXCLUDED_TERMS:EXCLUDED_TERMS,isRealTag:isRealTag,isFragmentTag:isFragmentTag,sharesCore:sharesCore,evidenceScore:evidenceScore,tagProof:tagProof,titleMeta:titleMeta,jsonpRequest:jsonpRequest,fetchSuggestJson:fetchSuggestJson,suggestTransport:suggestTransport,fetchCompetitorBrowser:fetchCompetitorBrowser,competitorSearchAttempts:competitorSearchAttempts};
+g.SEOAgentClean=api;g.SEOAgentCleanV8=api;g.SEOAgentCleanV7=api;
 if(typeof module==='object'&&module.exports)module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);
