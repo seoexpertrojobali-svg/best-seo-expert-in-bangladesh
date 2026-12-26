@@ -71,8 +71,12 @@ function removeManualSections(doc){
    var h=el.querySelector&&el.querySelector('h1,h2,h3,h4,legend');
    var txt=h?h.textContent.trim():'';
    if(txt===name||txt.indexOf(name)===0){el.remove();removed.push(name);break;}}});
- doc.querySelectorAll('[id*="secret" i],[class*="secret" i],[id*="lock" i],[class*="lock" i]').forEach(function(el){
-  if(/secret|code|unlock/i.test(el.textContent||''))el.style.display='none';});
+ var codeEl=doc.getElementById('code');
+ if(codeEl){var card=codeEl.closest?codeEl.closest('section,div.card,form'):null;if(card)card.style.display='none';}
+ doc.querySelectorAll('.badge').forEach(function(el){if(/code protected/i.test(el.textContent||''))el.style.display='none';});
+ doc.querySelectorAll('.sub').forEach(function(el){el.textContent='Niche + Intent (blank রাখলেও হবে) → Research। সব API মিলে একটা best keyword (ভালো MSV, কম competition) আর তার Title, Description, Tags।';});
+ var locked=doc.getElementById('lockedArea');
+ if(locked){locked.classList.remove('hidden');locked.style.display='';}
  doc.querySelectorAll('[disabled]').forEach(function(el){el.removeAttribute('disabled');});
  return {removed:removed,public:true,secretCodeRequired:false};}
 
