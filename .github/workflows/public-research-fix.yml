@@ -1,0 +1,26 @@
+name: public-research-fix
+on:
+  push:
+    branches: [seo-agent-clean-v2-fix]
+    paths: ['.github/workflows/public-research-fix.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: seo-agent-clean-v2-fix
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Inspect gate and clean exports
+        run: |
+          node --check assets/seo-agent-clean.js && echo CLEAN_SYNTAX_OK
+          grep -n "seo-agent-clean" youtube-seo-agent/index.html | head -20
+          grep -n "removeManualSections\|runResearch\|lockedArea\|nicheBtn\|accessCode\|unlock" youtube-seo-agent/index.html | head -80
+          tail -40 assets/seo-agent-clean.js
+          grep -n "window\.\|globalThis\|module.exports" assets/seo-agent-clean.js | tail -30
