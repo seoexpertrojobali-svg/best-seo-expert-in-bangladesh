@@ -1,0 +1,35 @@
+name: clean-v5-test
+on:
+  workflow_dispatch:
+  push:
+    branches: [seo-agent-clean-v2-fix]
+    paths: ['.github/workflows/clean-v5-test.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run clean v5 real autocomplete 5 topics
+        run: |
+          node <<'NODE'
+          const api = require('./assets/seo-agent-clean.js');
+          const topics = ['keyword research tutorial','on-page SEO tutorial','facebook marketing tutorial','email marketing tutorial','lead generation tutorial'];
+          (async () => {
+            for (const t of topics) {
+              let p;
+              try { p = await api.runAuto(t, {}); } catch (e) { console.log('ERROR ' + t + ' ' + e.message); p = api.buildPackage(t, {}, {}); }
+              const tags = Array.isArray(p.tags) ? p.tags : String(p.tags||'').split(',').map(s=>s.trim()).filter(Boolean);
+              const tagStr = tags.join(', ');
+              console.log('===TOPIC=== ' + t);
+              console.log('TITLE ' + p.title + ' | CHARS ' + String(p.title||'').length);
+              console.log('HASHTAGS ' + (Array.isArray(p.hashtags)?p.hashtags.join(' '):p.hashtags));
+              console.log('TAGSTATUS ' + p.tagStatus + ' exactTagFit=' + p.exactTagFit + ' ready=' + p.readyToUpload);
+              console.log('TAGS_COUNT ' + tags.length + ' TAGS_CHARS ' + tagStr.length + ' tagChars=' + p.tagChars);
+              console.log('TRIPLED_COUNT ' + p.tripledCount + ' TRIPLED ' + JSON.stringify(p.tripledPhrases));
+              console.log('SHORTFALL ' + JSON.stringify(p.tagShortfall));
+              console.log('VALIDATION ' + JSON.stringify(p.validation));
+              console.log('TAGS ' + tagStr);
+              console.log('EVIDENCE ' + JSON.stringify(p.tagEvidence));
+            }
+          })();
+          NODE
