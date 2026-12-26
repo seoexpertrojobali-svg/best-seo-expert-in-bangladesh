@@ -1,0 +1,99 @@
+name: rebase-competitor
+on:
+  push:
+    branches: [seo-agent-clean-v2-fix]
+    paths: ['.github/workflows/rebase-competitor.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: seo-agent-clean-v2-fix
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sync fork and rebase onto upstream main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/seoexpertrojobali/best-seo-expert-in-bangladesh.git || true
+          git fetch upstream main
+          git push origin upstream/main:main || echo MAIN_SYNC_PUSH_FAILED
+          git rebase upstream/main || true
+          for i in $(seq 1 20); do
+            if [ ! -d .git/rebase-merge ] && [ ! -d .git/rebase-apply ]; then break; fi
+            git checkout --ours youtube-seo-agent/index.html 2>/dev/null || true
+            git rm -f .github/workflows/rebase-competitor.yml .github/workflows/public-research-fix.yml 2>/dev/null || true
+            git add -A
+            GIT_EDITOR=true git rebase --continue || true
+          done
+          git status --short
+          git log --oneline -5
+      - name: Patch public research plus competitor analysis
+        run: |
+          node <<'NODE'
+          const fs=require('fs');const p='youtube-seo-agent/index.html';let s=fs.readFileSync(p,'utf8');
+          s=s.replace(/seo-agent-clean\.js(\?v=[^"']*)?/g,'seo-agent-clean.js?v=clean-7.0.0-public-comp-20261226');
+          s=s.replace('<div id="lockedArea" class="hidden">','<div id="lockedArea">');
+          s=s.replace(/PUBLIC_RESEARCH_FIX_V1[\s\S]*?<\/script>/,'');
+          const inj=`<script>/*PUBLIC_RESEARCH_FIX_V2 gate OFF public research + competitor analysis*/
+          (function(){
+          function $(id){return document.getElementById(id)}
+          window.removeManualSections=function(){try{if(window.SEOAgentClean&&SEOAgentClean.removeManualSections)return SEOAgentClean.removeManualSections()}catch(e){}document.querySelectorAll('.manual-section,[data-manual]').forEach(function(e){e.remove()})};
+          function out(html){var o=$('publicResearchOut');if(!o){o=document.createElement('div');o.id='publicResearchOut';o.style.cssText='margin:12px 0;padding:12px;border:1px solid #ccc;border-radius:10px;white-space:pre-wrap';var b=$('nicheBtn');if(b&&b.parentNode)b.parentNode.insertBefore(o,b.nextSibling);else document.body.appendChild(o)}o.innerHTML=html;return o}
+          function esc(x){return String(x==null?'':x).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+          async function competitor(topic){
+            var hosts=['https://invidious.nerdvpn.de','https://invidious.jing.rocks','https://invidious.privacyredirect.com','https://invidious.perennialte.ch','https://inv.nadeko.net'];
+            for(var h of hosts){try{
+              var r=await fetch(h+'/api/v1/search?q='+encodeURIComponent(topic)+'&type=video');if(!r.ok)continue;var data=await r.json();
+              var vids=(data||[]).filter(function(x){return x.type==='video'}).slice(0,8);if(!vids.length)continue;
+              var freq={};var lines=[];
+              for(var v of vids){lines.push('- '+v.title+' | '+(v.author||'')+' | views '+(v.viewCount||0));try{var d=await (await fetch(h+'/api/v1/videos/'+v.videoId)).json();(d.keywords||[]).forEach(function(k){k=String(k).toLowerCase();freq[k]=(freq[k]||0)+1})}catch(e){}}
+              var top=Object.entries(freq).sort(function(a,b){return b[1]-a[1]}).slice(0,15).map(function(x){return x[0]+' ('+x[1]+')'}).join(', ');
+              var low=vids.slice().sort(function(a,b){return (a.viewCount||0)-(b.viewCount||0)})[0];
+              return 'Competitor analysis ('+h+'):\n'+lines.join('\n')+'\nCompetitor tag frequency: '+(top||'tag পাওয়া যায়নি')+'\nLow-competition signal: কম views competitor: '+low.title+' ('+(low.viewCount||0)+' views)';
+            }catch(e){}}
+            return 'Competitor analysis: public source থেকে এখন data পাওয়া যায়নি (honest fallback, autocomplete research উপরে আছে)। পরে আবার চেষ্টা করুন।';
+          }
+          window.runResearch=async function(topic){
+            topic=String(topic||'').trim();
+            if(!topic){out('⚠️ অনুগ্রহ করে আগে niche/topic লিখুন।');return null}
+            if(!window.SEOAgentClean||!SEOAgentClean.runAuto){out('❌ Research engine লোড হয়নি। পেজ reload করুন।');return null}
+            out('⏳ Research + competitor analysis চলছে: '+esc(topic)+' ...');
+            try{var pkg=await SEOAgentClean.runAuto(topic,{});var comp=await competitor(topic);
+              out('✅ Public research সম্পন্ন\nBest Keyword: '+esc((pkg.tags||[])[0]||topic)+'\nTitle: '+esc(pkg.title)+'\nDescription: '+esc(pkg.description||pkg.desc||'')+'\nHashtags: '+esc((pkg.hashtags||[]).join(' '))+'\nTags ('+(pkg.tags||[]).length+'/'+pkg.tagChars+' chars, '+esc(pkg.tagStatus)+', ready='+pkg.readyToUpload+'): '+esc((pkg.tags||[]).join(', '))+'\nTripled: '+esc((pkg.tripledPhrases||[]).join(' | '))+'\n\n'+esc(comp));
+              return pkg;
+            }catch(e){out('❌ Research ব্যর্থ হয়েছে: '+esc(e&&e.message||e)+'। আবার চেষ্টা করুন।');return null}
+          };
+          function unlock(){var l=$('lockedArea');if(l){l.classList.remove('hidden');l.style.display=''}var st=$('unlockStatus');if(st)st.textContent='✅ Public — secret code ছাড়াই Step 1 research + package চলবে।';var c=$('code');if(c){c.value='public';c.style.display='none'}var u=$('unlockBtn');if(u){u.textContent='✅ Public Research ON';u.disabled=true}try{window.removeManualSections()}catch(e){}}
+          document.addEventListener('DOMContentLoaded',unlock);unlock();
+          document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#nicheBtn'):null;if(!b)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();var inp=$('niche')||$('topic')||document.querySelector('#lockedArea input[type="text"],#lockedArea input:not([type])');window.runResearch(inp?inp.value:'')},true);
+          })();
+          <\/script>`;
+          if(!s.includes('PUBLIC_RESEARCH_FIX_V2'))s=s.replace('</body>',inj+'\n</body>');
+          fs.writeFileSync(p,s);console.log('PATCH_V2_OK',s.includes('PUBLIC_RESEARCH_FIX_V2'),s.includes('clean-7.0.0-public-comp'));
+          NODE
+      - name: Live test research and competitor source
+        run: |
+          node --check assets/seo-agent-clean.js && echo CLEAN_SYNTAX_OK
+          grep -c PUBLIC_RESEARCH_FIX_V2 youtube-seo-agent/index.html
+          node <<'NODE'
+          const api=require('./assets/seo-agent-clean.js');
+          (async()=>{const p=await api.runAuto('keyword research tutorial',{});console.log('LIVE keyword research tutorial',p.title,p.tags.length,p.tagChars,p.tagStatus,p.readyToUpload);
+          const hosts=['https://invidious.nerdvpn.de','https://invidious.jing.rocks','https://invidious.privacyredirect.com','https://invidious.perennialte.ch','https://inv.nadeko.net'];
+          for(const h of hosts){try{const r=await fetch(h+'/api/v1/search?q='+encodeURIComponent('keyword research tutorial')+'&type=video');console.log('COMPETITOR_HOST',h,r.status);if(!r.ok)continue;const d=await r.json();const v=(d||[]).filter(x=>x.type==='video').slice(0,3);console.log('COMPETITORS',v.map(x=>x.title+' | '+x.author+' | '+x.viewCount).join(' ;; '));if(v.length)break}catch(e){console.log('COMPETITOR_ERR',h,e.message)}}
+          })();
+          NODE
+      - name: Commit and force push rebased branch
+        run: |
+          rm -f .github/workflows/rebase-competitor.yml
+          git add -A
+          git commit -m "Public research plus automatic competitor analysis, gate off" || echo NOTHING_TO_COMMIT
+          git push --force-with-lease origin HEAD:seo-agent-clean-v2-fix
+          git log --oneline -5
