@@ -1,0 +1,55 @@
+name: remove-old-handler
+on:
+  push:
+    branches: [seo-agent-clean-v2-fix]
+    paths: ['.github/workflows/remove-old-handler.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: seo-agent-clean-v2-fix
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sync rebase inspect remove old handler code
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/seoexpertrojobali/best-seo-expert-in-bangladesh.git || true
+          git fetch upstream main && git push origin upstream/main:main || true
+          git rebase upstream/main || true
+          for i in $(seq 1 20); do if [ ! -d .git/rebase-merge ] && [ ! -d .git/rebase-apply ]; then break; fi; git checkout --ours youtube-seo-agent/index.html 2>/dev/null || true; git rm -f .github/workflows/remove-old-handler.yml 2>/dev/null || true; git add -A; GIT_EDITOR=true git rebase --continue || true; done
+          grep -n "nicheBtn\|Research করো\|addEventListener.*click" youtube-seo-agent/index.html | head -60
+          node <<'NODE'
+          const fs=require('fs');const p='youtube-seo-agent/index.html';let s=fs.readFileSync(p,'utf8');
+          const btn=s.match(/<button[^>]*id="([^"]+)"[^>]*>[^<]*Research/);console.log('RESEARCH_BUTTON_ID',btn&&btn[1]);
+          const ids=[btn&&btn[1],'nicheBtn','researchBtn','nicheResearchBtn'].filter(Boolean);
+          function removeReg(id){
+            const pats=[`$(\"${id}\").addEventListener`, `document.getElementById(\"${id}\").addEventListener`, `document.getElementById('${id}').addEventListener`, `$(\'${id}\').addEventListener`, `${id}.addEventListener`, `$(\"${id}\").onclick`, `${id}.onclick`];
+            for(const pat of pats){let idx=s.indexOf(pat);while(idx>=0){let start=s.lastIndexOf('\n',idx)+1;let i=idx,depth=0,inS=null,esc=false,end=-1;for(;i<s.length;i++){const c=s[i];if(esc){esc=false;continue}if(c==='\\'){esc=true;continue}if(inS){if(c===inS)inS=null;continue}if(c==='\"'||c===\"'\"||c==='`'){inS=c;continue}if(c==='('||c==='{')depth++;if(c===')'||c==='}'){depth--;if(depth===0&&s[i+1]===';'){end=i+2;break}if(depth<0)break}}
+            if(end>0){console.log('REMOVING_OLD_HANDLER',id,pat,'chars',end-start);s=s.slice(0,start)+'/*OLD_NICHE_HANDLER_CODE_REMOVED '+id+'*/\n'+s.slice(end);return true}idx=s.indexOf(pat,idx+1)}}
+            return false}
+          let removed=0;for(const id of ids)if(removeReg(id))removed++;
+          console.log('REMOVED_COUNT',removed);
+          s=s.replace(/seo-agent-clean\.js(\?v=[^"']*)?/g,'seo-agent-clean.js?v=clean-7.0.0-remove-old-handler-20261226');
+          s=s.replace('PUBLIC_RESEARCH_FIX_V3_ONLY_NEW_HANDLER','PUBLIC_RESEARCH_FIX_V4_OLD_CODE_REMOVED');
+          s=s.replace("var _oldBtn=$('nicheBtn');", "var _oldBtn=$('nicheBtn')||Array.from(document.querySelectorAll('button')).find(function(b){return /Research/.test(b.textContent)});");
+          fs.writeFileSync(p,s);console.log('V4_OK',s.includes('OLD_CODE_REMOVED'),s.includes('OLD_NICHE_HANDLER_CODE_REMOVED'));
+          NODE
+          grep -n "OLD_NICHE_HANDLER_CODE_REMOVED\|OLD_CODE_REMOVED\|remove-old-handler" youtube-seo-agent/index.html | head -20
+      - name: Live test 60s
+        run: |
+          node --check assets/seo-agent-clean.js && echo CLEAN_SYNTAX_OK
+          timeout 60 node -e "const a=require('./assets/seo-agent-clean.js');const t=Date.now();a.runAuto('keyword research tutorial',{}).then(p=>console.log('LIVE60',p.title,p.tags.length,p.tagChars,p.tagStatus,p.readyToUpload,Date.now()-t))"
+      - name: Commit force push
+        run: |
+          rm -f .github/workflows/remove-old-handler.yml
+          git add -A
+          git commit -m "Remove old nicheBtn handler code itself, cache bust" || echo NOTHING
+          git push --force-with-lease origin HEAD:seo-agent-clean-v2-fix
