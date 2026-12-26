@@ -146,7 +146,7 @@ details.alt{margin-top:6px}details.alt>summary{cursor:pointer;font-size:13px;col
 .thumb-file{padding:10px;font-size:14px}
 @media(max-width:560px){.thumb-grid,.thumb-actions{grid-template-columns:1fr}.thumb-style,.thumb-text,.thumb-expr,.thumb-side{flex:1 1 auto}}
 </style>
-<script src="../assets/seo-agent-clean.js?v=clean-7.0.0-public-comp-20261226"></script><script>document.addEventListener('DOMContentLoaded',function(){if(window.SEOAgentClean)window.SEOAgentClean.removeManualSections(document);if(document.getElementById('clean-export'))return;var d=document.createElement('div');d.id='clean-export';d.innerHTML='<button id="copy-tags-btn" type="button">Copy Tags</button><button id="copy-all-btn" type="button">Copy All</button><button id="copy-sheets-btn" type="button">Copy for Google Sheets</button><button id="export-csv-btn" type="button">Export CSV</button>';document.body.appendChild(d);function p(){return window.__cleanpkg}document.getElementById('copy-tags-btn').onclick=function(){if(p()&&navigator.clipboard)navigator.clipboard.writeText((p().tags||[]).join(', '))};document.getElementById('copy-all-btn').onclick=function(){if(p()&&navigator.clipboard&&window.SEOAgentClean)navigator.clipboard.writeText(window.SEOAgentClean.exportAll(p()).text)};document.getElementById('copy-sheets-btn').onclick=function(){if(p()&&navigator.clipboard&&window.SEOAgentClean)navigator.clipboard.writeText(window.SEOAgentClean.exportAll(p()).tsv)};document.getElementById('export-csv-btn').onclick=function(){if(p()&&window.SEOAgentClean){var b=new Blob([window.SEOAgentClean.exportAll(p()).csv],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='seo-package.csv';a.click()}};});</script></head>
+<script src="../assets/seo-agent-clean.js?v=clean-7.0.0-only-new-handler-20261226"></script><script>document.addEventListener('DOMContentLoaded',function(){if(window.SEOAgentClean)window.SEOAgentClean.removeManualSections(document);if(document.getElementById('clean-export'))return;var d=document.createElement('div');d.id='clean-export';d.innerHTML='<button id="copy-tags-btn" type="button">Copy Tags</button><button id="copy-all-btn" type="button">Copy All</button><button id="copy-sheets-btn" type="button">Copy for Google Sheets</button><button id="export-csv-btn" type="button">Export CSV</button>';document.body.appendChild(d);function p(){return window.__cleanpkg}document.getElementById('copy-tags-btn').onclick=function(){if(p()&&navigator.clipboard)navigator.clipboard.writeText((p().tags||[]).join(', '))};document.getElementById('copy-all-btn').onclick=function(){if(p()&&navigator.clipboard&&window.SEOAgentClean)navigator.clipboard.writeText(window.SEOAgentClean.exportAll(p()).text)};document.getElementById('copy-sheets-btn').onclick=function(){if(p()&&navigator.clipboard&&window.SEOAgentClean)navigator.clipboard.writeText(window.SEOAgentClean.exportAll(p()).tsv)};document.getElementById('export-csv-btn').onclick=function(){if(p()&&window.SEOAgentClean){var b=new Blob([window.SEOAgentClean.exportAll(p()).csv],{type:'text/csv'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='seo-package.csv';a.click()}};});</script></head>
 <body>
 <style>
 /* RA shared Nav + 4-column Footer (2026-12-21) */
@@ -3574,7 +3574,7 @@ document.getElementById("searchPowerBtn").addEventListener("click",function(){
 </div><div class="ra-copy">© 2026 Rojob Ali — Certified Digital Marketing Expert in Meherpur. All rights reserved.</div>
 </div></footer>
 <script src="../assets/more-apis-panel.js" defer></script>
-<script>/*PUBLIC_RESEARCH_FIX_V2 gate OFF public research + competitor analysis*/
+<script>/*PUBLIC_RESEARCH_FIX_V3_ONLY_NEW_HANDLER gate OFF public research + competitor analysis*/
 (function(){
 function $(id){return document.getElementById(id)}
 window.removeManualSections=function(){try{if(window.SEOAgentClean&&SEOAgentClean.removeManualSections)return SEOAgentClean.removeManualSections()}catch(e){}document.querySelectorAll('.manual-section,[data-manual]').forEach(function(e){e.remove()})};
@@ -3602,7 +3602,7 @@ window.runResearch=async function(topic){
   if(!topic){out('⚠️ অনুগ্রহ করে আগে niche/topic লিখুন।');return null}
   if(!window.SEOAgentClean||!SEOAgentClean.runAuto){out('❌ Research engine লোড হয়নি। পেজ reload করুন।');return null}
   out('⏳ Research + competitor analysis চলছে: '+esc(topic)+' ...');
-  try{var pkg=await SEOAgentClean.runAuto(topic,{});var comp=await competitor(topic);
+  try{var pkg=await Promise.race([SEOAgentClean.runAuto(topic,{}),new Promise(function(_,rej){setTimeout(function(){rej(new Error('সময় শেষ, আবার চেষ্টা করুন'))},40000)})]);var comp=await Promise.race([competitor(topic),new Promise(function(res){setTimeout(function(){res('Competitor analysis: সময় শেষ, honest fallback।')},12000)})]);
     out('✅ Public research সম্পন্ন
 Best Keyword: '+esc((pkg.tags||[])[0]||topic)+'
 Title: '+esc(pkg.title)+'
@@ -3617,7 +3617,7 @@ Tripled: '+esc((pkg.tripledPhrases||[]).join(' | '))+'
 };
 function unlock(){var l=$('lockedArea');if(l){l.classList.remove('hidden');l.style.display=''}var st=$('unlockStatus');if(st)st.textContent='✅ Public — secret code ছাড়াই Step 1 research + package চলবে।';var c=$('code');if(c){c.value='public';c.style.display='none'}var u=$('unlockBtn');if(u){u.textContent='✅ Public Research ON';u.disabled=true}try{window.removeManualSections()}catch(e){}}
 document.addEventListener('DOMContentLoaded',unlock);unlock();
-document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#nicheBtn'):null;if(!b)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();var inp=$('niche')||$('topic')||document.querySelector('#lockedArea input[type="text"],#lockedArea input:not([type])');window.runResearch(inp?inp.value:'')},true);
+var _oldBtn=$('nicheBtn');if(_oldBtn){var _clone=_oldBtn.cloneNode(true);_clone.id='nicheBtn';_oldBtn.replaceWith(_clone);_clone.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();var inp=$('niche')||$('topic')||document.querySelector('#lockedArea input[type="text"],#lockedArea input:not([type])');window.runResearch(inp?inp.value:'')},true)}
 })();
 </script>
 </body>
