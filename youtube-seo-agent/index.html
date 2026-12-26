@@ -3261,7 +3261,6 @@ $("unlockBtn").addEventListener("click",function(){
 });
 $("nicheBtn").addEventListener("click",function(){
   var niche=normBase($("niche").value),out=$("nicheOut"),st=$("nicheStatus");
-  if(!$("code").value.trim()){toast("আগে secret code দিয়ে unlock করো");$("code").focus();window.scrollTo({top:0,behavior:"smooth"});return}
   if(!niche){toast("আগে niche লেখো");$("niche").focus();return}
   st.textContent="🔍 YouTube search panel + vidIQ + অন্য API parallel-এ চলছে — niche + intent দিয়ে আসল search phrase আনছি…";out.innerHTML="";
   currentBase=niche;
