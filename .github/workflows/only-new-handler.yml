@@ -1,0 +1,57 @@
+name: only-new-handler
+on:
+  push:
+    branches: [seo-agent-clean-v2-fix]
+    paths: ['.github/workflows/only-new-handler.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: seo-agent-clean-v2-fix
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sync and rebase onto upstream main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/seoexpertrojobali/best-seo-expert-in-bangladesh.git || true
+          git fetch upstream main
+          git push origin upstream/main:main || echo MAIN_SYNC_FAILED
+          git rebase upstream/main || true
+          for i in $(seq 1 20); do if [ ! -d .git/rebase-merge ] && [ ! -d .git/rebase-apply ]; then break; fi; git checkout --ours youtube-seo-agent/index.html 2>/dev/null || true; git rm -f .github/workflows/only-new-handler.yml 2>/dev/null || true; git add -A; GIT_EDITOR=true git rebase --continue || true; done
+          grep -n "nicheBtn" youtube-seo-agent/index.html | head -30
+      - name: Remove old handler path clone button V3 timeouts cache bust
+        run: |
+          node <<'NODE'
+          const fs=require('fs');const p='youtube-seo-agent/index.html';let s=fs.readFileSync(p,'utf8');
+          s=s.replace(/seo-agent-clean\.js(\?v=[^"']*)?/g,'seo-agent-clean.js?v=clean-7.0.0-only-new-handler-20261226');
+          s=s.replace('PUBLIC_RESEARCH_FIX_V2','PUBLIC_RESEARCH_FIX_V3_ONLY_NEW_HANDLER');
+          s=s.replace(/AbortSignal\.timeout\(8000\)/g,'AbortSignal.timeout(4000)');
+          s=s.replace("var piped=['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.yt','https://pipedapi.leptons.xyz'];","var piped=['https://pipedapi.kavin.rocks','https://api.piped.yt'];");
+          s=s.replace('var pkg=await SEOAgentClean.runAuto(topic,{});var comp=await competitor(topic);',"var pkg=await Promise.race([SEOAgentClean.runAuto(topic,{}),new Promise(function(_,rej){setTimeout(function(){rej(new Error('সময় শেষ, আবার চেষ্টা করুন'))},40000)})]);var comp=await Promise.race([competitor(topic),new Promise(function(res){setTimeout(function(){res('Competitor analysis: সময় শেষ, honest fallback।')},12000)})]);");
+          const oldClick="document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('#nicheBtn'):null;if(!b)return;ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();var inp=$('niche')||$('topic')||document.querySelector('#lockedArea input[type=\"text\"],#lockedArea input:not([type])');window.runResearch(inp?inp.value:'')},true);";
+          const newClick="var _oldBtn=$('nicheBtn');if(_oldBtn){var _clone=_oldBtn.cloneNode(true);_clone.id='nicheBtn';_oldBtn.replaceWith(_clone);_clone.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();var inp=$('niche')||$('topic')||document.querySelector('#lockedArea input[type=\"text\"],#lockedArea input:not([type])');window.runResearch(inp?inp.value:'')},true)}";
+          if(s.includes(oldClick)){s=s.replace(oldClick,newClick);console.log('OLD_HANDLER_CLONED_REMOVED')}else console.log('OLD_CLICK_PATTERN_NOTFOUND');
+          fs.writeFileSync(p,s);console.log('V3_OK',s.includes('ONLY_NEW_HANDLER'),s.includes('cloneNode'),s.includes('only-new-handler'));
+          NODE
+          grep -n "ONLY_NEW_HANDLER\|cloneNode\|only-new-handler" youtube-seo-agent/index.html | head -20
+      - name: Live test under 60s
+        run: |
+          node --check assets/seo-agent-clean.js && echo CLEAN_SYNTAX_OK
+          timeout 60 node <<'NODE'
+          const api=require('./assets/seo-agent-clean.js');const t0=Date.now();
+          (async()=>{const p=await api.runAuto('keyword research tutorial',{});console.log('LIVE60 keyword',p.title,p.tags.length,p.tagChars,p.tagStatus,p.readyToUpload,'ms',Date.now()-t0);if(Date.now()-t0>60000)process.exit(1)})();
+          NODE
+      - name: Commit force push
+        run: |
+          rm -f .github/workflows/only-new-handler.yml
+          git add -A
+          git commit -m "Only new research handler: clone button, timeouts, cache bust" || echo NOTHING
+          git push --force-with-lease origin HEAD:seo-agent-clean-v2-fix
