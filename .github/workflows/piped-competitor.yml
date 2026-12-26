@@ -1,0 +1,46 @@
+name: piped-competitor
+on:
+  push:
+    branches: [seo-agent-clean-v2-fix]
+    paths: ['.github/workflows/piped-competitor.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: seo-agent-clean-v2-fix
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Add Piped competitor fallback with timeouts
+        run: |
+          node <<'NODE'
+          const fs=require('fs');const p='youtube-seo-agent/index.html';let s=fs.readFileSync(p,'utf8');
+          const fn=`async function competitor(topic){
+            var piped=['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.yt','https://pipedapi.leptons.xyz'];
+            for(var h of piped){try{var r=await fetch(h+'/search?q='+encodeURIComponent(topic)+'&filter=videos',{signal:AbortSignal.timeout(8000)});if(!r.ok)continue;var data=await r.json();var items=(data.items||[]).filter(function(x){return x.type==='stream'}).slice(0,8);if(!items.length)continue;var lines=items.map(function(v){return '- '+v.title+' | '+(v.uploaderName||'')+' | views '+(v.views||0)});var words={};items.forEach(function(v){String(v.title).toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\\s+/).filter(function(w){return w.length>3}).forEach(function(w){words[w]=(words[w]||0)+1})});var top=Object.entries(words).sort(function(a,b){return b[1]-a[1]}).slice(0,12).map(function(x){return x[0]+' ('+x[1]+')'}).join(', ');var low=items.slice().sort(function(a,b){return (a.views||0)-(b.views||0)})[0];return 'Competitor analysis (Piped '+h+'):\\n'+lines.join('\\n')+'\\nCompetitor title-word frequency: '+top+'\\nLow-competition signal: '+low.title+' ('+(low.views||0)+' views)';}catch(e){}}
+            var hosts=['https://invidious.nerdvpn.de','https://inv.nadeko.net'];
+            for(var h2 of hosts){try{var r2=await fetch(h2+'/api/v1/search?q='+encodeURIComponent(topic)+'&type=video',{signal:AbortSignal.timeout(8000)});if(!r2.ok)continue;var d2=await r2.json();var vids=(d2||[]).filter(function(x){return x.type==='video'}).slice(0,8);if(!vids.length)continue;return 'Competitor analysis ('+h2+'):\\n'+vids.map(function(v){return '- '+v.title+' | '+(v.author||'')+' | views '+(v.viewCount||0)}).join('\\n');}catch(e){}}
+            return 'Competitor analysis: public source থেকে এখন data পাওয়া যায়নি (honest fallback)। পরে আবার চেষ্টা করুন।';
+          }
+          `;
+          s=s.replace(/async function competitor\(topic\)\{[\s\S]*?\n  \}\n  window\.runResearch/,fn+'  window.runResearch');
+          fs.writeFileSync(p,s);console.log('PIPED_PATCH',s.includes('pipedapi.kavin.rocks'));
+          NODE
+      - name: Live competitor test
+        run: |
+          node <<'NODE'
+          (async()=>{const hosts=['https://pipedapi.kavin.rocks','https://pipedapi.adminforge.de','https://api.piped.yt','https://pipedapi.leptons.xyz'];for(const h of hosts){try{const r=await fetch(h+'/search?q='+encodeURIComponent('keyword research tutorial')+'&filter=videos',{signal:AbortSignal.timeout(8000)});console.log('PIPED_HOST',h,r.status);if(!r.ok)continue;const d=await r.json();const v=(d.items||[]).filter(x=>x.type==='stream').slice(0,3);console.log('COMPETITORS',v.map(x=>x.title+' | '+x.uploaderName+' | '+x.views).join(' ;; '));if(v.length)break}catch(e){console.log('PIPED_ERR',h,e.message)}}})();
+          NODE
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/piped-competitor.yml
+          git add -A
+          git commit -m "Add Piped competitor fallback with timeouts" || echo NOTHING
+          git push origin HEAD:seo-agent-clean-v2-fix
